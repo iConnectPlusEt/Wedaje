@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
+import { neonConfig } from "@neondatabase/serverless";
+import ws from "ws";
 
 // Which database the app talks to:
 //  - Local development and tests: SQLite (DATABASE_URL=file:...), the default PrismaClient.
@@ -8,6 +10,9 @@ import { PrismaNeon } from "@prisma/adapter-neon";
 //  - Any other Postgres: the normal Prisma engine over TCP.
 // Hosted builds generate the Prisma client from prisma/schema.postgres.prisma (see "build:netlify").
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+// Neon's driver talks WebSocket. Node 22 has one built in; older runtimes need the ws package.
+if (typeof WebSocket === "undefined") neonConfig.webSocketConstructor = ws;
 
 const isPostgres = (url?: string): url is string => Boolean(url && /^postgres(ql)?:\/\//.test(url));
 

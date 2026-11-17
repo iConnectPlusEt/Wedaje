@@ -1,8 +1,8 @@
 // ID verification. The MVP stores the ID photo and selfie privately and an admin reviews them by hand.
 // Files are deleted as soon as the review is done; only the result is kept.
 //
-// Storage: Neon Object Storage (a private, S3-compatible bucket) when AWS_ENDPOINT_URL_S3 and the AWS_* credentials
-// that `neon deploy` pulls are present; otherwise a local folder for development and tests.
+// Storage: Neon Object Storage (a private, S3-compatible bucket) when its endpoint and credentials (see storageSettings)
+// are present; otherwise a local folder for development and tests.
 // Later: replace the manual review with Fayda (VeriFayda / eSignet) or a provider such as Trinsic or Shufti.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -21,16 +21,32 @@ const NAME = /^[a-f0-9-]{36}\.(jpg|png|webp)$/;
 const BUCKET = process.env.NEON_STORAGE_BUCKET ?? "assets";
 const PREFIX = "verification/";
 
+// Settings come from the standard AWS_* variables that `neon deploy` writes. Hosts that reserve the AWS_ prefix
+// (Netlify Functions) use the NEON_STORAGE_* names instead, which take precedence.
+function storageSettings() {
+  const endpoint = process.env.NEON_STORAGE_ENDPOINT ?? process.env.AWS_ENDPOINT_URL_S3;
+  const accessKeyId = process.env.NEON_STORAGE_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.NEON_STORAGE_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
+  // Neon's endpoint host contains the region (…storage.c-8.us-east-2.aws.neon.tech), so it need not be configured separately.
+  const region = process.env.NEON_STORAGE_REGION ?? process.env.AWS_REGION ?? endpoint?.match(/\.([a-z]{2}-[a-z]+-\d)\.aws\.neon\.tech/)?.[1] ?? "us-east-2";
+  return { endpoint, accessKeyId, secretAccessKey, region };
+}
+
 export function storageMode(): "neon-object-storage" | "local-disk" {
-  return process.env.AWS_ENDPOINT_URL_S3 && process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY ? "neon-object-storage" : "local-disk";
+  const { endpoint, accessKeyId, secretAccessKey } = storageSettings();
+  return endpoint && accessKeyId && secretAccessKey ? "neon-object-storage" : "local-disk";
 }
 
 let s3: S3Client | undefined;
 function client(): S3Client {
-  // Endpoint, region and credentials come from the standard AWS_* variables. Neon requires path-style addressing.
-  // Sandboxed environments that only allow an HTTPS proxy set HTTPS_PROXY; production hosts do not.
+  // Neon requires path-style addressing. Sandboxed environments that only allow an HTTPS proxy set HTTPS_PROXY;
+  // production hosts do not.
+  const { endpoint, accessKeyId, secretAccessKey, region } = storageSettings();
   const proxy = process.env.HTTPS_PROXY;
   return (s3 ??= new S3Client({
+    endpoint,
+    region,
+    credentials: { accessKeyId: accessKeyId!, secretAccessKey: secretAccessKey! },
     forcePathStyle: true,
     ...(proxy ? { requestHandler: new NodeHttpHandler({ httpsAgent: new HttpsProxyAgent(proxy) }) } : {}),
   }));
