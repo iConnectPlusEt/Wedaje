@@ -1,0 +1,206 @@
+// Booking workflow on top of the database. Every function checks who is acting.
+import { db } from "./db";
+import { validateBooking } from "./booking-rules";
+import { priceBooking } from "./pricing";
+import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
+import { addHours } from "./time";
+import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
+import type { CurrentUser } from "./auth";
+
+export class BookingError extends Error {}
+
+export async function loadBookingFor(user: CurrentUser, bookingId: string) {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      customer: true,
+      companion: { include: { profile: true } },
+      venue: true,
+      payment: true,
+      reviews: true,
+      reports: { orderBy: { createdAt: "desc" } },
+      alerts: { orderBy: { createdAt: "desc" } },
+    },
+  });
+  if (!booking) throw new BookingError("Booking not found.");
+  const isParty = booking.customerId === user.id || booking.companionId === user.id;
+  if (!isParty && user.role !== "ADMIN") throw new BookingError("Booking not found.");
+  return booking;
+}
+
+export type LoadedBooking = Awaited<ReturnType<typeof loadBookingFor>>;
+
+export function bookingEnd(b: { startAt: Date; hours: number }) {
+  return addHours(b.startAt, b.hours);
+}
+
+export function halfwayTime(b: { startAt: Date; hours: number }) {
+  return addHours(b.startAt, b.hours / 2);
+}
+
+export async function requestBooking(
+  user: CurrentUser,
+  input: { companionId: string; venueId: string; category: string; startAt: Date; hours: number; note?: string },
+  now = new Date(),
+) {
+  const companion = await db.user.findUnique({ where: { id: input.companionId }, include: { profile: true } });
+  if (!companion) throw new BookingError("Companion not found.");
+  const venue = await db.venue.findUnique({ where: { id: input.venueId } });
+  const companionBookings = await db.booking.findMany({
+    where: { companionId: companion.id },
+    select: { startAt: true, hours: true, status: true },
+  });
+  const errors = validateBooking({
+    customer: user,
+    companion,
+    venue,
+    category: input.category,
+    startAt: input.startAt,
+    hours: input.hours,
+    now,
+    companionBookings,
+  });
+  if (errors.length) throw new BookingError(errors.join(" "));
+  const price = priceBooking(companion.profile!.hourlyRate, input.hours);
+  return db.booking.create({
+    data: {
+      customerId: user.id,
+      companionId: companion.id,
+      venueId: venue!.id,
+      category: input.category,
+      startAt: input.startAt,
+      hours: input.hours,
+      note: input.note?.slice(0, 500) || null,
+      companionFee: price.companionFee,
+      serviceFee: price.serviceFee,
+      transportFee: price.transportFee,
+      total: price.total,
+    },
+  });
+}
+
+export async function respondToBooking(user: CurrentUser, bookingId: string, accept: boolean) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id) throw new BookingError("Only the companion can respond.");
+  if (b.status !== "REQUESTED") throw new BookingError("This request was already answered.");
+  await db.booking.update({ where: { id: b.id }, data: { status: accept ? "ACCEPTED" : "DECLINED" } });
+}
+
+async function moveEscrow(paymentId: string, current: string, event: EscrowEvent) {
+  const status = nextEscrowStatus(current as EscrowStatus, event);
+  await db.payment.update({ where: { id: paymentId }, data: { status } });
+  return status;
+}
+
+export async function cancelBooking(user: CurrentUser, bookingId: string, now = new Date()) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Only the people in this booking can cancel it.");
+  if (b.status === "REQUESTED" || b.status === "ACCEPTED") {
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id } });
+    return;
+  }
+  if (b.status === "PAID") {
+    if (now >= b.startAt) throw new BookingError("The meeting has started. Use Leave now or report a no-show instead.");
+    if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id } });
+    return;
+  }
+  throw new BookingError("This booking can't be cancelled now.");
+}
+
+/** Marks a booking paid once the money is held. Used by the mock and by the Chapa return page. */
+export async function markPaid(bookingId: string, provider: "MOCK" | "CHAPA", ref: string) {
+  const b = await db.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { companion: { include: { profile: true } } } });
+  if (b.status !== "ACCEPTED") return;
+  const price = priceBooking(b.companion.profile!.hourlyRate, b.hours);
+  await db.$transaction([
+    db.payment.upsert({
+      where: { bookingId: b.id },
+      create: { bookingId: b.id, amount: b.total, platformFee: price.platformFee, payout: price.payout, provider, providerRef: ref, status: "HELD" },
+      update: { status: "HELD", providerRef: ref },
+    }),
+    db.booking.update({ where: { id: b.id }, data: { status: "PAID" } }),
+  ]);
+}
+
+export async function checkIn(user: CurrentUser, bookingId: string, code: string, now = new Date()) {
+  const b = await loadBookingFor(user, bookingId);
+  const isCustomer = b.customerId === user.id;
+  const isCompanion = b.companionId === user.id;
+  if (!isCustomer && !isCompanion) throw new BookingError("Only the people in this booking can check in.");
+  if (b.status !== "PAID" && b.status !== "IN_PROGRESS") throw new BookingError("Check-in opens once the booking is paid.");
+  if (code.trim().toUpperCase() !== b.venue.checkinCode) throw new BookingError("That venue code doesn't match this booking's venue.");
+  const opens = addHours(b.startAt, -0.5);
+  if (now < opens) throw new BookingError("Check-in opens 30 minutes before the start time.");
+  if (now > bookingEnd(b)) throw new BookingError("This booking's time has passed.");
+  const data = isCustomer ? { customerCheckinAt: b.customerCheckinAt ?? now } : { companionCheckinAt: b.companionCheckinAt ?? now };
+  const bothIn = (isCustomer ? true : !!b.customerCheckinAt) && (isCompanion ? true : !!b.companionCheckinAt);
+  await db.booking.update({ where: { id: b.id }, data: { ...data, status: bothIn ? "IN_PROGRESS" : b.status } });
+}
+
+export async function safetyOk(user: CurrentUser, bookingId: string, now = new Date()) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
+  await db.booking.update({ where: { id: b.id }, data: { safetyCheckinAt: now } });
+}
+
+export async function raiseSos(user: CurrentUser, bookingId: string, lat?: number, lng?: number) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
+  const okCoord = (n: unknown) => typeof n === "number" && Number.isFinite(n);
+  return db.safetyAlert.create({
+    data: { bookingId: b.id, userId: user.id, type: "SOS", lat: okCoord(lat) ? lat : null, lng: okCoord(lng) ? lng : null },
+  });
+}
+
+export async function endMeeting(user: CurrentUser, bookingId: string, now = new Date()) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
+  if (b.status !== "IN_PROGRESS") throw new BookingError("Both people need to check in before the meeting can end.");
+  const early = now < bookingEnd(b);
+  await db.booking.update({ where: { id: b.id }, data: { status: early ? "ENDED_EARLY" : "COMPLETED", endedAt: now, endedById: user.id } });
+  if (b.payment) await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+}
+
+export async function reviewBooking(user: CurrentUser, bookingId: string, stars: number, comment?: string) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
+  if (b.status !== "COMPLETED" && b.status !== "ENDED_EARLY") throw new BookingError("You can rate once the meeting has ended.");
+  if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new BookingError("Choose 1 to 5 stars.");
+  if (b.reviews.some((r) => r.authorId === user.id)) throw new BookingError("You already rated this meeting.");
+  const targetId = b.customerId === user.id ? b.companionId : b.customerId;
+  await db.review.create({ data: { bookingId: b.id, authorId: user.id, targetId, stars, comment: comment?.slice(0, 500) || null } });
+}
+
+export async function reportBooking(user: CurrentUser, bookingId: string, category: string, description: string) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
+  if (!(REPORT_CATEGORIES as readonly string[]).includes(category)) throw new BookingError("Choose what happened.");
+  if (description.trim().length < 5) throw new BookingError("Tell us a little about what happened.");
+  await db.report.create({ data: { bookingId: b.id, reporterId: user.id, category, description: description.slice(0, 2000) } });
+  if (b.payment) await moveEscrow(b.payment.id, b.payment.status, "REPORT_FILED");
+}
+
+/** Creates an alert when a companion misses the halfway safety check-in. Safe to call often. */
+export async function sweepMissedCheckins(now = new Date()) {
+  const live = await db.booking.findMany({
+    where: { status: "IN_PROGRESS", safetyCheckinAt: null },
+    include: { alerts: { where: { type: "MISSED_CHECKIN" } } },
+  });
+  for (const b of live) {
+    const due = new Date(halfwayTime(b).getTime() + MISSED_CHECKIN_GRACE_MINUTES * 60_000);
+    if (now > due && b.alerts.length === 0) {
+      await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
+    }
+  }
+}
+
+export async function adminPaymentAction(paymentId: string, event: "ADMIN_RELEASE" | "ADMIN_REFUND" | "REPORT_FILED") {
+  const p = await db.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  return moveEscrow(p.id, p.status, event);
+}
+
+export async function ratingFor(userId: string) {
+  const agg = await db.review.aggregate({ where: { targetId: userId }, _avg: { stars: true }, _count: true });
+  return { average: agg._avg.stars, count: agg._count };
+}

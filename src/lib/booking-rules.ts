@@ -1,0 +1,83 @@
+// Rules every booking request must pass. Pure function so it can be unit tested.
+import { CATEGORIES, EARLIEST_START_HOUR, LATEST_END_HOUR, MAX_HOURS, isCategory } from "./constants";
+import { addHours, addisClock } from "./time";
+
+export type RuleUser = {
+  id: string;
+  role: string;
+  gender: string;
+  verificationStatus: string;
+  banned: boolean;
+};
+
+export type RuleCompanion = RuleUser & {
+  profile: { categories: string; womenOnly: boolean; available: boolean } | null;
+};
+
+export type RuleVenue = { safeVenue: boolean } | null;
+
+export type ExistingBooking = { startAt: Date; hours: number; status: string };
+
+export type BookingRequest = {
+  customer: RuleUser;
+  companion: RuleCompanion;
+  venue: RuleVenue;
+  category: string;
+  startAt: Date;
+  hours: number;
+  now: Date;
+  companionBookings: ExistingBooking[];
+};
+
+const ACTIVE = new Set(["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"]);
+
+export function validateBooking(req: BookingRequest): string[] {
+  const errors: string[] = [];
+  const { customer, companion, venue, category, startAt, hours, now } = req;
+
+  if (customer.banned) errors.push("Your account is suspended.");
+  if (customer.verificationStatus !== "APPROVED") errors.push("Verify your ID before booking.");
+  if (customer.id === companion.id) errors.push("You can't book yourself.");
+
+  if (companion.role !== "COMPANION" || !companion.profile) errors.push("This person is not a companion.");
+  else {
+    if (companion.banned || companion.verificationStatus !== "APPROVED") errors.push("This companion is not available.");
+    if (!companion.profile.available) errors.push("This companion is not taking bookings right now.");
+    if (companion.profile.womenOnly && customer.gender !== "FEMALE") errors.push("This companion only meets women.");
+    if (!companion.profile.categories.split(",").includes(category)) errors.push("This companion doesn't offer that service.");
+  }
+
+  if (!isCategory(category)) {
+    errors.push("Choose a service.");
+  } else if (!Number.isInteger(hours) || hours < CATEGORIES[category].minHours) {
+    errors.push(`This service needs at least ${CATEGORIES[category].minHours} hour(s).`);
+  }
+  if (hours > MAX_HOURS) errors.push(`Bookings can be at most ${MAX_HOURS} hours.`);
+
+  if (!venue) errors.push("Choose a venue.");
+  else if (!venue.safeVenue) errors.push("Meetings can only happen at Safe Venue partners.");
+
+  if (Number.isNaN(startAt.getTime())) {
+    errors.push("Choose a valid start time.");
+    return errors;
+  }
+  if (startAt.getTime() < now.getTime() + 60 * 60_000) errors.push("Book at least 1 hour ahead.");
+
+  const start = addisClock(startAt);
+  const end = addisClock(addHours(startAt, hours));
+  if (start.hour < EARLIEST_START_HOUR) errors.push("Meetings can start from 8:00 am.");
+  const endsLate = end.dateKey !== start.dateKey || end.hour > LATEST_END_HOUR || (end.hour === LATEST_END_HOUR && end.minute > 0);
+  if (endsLate) errors.push("Meetings must end by 9:00 pm.");
+
+  const newStart = startAt.getTime();
+  const newEnd = addHours(startAt, hours).getTime();
+  const clash = req.companionBookings.some((b) => {
+    if (!ACTIVE.has(b.status)) return false;
+    const s = b.startAt.getTime();
+    const e = addHours(b.startAt, b.hours).getTime();
+    return newStart < e && s < newEnd;
+  });
+  if (clash) errors.push("The companion already has a booking at that time.");
+
+  return errors;
+}

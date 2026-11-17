@@ -1,0 +1,185 @@
+// Wedaj MVP data model.
+// SQLite for the demo. To move to Postgres, change `provider` and DATABASE_URL.
+// String fields are used instead of enums/arrays so the schema works on SQLite.
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  role               String   @default("CUSTOMER") // CUSTOMER | COMPANION | ADMIN
+  name               String
+  gender             String   @default("UNSPECIFIED") // FEMALE | MALE | UNSPECIFIED
+  phone              String?  @unique
+  email              String?  @unique
+  passwordHash       String
+  language           String   @default("en") // en | am
+  verificationStatus String   @default("UNVERIFIED") // UNVERIFIED | PENDING | APPROVED | REJECTED
+  banned             Boolean  @default(false)
+  strikes            Int      @default(0)
+  trustedContact     String?
+  createdAt          DateTime @default(now())
+
+  profile          CompanionProfile?
+  verifications    Verification[]
+  bookingsAsCustomer  Booking[] @relation("CustomerBookings")
+  bookingsAsCompanion Booking[] @relation("CompanionBookings")
+  messages         Message[]
+  reviewsWritten   Review[]  @relation("ReviewAuthor")
+  reviewsReceived  Review[]  @relation("ReviewTarget")
+  reports          Report[]
+  alerts           SafetyAlert[]
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  idImage    String?   // file name; deleted after review
+  selfie     String?   // file name; deleted after review
+  idType     String    @default("FAYDA") // FAYDA | PASSPORT
+  status     String    @default("PENDING")
+  reviewerId String?
+  reviewedAt DateTime?
+  note       String?
+  createdAt  DateTime  @default(now())
+}
+
+model CompanionProfile {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  user        User    @relation(fields: [userId], references: [id])
+  bio         String
+  categories  String  // comma-separated category keys
+  languages   String  // comma-separated
+  areas       String  // comma-separated
+  hourlyRate  Int     // ETB
+  womenOnly   Boolean @default(false)
+  available   Boolean @default(true)
+  avatarHue   Int     @default(200) // placeholder illustration colour
+}
+
+model Venue {
+  id          String    @id @default(cuid())
+  name        String
+  area        String
+  address     String
+  kind        String    // CAFE | MALL | GYM | MUSEUM | PARK
+  checkinCode String    @unique
+  safeVenue   Boolean   @default(true)
+  staffBriefed Boolean  @default(true)
+  bookings    Booking[]
+}
+
+model Booking {
+  id                 String    @id @default(cuid())
+  customerId         String
+  customer           User      @relation("CustomerBookings", fields: [customerId], references: [id])
+  companionId        String
+  companion          User      @relation("CompanionBookings", fields: [companionId], references: [id])
+  venueId            String
+  venue              Venue     @relation(fields: [venueId], references: [id])
+  category           String
+  startAt            DateTime
+  hours              Int
+  companionFee       Int
+  serviceFee         Int
+  transportFee       Int
+  total              Int
+  note               String?
+  status             String    @default("REQUESTED")
+  customerCheckinAt  DateTime?
+  companionCheckinAt DateTime?
+  safetyCheckinAt    DateTime?
+  endedAt            DateTime?
+  endedById          String?
+  createdAt          DateTime  @default(now())
+
+  payment  Payment?
+  messages Message[]
+  reviews  Review[]
+  reports  Report[]
+  alerts   SafetyAlert[]
+}
+
+model Payment {
+  id           String    @id @default(cuid())
+  bookingId    String    @unique
+  booking      Booking   @relation(fields: [bookingId], references: [id])
+  amount       Int
+  platformFee  Int
+  payout       Int
+  provider     String    // MOCK | CHAPA
+  providerRef  String?
+  status       String    @default("HELD") // HELD | RELEASED | FROZEN | REFUNDED
+  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime  @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  senderId  String
+  sender    User     @relation(fields: [senderId], references: [id])
+  text      String
+  blocked   Boolean  @default(false)
+  flagged   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  authorId  String
+  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id])
+  targetId  String
+  target    User     @relation("ReviewTarget", fields: [targetId], references: [id])
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([bookingId, authorId])
+}
+
+model Report {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id])
+  reporterId  String
+  reporter    User      @relation(fields: [reporterId], references: [id])
+  category    String    // SAFETY | SEXUAL_REQUEST | NO_SHOW | RUDE | PAYMENT | OTHER
+  description String
+  status      String    @default("OPEN") // OPEN | ANSWERED | RESOLVED
+  answeredAt  DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model SafetyAlert {
+  id        String   @id @default(cuid())
+  bookingId String
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String   // SOS | MISSED_CHECKIN
+  lat       Float?
+  lng       Float?
+  status    String   @default("OPEN") // OPEN | RESOLVED
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String
+  target    String
+  createdAt DateTime @default(now())
+}

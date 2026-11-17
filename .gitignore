@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# app data
+/prisma/dev.db*
+/prisma/demo.db*
+/uploads/
+/test-results/
+/playwright-report/

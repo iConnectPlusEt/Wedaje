@@ -1,0 +1,35 @@
+import { getIronSession, type SessionOptions } from "iron-session";
+import { cookies } from "next/headers";
+
+export type PendingSignup = {
+  name: string;
+  phone?: string;
+  email?: string;
+  gender: string;
+  passwordHash: string;
+  code: string;
+  expiresAt: number;
+  wantsCompanion: boolean;
+};
+
+export type SessionData = {
+  userId?: string;
+  pending?: PendingSignup;
+};
+
+const secret = process.env.SESSION_SECRET;
+
+export const sessionOptions: SessionOptions = {
+  password: secret && secret.length >= 32 ? secret : "insecure-development-secret-please-set-SESSION_SECRET",
+  cookieName: "wedaj_session",
+  cookieOptions: {
+    secure: process.env.NODE_ENV === "production",
+    httpOnly: true,
+    sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 14,
+  },
+};
+
+export async function getSession() {
+  return getIronSession<SessionData>(await cookies(), sessionOptions);
+}

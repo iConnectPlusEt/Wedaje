@@ -1,0 +1,29 @@
+import { redirect } from "next/navigation";
+import { db } from "./db";
+import { getSession } from "./session";
+
+export async function getCurrentUser() {
+  const session = await getSession();
+  if (!session.userId) return null;
+  const user = await db.user.findUnique({ where: { id: session.userId }, include: { profile: true } });
+  if (!user || user.banned) return null;
+  return user;
+}
+
+export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+
+export async function requireUser(next?: string) {
+  const user = await getCurrentUser();
+  if (!user) redirect(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  return user;
+}
+
+export async function requireAdmin() {
+  const user = await requireUser("/admin");
+  if (user.role !== "ADMIN") redirect("/");
+  return user;
+}
+
+export async function audit(actorId: string, action: string, target: string) {
+  await db.auditLog.create({ data: { actorId, action, target } });
+}
