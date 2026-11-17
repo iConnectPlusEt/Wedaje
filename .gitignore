@@ -48,3 +48,6 @@ next-env.d.ts
 /playwright-report/
 !.env.example
 /prisma/e2e.db*
+
+# netlify
+.netlify
