@@ -51,16 +51,25 @@ npm run test:e2e    # Playwright, phone-sized, full booking flow (needs Chromium
 - **Before real users:** lawyer review (Criminal Code Art. 634, data protection, licensing), Amharic text reviewed by a native speaker,
   a trained 24/7 safety team, police and support-organisation contacts, and a real SESSION_SECRET.
 
-## Deploying the demo on Netlify
+## Deploying the demo
 
-The demo runs on **Netlify Database** (managed Postgres, needs a Credit-based Netlify plan). Locally and in tests the app uses SQLite;
-on Netlify it switches to Postgres automatically when `NETLIFY_DB_URL` is present.
+**Status of the public demo (wedaj-mvp-demo.netlify.app):** it is a read-only showcase. Browsing, login, language switch and the trust
+pages work, but bookings cannot be saved, because the free Netlify plan has no shared database and Netlify runs the app on several
+servers that each hold a private copy of a temporary SQLite file. The version that is published is commit `0846aaa`
+(SQLite copied to `/tmp`, build command `npm run demo:db && npm run build`; variables `DATABASE_URL=file:/tmp/wedaj.db`, `DEMO_MODE=true`, `SESSION_SECRET`).
+Its `demo:db` script was replaced later, so to redeploy that exact version check it out first.
 
-- `netlify/database/migrations/` holds the Postgres structure and the fictional demo data. Netlify applies new files on every deploy.
-  Never edit a migration that has been applied; add a new file instead.
+**To make the full flow work on a live site you need a shared Postgres database.** The code for that is in this repository and is
+verified locally (`npm run verify:postgres`):
+
+- Locally and in tests the app uses SQLite. With a Postgres build it connects to `NETLIFY_DB_URL` (Netlify Database) or to any
+  Postgres URL in `DATABASE_URL`.
 - `npm run build:netlify` generates a Postgres version of the Prisma schema (`scripts/make-postgres-schema.mjs`) and builds with it.
+- `netlify/database/migrations/` holds the Postgres structure and the fictional demo data as SQL. Netlify Database applies new files
+  on each deploy; for any other Postgres, run the same files in order. Never edit a migration that has been applied; add a new file.
+- **Netlify Database needs a Credit-based Netlify plan.** On the older free plan (`nf_team_dev`) the deploy fails with a system error.
+  Alternatives: upgrade the plan, or use another Postgres host (for example Supabase) by setting `DATABASE_URL` and running the migrations there.
 - Set `SESSION_SECRET` (32+ random characters) and `DEMO_MODE=true` in the site's environment variables.
-- `npm run verify:postgres` checks the Postgres path locally (migrations plus a full booking) without deploying.
-- If you change `prisma/schema.prisma`, generate a new migration for Postgres, for example:
+- If you change `prisma/schema.prisma`, add a new Postgres migration, for example:
   `node scripts/make-postgres-schema.mjs && npx prisma migrate diff --from-schema-datamodel <old schema> --to-schema-datamodel prisma/schema.postgres.prisma --script`.
-- Uploaded ID photos are stored in temporary server storage on Netlify, so the ID-review screen only works reliably locally.
+- Uploaded ID photos are stored in temporary server storage on serverless hosts, so the ID-review screen only works reliably locally.
