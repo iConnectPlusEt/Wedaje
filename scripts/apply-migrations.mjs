@@ -3,16 +3,19 @@
 // Applied files are recorded in the table _wedaj_migrations. Never edit a file that has been applied;
 // add a new one instead.
 //
-// Connection: DATABASE_URL_DIRECT (preferred for migrations) or DATABASE_URL.
+// Connection (first one set): DATABASE_URL_UNPOOLED (Neon's direct string, best for migrations), DATABASE_URL_DIRECT, DATABASE_URL.
+// Neon hosts are reached with Neon's serverless driver (HTTPS/WebSocket on port 443); other hosts use pg over TCP.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import pg from "pg";
+import { Client as NeonClient } from "@neondatabase/serverless";
 
 const MIGRATIONS_DIR = fileURLToPath(new URL("../db/migrations", import.meta.url));
 
 export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, log = console.log) {
-  const client = new pg.Client({ connectionString });
+  const isNeon = new URL(connectionString).hostname.endsWith(".neon.tech");
+  const client = isNeon ? new NeonClient({ connectionString }) : new pg.Client({ connectionString });
   await client.connect();
   try {
     await client.query("CREATE TABLE IF NOT EXISTS _wedaj_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
@@ -42,7 +45,7 @@ export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, lo
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
     if (process.env.NETLIFY) {
       console.error("[migrate] DATABASE_URL must be a PostgreSQL connection string (for example from Neon). Set it in the Netlify site's environment variables.");

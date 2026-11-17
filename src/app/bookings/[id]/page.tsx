@@ -169,7 +169,14 @@ export default async function BookingPage({
       {(isParty || user.role === "ADMIN") && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS", "COMPLETED", "ENDED_EARLY"].includes(b.status) && (
         <section>
           <h2 className="mb-2 text-lg font-bold">{t("booking.chat")}</h2>
-          <Chat bookingId={b.id} labels={{ send: t("booking.send"), note: t("booking.chatNote") }} readOnly={!isParty} />
+          <Chat
+            bookingId={b.id}
+            me={user.id}
+            names={{ [b.customerId]: b.customer.name, [b.companionId]: b.companion.name }}
+            isAdmin={user.role === "ADMIN"}
+            labels={{ send: t("booking.send"), note: t("booking.chatNote") }}
+            readOnly={!isParty}
+          />
         </section>
       )}
 

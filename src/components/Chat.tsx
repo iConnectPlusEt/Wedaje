@@ -1,20 +1,46 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { MaterializedLiveQuerySubscription, RealtimeClient, SealedLiveQuery } from "@neon/realtime/client";
 
 type Msg = { id: string; mine: boolean; name: string; text: string; blocked: boolean; at: string };
+type LiveRow = { id: string; senderId: string; text: string; blocked: boolean; createdAt: Date | string };
 
-export function Chat({ bookingId, labels, readOnly = false }: { bookingId: string; labels: { send: string; note: string }; readOnly?: boolean }) {
+const BLOCKED_TEXT = "Message blocked: contact details can't be shared.";
+
+export function Chat({
+  bookingId,
+  me,
+  names,
+  isAdmin = false,
+  labels,
+  readOnly = false,
+}: {
+  bookingId: string;
+  me: string;
+  names: Record<string, string>;
+  isAdmin?: boolean;
+  labels: { send: string; note: string };
+  readOnly?: boolean;
+}) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [warning, setWarning] = useState("");
   const [sending, setSending] = useState(false);
+  // "live" = updates arrive instantly over Neon Realtime. Otherwise the chat polls every 3 seconds.
+  const [live, setLive] = useState(false);
   // Controls stay disabled until the page scripts are ready, so an early tap can never reload the page and lose a message.
   const [ready, setReady] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  // Kept in refs so a parent re-render can never tear down and reopen the live subscription.
+  const meRef = useRef(me);
+  const namesRef = useRef(names);
+  meRef.current = me;
+  namesRef.current = names;
+
   useEffect(() => {
     setReady(true);
   }, []);
-  const bottom = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -25,11 +51,71 @@ export function Chat({ bookingId, labels, readOnly = false }: { bookingId: strin
     }
   }, [bookingId]);
 
+  // Polling fallback: only while live updates are not running.
   useEffect(() => {
+    if (live) return;
     load();
     const timer = setInterval(load, 3000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, live]);
+
+  // Live updates over Neon Realtime (when the server has it configured).
+  useEffect(() => {
+    let cancelled = false;
+    let client: RealtimeClient | undefined;
+    let subscription: MaterializedLiveQuerySubscription<LiveRow> | undefined;
+
+    const fetchSealed = async (): Promise<{ sealed: SealedLiveQuery<LiveRow>; url: string } | null> => {
+      const res = await fetch(`/api/bookings/${bookingId}/live`, { method: "POST", cache: "no-store" });
+      return res.ok ? res.json() : null;
+    };
+
+    (async () => {
+      try {
+        const first = await fetchSealed();
+        if (!first || cancelled) return;
+        const { createRealtimeClient } = await import("@neon/realtime/client");
+        client = createRealtimeClient({ url: first.url });
+        subscription = client.subscribe(first.sealed);
+        let renewing = false;
+        subscription.onChange((snapshot) => {
+          if (cancelled) return;
+          if (snapshot.status === "live" && snapshot.data) {
+            setLive(true);
+            setMessages(
+              snapshot.data.map((row) => ({
+                id: row.id,
+                mine: row.senderId === meRef.current,
+                name: namesRef.current[row.senderId] ?? "",
+                text: row.blocked ? (isAdmin ? `[blocked] ${row.text}` : BLOCKED_TEXT) : row.text,
+                blocked: row.blocked,
+                at: new Date(row.createdAt).toISOString(),
+              })),
+            );
+          } else if (snapshot.status === "stale" && !renewing) {
+            // The sealed query expired: fetch a fresh one and renew.
+            renewing = true;
+            fetchSealed()
+              .then((next) => (next ? subscription?.renew(next.sealed) : undefined))
+              .catch(() => setLive(false))
+              .finally(() => {
+                renewing = false;
+              });
+          } else if (snapshot.status === "error" || snapshot.status === "closed") {
+            setLive(false); // fall back to polling
+          }
+        });
+      } catch {
+        setLive(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      subscription?.unsubscribe();
+      client?.close();
+    };
+  }, [bookingId, isAdmin]);
 
   useEffect(() => {
     // Block body on purpose: newer browsers return a Promise from scrollIntoView, and an effect must not return one.
@@ -53,7 +139,7 @@ export function Chat({ bookingId, labels, readOnly = false }: { bookingId: strin
       else {
         if (data.blocked) setWarning(data.warning);
         else setText("");
-        await load();
+        if (!live) await load();
       }
     } finally {
       setSending(false);
@@ -61,7 +147,7 @@ export function Chat({ bookingId, labels, readOnly = false }: { bookingId: strin
   }
 
   return (
-    <div className="card" data-testid="chat">
+    <div className="card" data-testid="chat" data-live={live ? "true" : "false"}>
       <p className="mb-2 text-sm muted">{labels.note}</p>
       <div className="mb-3 max-h-72 space-y-2 overflow-y-auto" aria-live="polite">
         {messages.map((m) => (

@@ -1,19 +1,30 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaNeon } from "@prisma/adapter-neon";
 
-// Local development and tests use SQLite (DATABASE_URL=file:...). A hosted deployment uses PostgreSQL:
-// DATABASE_URL (or NETLIFY_DB_URL) holds the connection string, and the build generates the Prisma client
-// from prisma/schema.postgres.prisma (see "build:netlify" in package.json).
+// Which database the app talks to:
+//  - Local development and tests: SQLite (DATABASE_URL=file:...), the default PrismaClient.
+//  - Neon Postgres (DATABASE_URL on *.neon.tech): Prisma through Neon's serverless driver (HTTPS/WebSocket on
+//    port 443), which is what Neon recommends for serverless hosts such as Netlify. Use the pooled string.
+//  - Any other Postgres: the normal Prisma engine over TCP.
+// Hosted builds generate the Prisma client from prisma/schema.postgres.prisma (see "build:netlify").
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-/** Neon's pooled endpoints sit behind PgBouncer, which Prisma needs to be told about. */
-function withPoolerFlags(url: string): string {
-  if (!url.includes("-pooler.") || url.includes("pgbouncer=")) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}pgbouncer=true&connect_timeout=15`;
+const isPostgres = (url?: string): url is string => Boolean(url && /^postgres(ql)?:\/\//.test(url));
+
+function isNeonHost(url: string): boolean {
+  try {
+    return new URL(url).hostname.endsWith(".neon.tech");
+  } catch {
+    return false;
+  }
 }
 
 function createClient() {
   const url = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL;
-  if (url && /^postgres(ql)?:\/\//.test(url)) return new PrismaClient({ datasourceUrl: withPoolerFlags(url) });
+  if (isPostgres(url)) {
+    if (isNeonHost(url)) return new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
+    return new PrismaClient({ datasourceUrl: url });
+  }
   return new PrismaClient();
 }
 

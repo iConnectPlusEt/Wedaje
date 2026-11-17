@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { BookingError, loadBookingFor, sweepMissedCheckins } from "@/lib/bookings";
+import { moderateMessage } from "@/lib/ai-moderation";
 import { checkMessage } from "@/lib/contact-filter";
 import { db } from "@/lib/db";
 
@@ -57,7 +58,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     }
     if (!CHAT_STATUSES.has(booking.status)) return NextResponse.json({ error: "Chat is closed for this booking." }, { status: 409 });
     const result = checkMessage(parsed.data.text);
-    await db.message.create({ data: { bookingId: booking.id, senderId: user.id, text: parsed.data.text, blocked: result.blocked, flagged: result.flagged } });
+    // Messages that pass the contact filter also go through AI moderation. It only flags for the safety team
+    // and fails open, so it never blocks a conversation or slows the chat noticeably (4 s limit).
+    const ai = result.blocked ? { flagged: false } : await moderateMessage(parsed.data.text);
+    await db.message.create({ data: { bookingId: booking.id, senderId: user.id, text: parsed.data.text, blocked: result.blocked, flagged: result.flagged || ai.flagged } });
     if (result.blocked) {
       return NextResponse.json({
         blocked: true,

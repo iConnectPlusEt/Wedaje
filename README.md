@@ -70,3 +70,30 @@ Notes:
 - Uploaded ID photos go to temporary server storage on serverless hosts, so the ID-review screen only works reliably locally.
   Before real users, store them in a private bucket.
 - Netlify Database needs a Credit-based Netlify plan; on the older free plan use an external Postgres such as Neon instead.
+
+## Neon (Postgres, Object Storage, Realtime, Functions, AI Gateway)
+
+The project is set up on Neon: `neon.ts` declares the services, `neon deploy` provisions them and `neon env pull` writes their
+variables. Keep those variables in `.env.neon` (git-ignored) so they never replace the local SQLite settings in `.env`.
+
+| Service | What the app uses it for | Code |
+| --- | --- | --- |
+| Postgres | The database. Prisma connects through Neon's serverless driver (HTTPS/WebSocket), pooled string for the app, unpooled string for migrations | `src/lib/db.ts`, `scripts/apply-migrations.mjs`, `db/migrations/` |
+| Object Storage | ID photos and selfies in the private `assets` bucket, deleted after review | `src/lib/adapters/id-check.ts` |
+| Realtime | Booking chat: messages arrive instantly; falls back to polling if unavailable | `src/lib/realtime.ts`, `src/app/api/bookings/[id]/live`, `src/components/Chat.tsx` |
+| Functions | Scheduled every minute: raises the missed safety check-in alert | `functions/sweep.ts`, trigger in `neon.ts` |
+| AI Gateway | Flags risky chat messages for the safety team (never blocks) | `src/lib/ai-moderation.ts` |
+
+Commands:
+
+```bash
+neon deploy                      # apply neon.ts, pull the variables (then move them from .env into .env.neon)
+npm run verify:neon              # proves all five services against the real project and cleans up after itself
+npm run test:neon                # browser tests of the running app against the real project
+neon realtime enable --allowed-origin https://your-site.example   # let your site open Realtime WebSockets
+```
+
+The AI Gateway needs prepaid credits on the Neon account (Billing page) before any model can answer; until then moderation is skipped
+and chat works as usual. Hosting variables to set on your host: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_REALTIME_URL`,
+`NEON_REALTIME_SECRET`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_AI_GATEWAY_BASE_URL`,
+`NEON_AI_GATEWAY_TOKEN`, `SESSION_SECRET`.
