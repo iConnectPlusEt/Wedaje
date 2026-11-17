@@ -114,3 +114,14 @@ npx prisma generate   # back to the SQLite client
 
 The database holds fictional demo accounts (see `db/migrations/*_demo_data.sql`), including an admin with a published password.
 Remove them before real users arrive.
+
+## Live pilot mode (what the public site runs)
+
+Set on the host: `DEMO_MODE=false`, `SIGNUP_VERIFICATION=none` (no SMS provider yet; every account still needs an ID review by the safety team),
+and `ADMIN_SETUP_CODE` (a secret of 12+ characters). With no `CHAPA_SECRET_KEY`, `PAYMENTS_MODE` defaults to `off`: Wedaj holds no money,
+accepting a booking confirms it, and the wording everywhere says "pay your companion directly" (`src/i18n/pilot.ts`).
+
+1. Sign up on the site, then open `/admin/claim` and enter the setup code: you become the first admin. The page closes itself once an admin exists.
+2. In `/admin`, add Safe Venues (only list one after the owner agreed and the staff were briefed) and approve ID reviews.
+3. Realtime needs the site address allowed: `neon realtime enable --allowed-origin https://your-site --allowed-origin ...` (list every origin).
+4. `LIVE_URL=https://your-site npx playwright test -c playwright.live.config.ts` creates its own temporary people and deletes them afterwards.
