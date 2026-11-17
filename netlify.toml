@@ -1,12 +1,13 @@
 # Demo deployment on Netlify.
-# The SQLite demo database is built at deploy time and copied to /tmp when the server starts,
-# so data resets whenever the server instance is recycled. Fine for a demo; use Postgres for real users.
+# The app uses Netlify Database (managed Postgres). Netlify creates it on deploy and applies the
+# SQL files in netlify/database/migrations/ (structure first, then the fictional demo data).
+# The Postgres Prisma client is generated at build time from prisma/schema.prisma (see package.json).
 #
-# Runtime variables must be set in the Netlify site settings (variables in this file only reach the build):
-#   DATABASE_URL=file:/tmp/wedaj.db   DEMO_MODE=true   SESSION_SECRET=<32+ random characters>
+# Runtime variables are set in the Netlify site settings (variables in this file only reach the build):
+#   DEMO_MODE=true   SESSION_SECRET=<32+ random characters>
 
 [build]
-  command = "npm run demo:db && npm run build"
+  command = "npm run build:netlify"
   publish = ".next"
 
 [build.environment]

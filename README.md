@@ -53,5 +53,14 @@ npm run test:e2e    # Playwright, phone-sized, full booking flow (needs Chromium
 
 ## Deploying the demo on Netlify
 
-`netlify.toml` builds a throwaway SQLite database. Set `SESSION_SECRET` in the site's environment variables.
-Netlify can't keep a SQLite file between requests, so demo data resets from time to time.
+The demo runs on **Netlify Database** (managed Postgres, needs a Credit-based Netlify plan). Locally and in tests the app uses SQLite;
+on Netlify it switches to Postgres automatically when `NETLIFY_DB_URL` is present.
+
+- `netlify/database/migrations/` holds the Postgres structure and the fictional demo data. Netlify applies new files on every deploy.
+  Never edit a migration that has been applied; add a new file instead.
+- `npm run build:netlify` generates a Postgres version of the Prisma schema (`scripts/make-postgres-schema.mjs`) and builds with it.
+- Set `SESSION_SECRET` (32+ random characters) and `DEMO_MODE=true` in the site's environment variables.
+- `npm run verify:postgres` checks the Postgres path locally (migrations plus a full booking) without deploying.
+- If you change `prisma/schema.prisma`, generate a new migration for Postgres, for example:
+  `node scripts/make-postgres-schema.mjs && npx prisma migrate diff --from-schema-datamodel <old schema> --to-schema-datamodel prisma/schema.postgres.prisma --script`.
+- Uploaded ID photos are stored in temporary server storage on Netlify, so the ID-review screen only works reliably locally.

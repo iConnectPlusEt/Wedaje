@@ -1,28 +1,13 @@
 import { PrismaClient } from "@prisma/client";
-import fs from "node:fs";
-import path from "node:path";
-import { USES_TMP_DB } from "./config";
 
-// On hosts with a read-only file system (Netlify), the demo database is copied to /tmp
-// on first use. Data there resets whenever the server instance is recycled.
-function prepareTmpDatabase() {
-  const url = process.env.DATABASE_URL!;
-  const target = url.replace(/^file:/, "");
-  if (fs.existsSync(target)) return;
-  const candidates = [
-    path.join(process.cwd(), "prisma", "demo.db"),
-    path.join(__dirname, "prisma", "demo.db"),
-  ];
-  const source = candidates.find((p) => fs.existsSync(p));
-  if (!source) throw new Error(`Demo database not found (looked in ${candidates.join(", ")})`);
-  fs.copyFileSync(source, target);
-}
-
+// On Netlify the demo uses Netlify Database (Postgres), whose connection string is provided in
+// NETLIFY_DB_URL. Everywhere else (local development, tests) it uses SQLite from DATABASE_URL.
+// The Postgres build generates its client from prisma/schema.postgres.prisma (see package.json).
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
 function createClient() {
-  if (USES_TMP_DB) prepareTmpDatabase();
-  return new PrismaClient();
+  const url = process.env.NETLIFY_DB_URL;
+  return url ? new PrismaClient({ datasourceUrl: url }) : new PrismaClient();
 }
 
 export const db = globalForPrisma.prisma ?? createClient();

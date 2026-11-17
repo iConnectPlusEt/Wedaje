@@ -1,11 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // On serverless hosts (Netlify) the demo SQLite file is copied to /tmp at runtime,
-  // so it must ship inside the function bundle, along with the Prisma engine for AWS Lambda.
+  // On Netlify (AWS Lambda) the Prisma engine for that platform must ship inside the server function.
   outputFileTracingIncludes: {
     "/**/*": [
-      "./prisma/demo.db",
       "./node_modules/.prisma/client/libquery_engine-rhel-openssl-3.0.x.so.node",
       "./node_modules/.prisma/client/schema.prisma",
     ],
