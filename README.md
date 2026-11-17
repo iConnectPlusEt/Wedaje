@@ -95,5 +95,22 @@ neon realtime enable --allowed-origin https://your-site.example   # let your sit
 
 The AI Gateway needs prepaid credits on the Neon account (Billing page) before any model can answer; until then moderation is skipped
 and chat works as usual. Hosting variables to set on your host: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_REALTIME_URL`,
-`NEON_REALTIME_SECRET`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_AI_GATEWAY_BASE_URL`,
-`NEON_AI_GATEWAY_TOKEN`, `SESSION_SECRET`.
+`NEON_REALTIME_SECRET`, `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `NEON_AI_GATEWAY_BASE_URL`,
+`NEON_AI_GATEWAY_TOKEN`, `SESSION_SECRET`. Netlify reserves the `AWS_` prefix, so there use `NEON_STORAGE_ENDPOINT`,
+`NEON_STORAGE_ACCESS_KEY_ID` and `NEON_STORAGE_SECRET_ACCESS_KEY` instead (they take precedence; the region is read from the endpoint).
+
+### The public demo
+
+`https://wedaj-mvp-demo.netlify.app` runs this code on Netlify with the Neon project above (Netlify variables: `DATABASE_URL`,
+`DATABASE_URL_UNPOOLED`, `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET`, `NEON_STORAGE_*`, `SESSION_SECRET`, `DEMO_MODE`; the AI gateway
+variables are left out until the Neon account has AI credits). After each deploy, run the post-deploy smoke test, which books, pays,
+chats and uploads an ID photo on the public site and then removes its test data:
+
+```bash
+npx prisma generate --schema prisma/schema.postgres.prisma
+LIVE_URL=https://wedaj-mvp-demo.netlify.app npx playwright test -c playwright.live.config.ts
+npx prisma generate   # back to the SQLite client
+```
+
+The database holds fictional demo accounts (see `db/migrations/*_demo_data.sql`), including an admin with a published password.
+Remove them before real users arrive.
