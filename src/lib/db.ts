@@ -1,13 +1,20 @@
 import { PrismaClient } from "@prisma/client";
 
-// On Netlify the demo uses Netlify Database (Postgres), whose connection string is provided in
-// NETLIFY_DB_URL. Everywhere else (local development, tests) it uses SQLite from DATABASE_URL.
-// The Postgres build generates its client from prisma/schema.postgres.prisma (see package.json).
+// Local development and tests use SQLite (DATABASE_URL=file:...). A hosted deployment uses PostgreSQL:
+// DATABASE_URL (or NETLIFY_DB_URL) holds the connection string, and the build generates the Prisma client
+// from prisma/schema.postgres.prisma (see "build:netlify" in package.json).
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+/** Neon's pooled endpoints sit behind PgBouncer, which Prisma needs to be told about. */
+function withPoolerFlags(url: string): string {
+  if (!url.includes("-pooler.") || url.includes("pgbouncer=")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}pgbouncer=true&connect_timeout=15`;
+}
+
 function createClient() {
-  const url = process.env.NETLIFY_DB_URL;
-  return url ? new PrismaClient({ datasourceUrl: url }) : new PrismaClient();
+  const url = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL;
+  if (url && /^postgres(ql)?:\/\//.test(url)) return new PrismaClient({ datasourceUrl: withPoolerFlags(url) });
+  return new PrismaClient();
 }
 
 export const db = globalForPrisma.prisma ?? createClient();

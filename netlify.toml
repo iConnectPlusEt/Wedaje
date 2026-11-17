@@ -1,10 +1,11 @@
-# Demo deployment on Netlify.
-# The app uses Netlify Database (managed Postgres). Netlify creates it on deploy and applies the
-# SQL files in netlify/database/migrations/ (structure first, then the fictional demo data).
-# The Postgres Prisma client is generated at build time from prisma/schema.prisma (see package.json).
+# Deployment on Netlify with an external PostgreSQL database (for example Neon).
+# The build generates the Postgres Prisma client, applies db/migrations/*.sql, then builds the app.
 #
-# Runtime variables are set in the Netlify site settings (variables in this file only reach the build):
-#   DEMO_MODE=true   SESSION_SECRET=<32+ random characters>
+# Set these in the Netlify site's environment variables (variables in this file only reach the build):
+#   DATABASE_URL         PostgreSQL connection string (Neon: use the "pooled" one)
+#   DATABASE_URL_DIRECT  optional: the direct (non-pooled) string, used only to apply migrations
+#   SESSION_SECRET       32+ random characters
+#   DEMO_MODE            true while it is a demo (shows demo logins and the SMS code on screen)
 
 [build]
   command = "npm run build:netlify"

@@ -51,25 +51,22 @@ npm run test:e2e    # Playwright, phone-sized, full booking flow (needs Chromium
 - **Before real users:** lawyer review (Criminal Code Art. 634, data protection, licensing), Amharic text reviewed by a native speaker,
   a trained 24/7 safety team, police and support-organisation contacts, and a real SESSION_SECRET.
 
-## Deploying the demo
+## Deploying
 
-**Status of the public demo (wedaj-mvp-demo.netlify.app):** it is a read-only showcase. Browsing, login, language switch and the trust
-pages work, but bookings cannot be saved, because the free Netlify plan has no shared database and Netlify runs the app on several
-servers that each hold a private copy of a temporary SQLite file. The version that is published is commit `0846aaa`
-(SQLite copied to `/tmp`, build command `npm run demo:db && npm run build`; variables `DATABASE_URL=file:/tmp/wedaj.db`, `DEMO_MODE=true`, `SESSION_SECRET`).
-Its `demo:db` script was replaced later, so to redeploy that exact version check it out first.
+The app runs on **any PostgreSQL database** when hosted (Neon, Supabase, Netlify Database, your own server). Locally and in tests it uses SQLite.
 
-**To make the full flow work on a live site you need a shared Postgres database.** The code for that is in this repository and is
-verified locally (`npm run verify:postgres`):
+1. Create a PostgreSQL database and copy its connection string. For Neon, use the **pooled** string, and optionally also the direct one.
+2. On your host (for example Netlify), set the environment variables: `DATABASE_URL` (pooled), optionally `DATABASE_URL_DIRECT`,
+   `SESSION_SECRET` (32+ random characters) and `DEMO_MODE=true` while it is a demo.
+3. Build with `npm run build:netlify`. It generates a Postgres version of the Prisma schema (`scripts/make-postgres-schema.mjs`),
+   applies the SQL files in `db/migrations/` once each (`scripts/apply-migrations.mjs`), then builds the app.
+   `db/migrations/` holds the Postgres structure plus the fictional demo data. Never edit a migration that has been applied; add a new file.
+4. `npm run verify:postgres` checks the whole Postgres path locally (migrations, then a full booking) without deploying.
+5. If you change `prisma/schema.prisma`, add a new Postgres migration, for example:
+   `node scripts/make-postgres-schema.mjs && npx prisma migrate diff --from-schema-datamodel <old schema> --to-schema-datamodel prisma/schema.postgres.prisma --script`.
 
-- Locally and in tests the app uses SQLite. With a Postgres build it connects to `NETLIFY_DB_URL` (Netlify Database) or to any
-  Postgres URL in `DATABASE_URL`.
-- `npm run build:netlify` generates a Postgres version of the Prisma schema (`scripts/make-postgres-schema.mjs`) and builds with it.
-- `netlify/database/migrations/` holds the Postgres structure and the fictional demo data as SQL. Netlify Database applies new files
-  on each deploy; for any other Postgres, run the same files in order. Never edit a migration that has been applied; add a new file.
-- **Netlify Database needs a Credit-based Netlify plan.** On the older free plan (`nf_team_dev`) the deploy fails with a system error.
-  Alternatives: upgrade the plan, or use another Postgres host (for example Supabase) by setting `DATABASE_URL` and running the migrations there.
-- Set `SESSION_SECRET` (32+ random characters) and `DEMO_MODE=true` in the site's environment variables.
-- If you change `prisma/schema.prisma`, add a new Postgres migration, for example:
-  `node scripts/make-postgres-schema.mjs && npx prisma migrate diff --from-schema-datamodel <old schema> --to-schema-datamodel prisma/schema.postgres.prisma --script`.
-- Uploaded ID photos are stored in temporary server storage on serverless hosts, so the ID-review screen only works reliably locally.
+Notes:
+- To start without the fictional demo accounts, delete `db/migrations/*_demo_data.sql` before the first deploy.
+- Uploaded ID photos go to temporary server storage on serverless hosts, so the ID-review screen only works reliably locally.
+  Before real users, store them in a private bucket.
+- Netlify Database needs a Credit-based Netlify plan; on the older free plan use an external Postgres such as Neon instead.

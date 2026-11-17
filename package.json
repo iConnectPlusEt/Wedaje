@@ -12,11 +12,10 @@
     "test:e2e": "playwright test",
     "db:reset": "prisma migrate reset --force",
     "db:seed": "tsx prisma/seed.ts",
-    "build:netlify": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && next build",
+    "build:netlify": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && node scripts/apply-migrations.mjs && next build",
     "verify:postgres": "npx prisma generate --schema prisma/schema.postgres.prisma && tsx scripts/verify-postgres.mts; npx prisma generate"
   },
   "dependencies": {
-    "@netlify/database": "^2.0.3",
     "@prisma/client": "^6.16.2",
     "bcryptjs": "^3.0.2",
     "iron-session": "^8.0.4",
@@ -36,6 +35,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^15.5.29",
+    "pg": "^8.23.1",
     "tailwindcss": "^4",
     "tsx": "^4.20.5",
     "typescript": "^5",

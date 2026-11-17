@@ -1,5 +1,5 @@
-// Checks the Netlify (Postgres) path without deploying: starts a local Netlify Database, applies the
-// SQL migrations, and runs a booking through the real app code with the Postgres Prisma client.
+// Checks the Postgres path without deploying: starts a local Postgres (Netlify dev database), applies the
+// SQL migrations with scripts/apply-migrations.mjs, and runs a booking through the real app code with the Postgres Prisma client.
 //   npx prisma generate --schema prisma/schema.postgres.prisma && npx tsx scripts/verify-postgres.mts
 //   (afterwards run `npx prisma generate` to switch the local client back to SQLite)
 import { NetlifyDB } from "@netlify/database-dev";
@@ -8,7 +8,11 @@ async function main() {
   const server = new NetlifyDB();
   const url = await server.start();
   try {
-    await server.applyMigrations("./netlify/database/migrations");
+    const { applyMigrations } = await import("./apply-migrations.mjs");
+    const first = await applyMigrations(url, undefined, () => {});
+    const second = await applyMigrations(url, undefined, () => {});
+    console.log(`${first === 2 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
+    if (!(first === 2 && second === 0)) process.exitCode = 1;
     process.env.NETLIFY_DB_URL = url;
     const { db } = await import("../src/lib/db");
     const b = await import("../src/lib/bookings");

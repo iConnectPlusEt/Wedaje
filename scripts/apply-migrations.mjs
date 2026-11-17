@@ -1,0 +1,58 @@
+// Applies the SQL files in db/migrations to a PostgreSQL database, in name order, once each.
+// Used by the Netlify build (see "build:netlify" in package.json) and by scripts/verify-postgres.mts.
+// Applied files are recorded in the table _wedaj_migrations. Never edit a file that has been applied;
+// add a new one instead.
+//
+// Connection: DATABASE_URL_DIRECT (preferred for migrations) or DATABASE_URL.
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import pg from "pg";
+
+const MIGRATIONS_DIR = fileURLToPath(new URL("../db/migrations", import.meta.url));
+
+export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, log = console.log) {
+  const client = new pg.Client({ connectionString });
+  await client.connect();
+  try {
+    await client.query("CREATE TABLE IF NOT EXISTS _wedaj_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
+    const done = new Set((await client.query("SELECT name FROM _wedaj_migrations")).rows.map((r) => r.name));
+    const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+    let applied = 0;
+    for (const file of files) {
+      if (done.has(file)) continue;
+      const sql = readFileSync(path.join(dir, file), "utf8");
+      await client.query("BEGIN");
+      try {
+        await client.query(sql);
+        await client.query("INSERT INTO _wedaj_migrations (name) VALUES ($1)", [file]);
+        await client.query("COMMIT");
+      } catch (e) {
+        await client.query("ROLLBACK");
+        throw new Error(`Migration ${file} failed: ${e.message}`);
+      }
+      applied++;
+      log(`[migrate] applied ${file}`);
+    }
+    log(`[migrate] ${applied} applied, ${files.length - applied} already up to date`);
+    return applied;
+  } finally {
+    await client.end();
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const url = process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
+  if (!url || !/^postgres(ql)?:\/\//.test(url)) {
+    if (process.env.NETLIFY) {
+      console.error("[migrate] DATABASE_URL must be a PostgreSQL connection string (for example from Neon). Set it in the Netlify site's environment variables.");
+      process.exit(1);
+    }
+    console.log("[migrate] DATABASE_URL is not a PostgreSQL URL, skipping.");
+    process.exit(0);
+  }
+  applyMigrations(url).catch((e) => {
+    console.error(`[migrate] ${e.message}`);
+    process.exit(1);
+  });
+}

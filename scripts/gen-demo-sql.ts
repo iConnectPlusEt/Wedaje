@@ -1,5 +1,5 @@
 // Generates the demo-data migration for Netlify Database from prisma/demo-data.ts.
-// Run once: npx tsx scripts/gen-demo-sql.ts > netlify/database/migrations/<timestamp>_demo_data.sql
+// Run once: npx tsx scripts/gen-demo-sql.ts > db/migrations/<timestamp>_demo_data.sql
 // (Applied migrations must never be edited, so create a new migration if the demo data changes.)
 import bcrypt from "bcryptjs";
 import { DEMO_PASSWORD, companions, customers, venues } from "../prisma/demo-data";
