@@ -1,5 +1,4 @@
 # Demo deployment on Netlify.
-# Netlify detects Next.js and installs its runtime automatically.
 # The SQLite demo database is built at deploy time and copied to /tmp when the server starts,
 # so data resets whenever the server instance is recycled. Fine for a demo; use Postgres for real users.
 #
@@ -8,6 +7,10 @@
 
 [build]
   command = "npm run demo:db && npm run build"
+  publish = ".next"
 
 [build.environment]
   NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
