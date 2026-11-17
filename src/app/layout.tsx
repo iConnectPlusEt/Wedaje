@@ -3,7 +3,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { getT } from "@/i18n";
-import { DEMO_MODE } from "@/lib/config";
+import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -19,10 +19,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} className={geist.variable}>
       <body className="min-h-screen antialiased">
-        {DEMO_MODE && (
+        {DEMO_MODE ? (
           <div className="bg-accent/30 px-4 py-2 text-center text-sm" role="note">
             {t("demo.banner")}
           </div>
+        ) : (
+          paymentsMode() === "off" && (
+            <div className="bg-accent/30 px-4 py-2 text-center text-sm" role="note">
+              {t("pilot.banner")}
+            </div>
+          )
         )}
         <NavBar />
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>

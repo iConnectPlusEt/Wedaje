@@ -16,6 +16,7 @@ import { SosButton } from "@/components/SosButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
+import { paymentsMode } from "@/lib/config";
 import { BookingError, bookingEnd, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { CATEGORIES, REPORT_CATEGORIES, isCategory } from "@/lib/constants";
 import { formatEtb } from "@/lib/pricing";
@@ -75,10 +76,16 @@ export default async function BookingPage({
         <p><strong>When:</strong> {formatAddis(b.startAt)} to {formatAddis(bookingEnd(b))} ({b.hours} h)</p>
         <p><strong>Where:</strong> {b.venue.name}, {b.venue.address}</p>
         {b.note && <p><strong>Note:</strong> {b.note}</p>}
-        <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>
+        {paymentsMode() === "off"
+          ? <p><strong>Companion&apos;s rate for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({b.hours} h). Wedaj charges no fee during the pilot.</p>
+          : <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>}
         {b.payment && <p><strong>Payment:</strong> <StatusBadge status={b.payment.status} /></p>}
         {isCompanion && b.payment && <p><strong>Your payout:</strong> {formatEtb(b.payment.payout)}</p>}
       </section>
+
+      {paymentsMode() === "off" && ["REQUESTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
+        <p className="rounded-xl bg-amber-50 p-3" data-testid="direct-pay-note">{t("booking.directPay")}</p>
+      )}
 
       {isCompanion && b.status === "REQUESTED" && (
         <section className="card">

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { generateCode, sendCode } from "@/lib/adapters/sms";
+import { signupNeedsCode } from "@/lib/config";
 import { backWith, safeNext, str } from "./helpers";
 
 function parseContact(raw: string): { phone?: string; email?: string } | null {
@@ -16,6 +17,19 @@ function parseContact(raw: string): { phone?: string; email?: string } | null {
   const m = /^(?:\+?251|0)([79]\d{8})$/.exec(digits);
   if (m) return { phone: `0${m[1]}` };
   return null;
+}
+
+async function createUser(p: { name: string; phone?: string; email?: string; gender: string; passwordHash: string; wantsCompanion: boolean }) {
+  return db.user.create({
+    data: {
+      name: p.name,
+      phone: p.phone,
+      email: p.email,
+      gender: p.gender,
+      passwordHash: p.passwordHash,
+      role: p.wantsCompanion ? "COMPANION" : "CUSTOMER",
+    },
+  });
 }
 
 export async function signupStart(form: FormData) {
@@ -30,8 +44,19 @@ export async function signupStart(form: FormData) {
   const exists = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });
   if (exists) backWith("/signup", "error", "An account already uses that phone or email. Try logging in.");
 
-  const code = generateCode();
   const session = await getSession();
+  if (!signupNeedsCode()) {
+    // Pilot mode: no SMS provider yet. The account is created straight away, but it cannot book or be booked
+    // until the safety team has reviewed its ID.
+    const user = await createUser({
+      name: name.slice(0, 40), ...contact, gender, passwordHash: await bcrypt.hash(password, 10), wantsCompanion,
+    });
+    session.userId = user.id;
+    await session.save();
+    redirect(wantsCompanion ? "/become-companion" : "/verify");
+  }
+
+  const code = generateCode();
   session.pending = {
     name: name.slice(0, 40),
     ...contact,
@@ -55,16 +80,7 @@ export async function signupVerify(form: FormData) {
     backWith("/signup", "error", "That code expired. Please start again.");
   }
   if (str(form, "code") !== pending.code) backWith("/signup/code", "error", "That code is not right. Check it and try again.");
-  const user = await db.user.create({
-    data: {
-      name: pending.name,
-      phone: pending.phone,
-      email: pending.email,
-      gender: pending.gender,
-      passwordHash: pending.passwordHash,
-      role: pending.wantsCompanion ? "COMPANION" : "CUSTOMER",
-    },
-  });
+  const user = await createUser(pending);
   session.pending = undefined;
   session.userId = user.id;
   await session.save();

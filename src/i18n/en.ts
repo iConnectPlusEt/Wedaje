@@ -8,6 +8,8 @@ export const en = {
   "nav.signup": "Sign up",
   "nav.logout": "Log out",
   "nav.admin": "Admin",
+  "pilot.banner": "Pilot version: open for testing. Wedaj does not collect money online yet. You pay your companion directly at the meeting.",
+  "booking.directPay": "Wedaj does not collect or hold money yet. Agree the price with your companion and pay them directly at the meeting. Never pay anyone in advance.",
   "demo.banner": "Demo version: payments, SMS and ID checks are simulated, and data may reset.",
 
   "home.title": "Safe, verified company in Addis Ababa",

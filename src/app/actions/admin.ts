@@ -6,6 +6,7 @@ import { audit, requireAdmin } from "@/lib/auth";
 import { adminPaymentAction } from "@/lib/bookings";
 import { deleteVerificationImage } from "@/lib/adapters/id-check";
 import { EscrowError } from "@/lib/escrow";
+import { makeVenueCode } from "@/lib/admin-setup";
 import { backWith, str } from "./helpers";
 
 export async function reviewVerificationAction(form: FormData) {
@@ -76,5 +77,36 @@ export async function userAction(form: FormData) {
     await db.user.update({ where: { id }, data: { banned: false } });
   }
   await audit(admin.id, `user.${action}`, id);
+  redirect("/admin");
+}
+
+export async function createVenueAction(form: FormData) {
+  const admin = await requireAdmin();
+  const name = str(form, "name");
+  const area = str(form, "area");
+  const address = str(form, "address");
+  const kind = ["CAFE", "MALL", "GYM", "MUSEUM", "PARK"].includes(str(form, "kind")) ? str(form, "kind") : "CAFE";
+  if (name.length < 2 || area.length < 2 || address.length < 2) backWith("/admin", "error", "Fill in the venue name, area and address.");
+  // Only mark a venue as a Safe Venue once the partner has confirmed and the staff were briefed.
+  const confirmed = form.get("confirmed") === "on";
+  let venue;
+  for (let attempt = 0; attempt < 5 && !venue; attempt++) {
+    try {
+      venue = await db.venue.create({ data: { name, area, address, kind, checkinCode: makeVenueCode(), safeVenue: confirmed, staffBriefed: confirmed } });
+    } catch (e) {
+      if (attempt === 4) throw e; // check-in code collision: try another
+    }
+  }
+  await audit(admin.id, "venue.create", venue!.id);
+  redirect("/admin");
+}
+
+export async function toggleVenueAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = str(form, "venueId");
+  const venue = await db.venue.findUniqueOrThrow({ where: { id } });
+  const listed = !venue.safeVenue;
+  await db.venue.update({ where: { id }, data: { safeVenue: listed, staffBriefed: listed } });
+  await audit(admin.id, listed ? "venue.list" : "venue.unlist", id);
   redirect("/admin");
 }

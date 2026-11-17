@@ -1,40 +1,40 @@
 import { expect, test, type Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import { PNG, addisSlot, login, newPage } from "../e2e/helpers";
+import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const created = { bookingIds: [] as string[], phones: [] as string[] };
-const sara = () => db.user.findFirstOrThrow({ where: { email: "sara@wedaj.demo" } });
-const hanna = () => db.user.findFirstOrThrow({ where: { phone: "0911000001" } });
+// The database has no demo accounts: the test creates its own temporary people and venue and removes them at the end.
+const fx = makeFixtures(db);
+let sara: Awaited<ReturnType<typeof fx.user>>;
+let hanna: Awaited<ReturnType<typeof fx.user>>;
+let admin: Awaited<ReturnType<typeof fx.user>>;
+let venue: Awaited<ReturnType<typeof fx.venue>>;
 let bookingId = "";
+const asUser = (page: Page, u: { email: string }) => login(page, u.email, FIXTURE_PASSWORD);
+
+test.beforeAll(async () => {
+  sara = await fx.user({ name: "Fixture Customer" });
+  hanna = await fx.user({ name: "Fixture Hanna", role: "COMPANION", rate: 600 });
+  admin = await fx.user({ name: "Fixture Admin", role: "ADMIN" });
+  venue = await fx.venue();
+});
 
 test.afterAll(async () => {
-  for (const id of created.bookingIds) {
-    await db.message.deleteMany({ where: { bookingId: id } });
-    await db.safetyAlert.deleteMany({ where: { bookingId: id } });
-    await db.report.deleteMany({ where: { bookingId: id } });
-    await db.review.deleteMany({ where: { bookingId: id } });
-    await db.payment.deleteMany({ where: { bookingId: id } });
-    await db.booking.deleteMany({ where: { id } });
-  }
-  for (const phone of created.phones) {
-    const u = await db.user.findUnique({ where: { phone } });
-    if (u) {
-      await db.verification.deleteMany({ where: { userId: u.id } });
-      await db.user.delete({ where: { id: u.id } });
-    }
-  }
-  const left = await db.booking.count({ where: { id: { in: created.bookingIds } } });
-  console.log(`cleanup: ${created.bookingIds.length} bookings and ${created.phones.length} test users removed, ${left} bookings left`);
+  const signedUp = await db.user.findMany({ where: { phone: { in: created.phones } }, select: { id: true } });
+  await fx.cleanup(signedUp.map((u) => u.id));
+  const left = await db.user.count({ where: { OR: [{ id: { startsWith: "fx_" } }, { phone: { in: created.phones } }] } });
+  console.log(`cleanup: temporary people, venue and bookings removed, ${left} test users left`);
   await db.$disconnect();
 });
 
 async function bookHanna(customer: Page) {
   await customer.goto("/companions");
-  await customer.getByTestId("companion-Hanna").click();
+  await customer.getByTestId("companion-Fixture Hanna").click();
   await customer.waitForURL(/\/companions\/[^/?]+$/);
   await customer.locator("select#category").waitFor();
   await customer.getByLabel("Service").selectOption("COFFEE");
-  await customer.getByLabel("Safe Venue").selectOption({ label: "Buna Bet Bole (Bole)" });
+  await customer.getByLabel("Safe Venue").selectOption({ label: `${venue.name} (${venue.area})` });
   await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
   await customer.getByLabel("Hours").fill("2");
   await customer.getByRole("button", { name: "Send request" }).click();
@@ -46,8 +46,8 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
   test("Postgres: login, browse, book, accept and pay, all stored in Neon", async ({ browser, baseURL }) => {
     const customer = await newPage(browser, baseURL!);
     const companion = await newPage(browser, baseURL!);
-    await login(customer, "sara@wedaj.demo");
-    await login(companion, "0911000001");
+    await asUser(customer, sara);
+    await asUser(companion, hanna);
     bookingId = await bookHanna(customer);
     created.bookingIds.push(bookingId);
     await companion.goto(`/bookings/${bookingId}`);
@@ -65,8 +65,8 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
   test("Realtime: chat messages arrive instantly in the other browser, blocked ones never do", async ({ browser, baseURL }) => {
     const customer = await newPage(browser, baseURL!);
     const companion = await newPage(browser, baseURL!);
-    await login(customer, "sara@wedaj.demo");
-    await login(companion, "0911000001");
+    await asUser(customer, sara);
+    await asUser(companion, hanna);
     await customer.goto(`/bookings/${bookingId}`);
     await companion.goto(`/bookings/${bookingId}`);
     // Both chats must be on the live connection, not the 3-second polling fallback.
@@ -75,9 +75,9 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
 
     const chat = customer.getByTestId("chat");
     const t0 = Date.now();
-    await chat.getByLabel("Message").fill("Hello from Sara, see you at Buna Bet");
+    await chat.getByLabel("Message").fill("Hello from Sara, see you at the cafe");
     await chat.getByRole("button", { name: "Send" }).click();
-    await expect(companion.getByTestId("chat").getByText("Hello from Sara, see you at Buna Bet")).toBeVisible({ timeout: 2500 });
+    await expect(companion.getByTestId("chat").getByText("Hello from Sara, see you at the cafe")).toBeVisible({ timeout: 2500 });
     console.log(`realtime: message appeared in the other browser ${Date.now() - t0} ms after sending (polling would take up to 3000 ms)`);
 
     await chat.getByLabel("Message").fill("call me 0911 234 567");
@@ -91,8 +91,8 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
   test("AI Gateway: a risky message still goes through (fails open) and is flagged when the gateway is usable", async ({ browser, baseURL }) => {
     const customer = await newPage(browser, baseURL!);
     const companion = await newPage(browser, baseURL!);
-    await login(customer, "sara@wedaj.demo");
-    await login(companion, "0911000001");
+    await asUser(customer, sara);
+    await asUser(companion, hanna);
     await customer.goto(`/bookings/${bookingId}`);
     await companion.goto(`/bookings/${bookingId}`);
     // Deliberately avoids every keyword of the plain contact filter, so a flag can only come from the AI.
@@ -132,19 +132,19 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     await person.getByRole("button", { name: "Submit for review" }).click();
     await expect(person.getByTestId("verify-pending")).toBeVisible({ timeout: 30000 });
 
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
-    await admin.goto("/admin");
-    const row = admin.getByTestId("verification-row").filter({ hasText: "Neontest" });
+    const adminPage = await newPage(browser, baseURL!);
+    await asUser(adminPage, admin);
+    await adminPage.goto("/admin");
+    const row = adminPage.getByTestId("verification-row").filter({ hasText: "Neontest" });
     await expect(row).toBeVisible();
     const href = await row.getByRole("link", { name: "ID photo" }).getAttribute("href");
-    const before = await admin.request.get(href!);
+    const before = await adminPage.request.get(href!);
     expect(before.status()).toBe(200);
     expect(before.headers()["content-type"]).toBe("image/png");
     expect(Buffer.compare(await before.body(), PNG)).toBe(0);
     await row.getByRole("button", { name: "Approve" }).click();
-    await expect(admin.getByTestId("verification-row").filter({ hasText: "Neontest" })).toHaveCount(0, { timeout: 30000 });
-    const after = await admin.request.get(href!);
+    await expect(adminPage.getByTestId("verification-row").filter({ hasText: "Neontest" })).toHaveCount(0, { timeout: 30000 });
+    const after = await adminPage.request.get(href!);
     expect(after.status()).toBe(404); // deleted from the bucket once reviewed
     const v = await db.verification.findFirstOrThrow({ where: { user: { phone } } });
     expect(v.status).toBe("APPROVED");
@@ -153,12 +153,9 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
   });
 
   test("Functions: the scheduled function raises a missed-check-in alert that the admin sees in the app", async ({ browser, baseURL }) => {
-    const s = await sara();
-    const h = await hanna();
-    const venue = await db.venue.findFirstOrThrow({ where: { checkinCode: "BUNA21" } });
     const b = await db.booking.create({
       data: {
-        customerId: s.id, companionId: h.id, venueId: venue.id, category: "COFFEE",
+        customerId: sara.id, companionId: hanna.id, venueId: venue.id, category: "COFFEE",
         startAt: new Date(Date.now() - 3 * 3600_000), hours: 2, companionFee: 1200, serviceFee: 50, transportFee: 200, total: 1450,
         status: "IN_PROGRESS", customerCheckinAt: new Date(), companionCheckinAt: new Date(),
       },
@@ -166,10 +163,10 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     created.bookingIds.push(b.id);
     const t0 = Date.now();
     await expect.poll(() => db.safetyAlert.count({ where: { bookingId: b.id, type: "MISSED_CHECKIN" } }), { timeout: 180000, intervals: [5000] }).toBeGreaterThan(0);
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
-    await admin.goto("/admin");
-    await expect(admin.getByTestId("alert-row").filter({ hasText: "Missed safety check-in" }).first()).toBeVisible();
+    const adminPage = await newPage(browser, baseURL!);
+    await asUser(adminPage, admin);
+    await adminPage.goto("/admin");
+    await expect(adminPage.getByTestId("alert-row").filter({ hasText: "Missed safety check-in" }).first()).toBeVisible();
     console.log(`functions: the scheduled function created the alert ${Math.round((Date.now() - t0) / 1000)} s after the meeting went overdue; it shows on the admin dashboard`);
   });
 });

@@ -51,16 +51,23 @@ const { bookingMessagesQuery, createDirectRealtime } = await import("../src/lib/
 const storage = await import("../src/lib/adapters/id-check");
 const { moderateMessage } = await import("../src/lib/ai-moderation");
 
+const { makeFixtures } = await import("../tests/support/fixtures");
+process.env.PAYMENTS_MODE = "mock"; // exercise the escrow path
 const created = { bookingIds: [] as string[], keys: [] as string[] };
-const sara = await db.user.findFirstOrThrow({ where: { email: "sara@wedaj.demo" }, include: { profile: true } });
-const hanna = await db.user.findFirstOrThrow({ where: { phone: "0911000001" }, include: { profile: true } });
-const venue = await db.venue.findFirstOrThrow({ where: { checkinCode: "BUNA21" } });
+// The live database has no demo accounts: this script creates its own temporary people and venue, and deletes them at the end.
+const fx = makeFixtures(db);
+const saraRow = await fx.user({ name: "Fixture customer" });
+const hannaRow = await fx.user({ name: "Fixture companion", role: "COMPANION", rate: 600 });
+const sara = await db.user.findUniqueOrThrow({ where: { id: saraRow.id }, include: { profile: true } });
+const hanna = await db.user.findUniqueOrThrow({ where: { id: hannaRow.id }, include: { profile: true } });
+const venue = await fx.venue();
 
 try {
   // ---------------------------------------------------------------- 1. POSTGRES
-  await guard("postgres", "demo data present", async () => {
-    const counts = { users: await db.user.count(), venues: await db.venue.count(), profiles: await db.companionProfile.count() };
-    record("postgres", "demo data present", counts.users >= 12 && counts.venues >= 10 ? "PASS" : "FAIL", JSON.stringify(counts));
+  await guard("postgres", "database reachable and migrated", async () => {
+    const migrations = (await db.$queryRawUnsafe<{ n: bigint }[]>(`SELECT count(*) AS n FROM "_wedaj_migrations"`))[0].n;
+    const demo = await db.user.count({ where: { id: { startsWith: "usr_" } } });
+    record("postgres", "database reachable and migrated, no demo accounts", Number(migrations) >= 3 && demo === 0 ? "PASS" : "FAIL", `${migrations} migrations applied, ${demo} demo accounts`);
   });
   let bookingId = "";
   await guard("postgres", "booking flow on Neon", async () => {
@@ -158,16 +165,10 @@ try {
   });
 } finally {
   // ---------------------------------------------------------------- cleanup
-  for (const id of created.bookingIds) {
-    await db.message.deleteMany({ where: { bookingId: id } }).catch(() => {});
-    await db.safetyAlert.deleteMany({ where: { bookingId: id } }).catch(() => {});
-    await db.report.deleteMany({ where: { bookingId: id } }).catch(() => {});
-    await db.payment.deleteMany({ where: { bookingId: id } }).catch(() => {});
-    await db.booking.delete({ where: { id } }).catch(() => {});
-  }
+  await fx.cleanup().catch((e) => console.log("cleanup problem:", e instanceof Error ? e.message : e));
   for (const k of created.keys) await storage.deleteVerificationImage(k).catch(() => {});
-  const left = await db.booking.count({ where: { id: { in: created.bookingIds } } });
-  console.log(`\ncleanup: ${created.bookingIds.length} test bookings removed, ${left} left`);
+  const left = (await db.booking.count({ where: { id: { in: created.bookingIds } } })) + (await db.user.count({ where: { id: { startsWith: "fx_" } } }));
+  console.log(`\ncleanup: ${created.bookingIds.length} test bookings and the temporary people removed, ${left} rows left`);
   await db.$disconnect();
 }
 

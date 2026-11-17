@@ -7,6 +7,7 @@ import { Stars } from "@/components/Stars";
 import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, isCategory } from "@/lib/constants";
+import { paymentsMode } from "@/lib/config";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 
@@ -84,7 +85,10 @@ export default async function CompanionPage({ params, searchParams }: { params: 
               <textarea id="note" name="note" maxLength={500} />
             </div>
             <p className="mb-3 text-sm muted">
-              Price = hours × {formatEtb(p.hourlyRate)} + 50 ETB service fee + 200 ETB transport. Meetings end by 9 pm, at a Safe Venue.
+              {paymentsMode() === "off"
+                ? <>Rate = hours × {formatEtb(p.hourlyRate)}, paid directly to your companion at the meeting. Wedaj charges no fee during the pilot. </>
+                : <>Price = hours × {formatEtb(p.hourlyRate)} + 50 ETB service fee + 200 ETB transport. </>}
+              Meetings end by 9 pm, at a Safe Venue.
             </p>
             <button className="btn btn-primary w-full">{t("profile.send")}</button>
           </form>

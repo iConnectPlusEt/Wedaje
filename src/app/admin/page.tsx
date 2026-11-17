@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { createVenueAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { Notice } from "@/components/Notice";
 import { StatusBadge } from "@/components/StatusBadge";
 import { requireAdmin } from "@/lib/auth";
@@ -15,13 +15,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [alerts, verifications, reports, payments, users, flagged] = await Promise.all([
+  const [alerts, verifications, reports, payments, users, flagged, venues] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
     db.payment.findMany({ where: { status: { in: ["HELD", "FROZEN"] } }, orderBy: { updatedAt: "desc" }, include: { booking: { include: { customer: true, companion: true } } } }),
     db.user.findMany({ where: { role: { not: "ADMIN" } }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.message.findMany({ where: { OR: [{ flagged: true }, { blocked: true }] }, orderBy: { createdAt: "desc" }, take: 15, include: { sender: true } }),
+    db.venue.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   return (
@@ -135,6 +136,35 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             ))}
           </ul>
         )}
+      </section>
+
+      <section data-testid="admin-venues">
+        <h2 className="mb-2 text-xl font-bold">Safe Venues ({venues.filter((v) => v.safeVenue).length} listed)</h2>
+        <p className="muted mb-2">Only list a venue after the owner agreed and the staff were briefed. Print the check-in link as a QR code for the venue.</p>
+        <form action={createVenueAction} className="card mb-3 grid gap-2 sm:grid-cols-2" data-testid="venue-form">
+          <input name="name" placeholder="Venue name" required aria-label="Venue name" />
+          <input name="area" placeholder="Area (e.g. Bole)" required aria-label="Area" />
+          <input name="address" placeholder="Address" required className="sm:col-span-2" aria-label="Address" />
+          <select name="kind" aria-label="Kind">
+            <option value="CAFE">Cafe</option><option value="MALL">Mall</option><option value="GYM">Gym</option><option value="MUSEUM">Museum</option><option value="PARK">Park</option>
+          </select>
+          <label className="flex items-center gap-2"><input type="checkbox" name="confirmed" /> Owner agreed and staff briefed (list it now)</label>
+          <button className="btn btn-primary sm:col-span-2" data-testid="venue-submit">Add venue</button>
+        </form>
+        <ul className="space-y-2">
+          {venues.map((v) => (
+            <li key={v.id} className="card flex flex-wrap items-center justify-between gap-2" data-testid="venue-row">
+              <span>
+                <strong>{v.name}</strong> · {v.area} · code <code>{v.checkinCode}</code> · <Link href={`/checkin/${v.checkinCode}`} className="underline">check-in link</Link>
+                {!v.safeVenue && <span className="ml-2 font-bold text-danger">NOT LISTED</span>}
+              </span>
+              <form action={toggleVenueAction}>
+                <input type="hidden" name="venueId" value={v.id} />
+                <button className="btn btn-ghost !min-h-0 !py-2">{v.safeVenue ? "Unlist" : "List"}</button>
+              </form>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>

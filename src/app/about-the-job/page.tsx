@@ -1,3 +1,4 @@
+import { paymentsMode } from "@/lib/config";
 export const metadata = { title: "About the job | Wedaj" };
 
 export default function AboutTheJob() {
@@ -11,7 +12,7 @@ export default function AboutTheJob() {
       <ul className="list-disc space-y-2 pl-5">
         <li>Every customer is ID-verified. The companion chooses who to meet and can say no without giving a reason.</li>
         <li>Every meeting is in a public Safe Venue where staff know about the booking, in daylight, ending by 9 pm.</li>
-        <li>Companions can leave at any moment and are still paid in full.</li>
+        <li>{paymentsMode() === "off" ? "Companions can leave at any moment, no questions asked." : "Companions can leave at any moment and are still paid in full."}</li>
         <li>A 24/7 safety team answers SOS alerts, and every report is answered by a person within 1 hour.</li>
       </ul>
       <h2 className="text-xl font-bold text-brand">Questions from families</h2>

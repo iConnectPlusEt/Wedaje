@@ -11,48 +11,56 @@ async function main() {
     const { applyMigrations } = await import("./apply-migrations.mjs");
     const first = await applyMigrations(url, undefined, () => {});
     const second = await applyMigrations(url, undefined, () => {});
-    console.log(`${first === 2 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
-    if (!(first === 2 && second === 0)) process.exitCode = 1;
+    console.log(`${first === 3 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
+    if (!(first === 3 && second === 0)) process.exitCode = 1;
     process.env.NETLIFY_DB_URL = url;
     const { db } = await import("../src/lib/db");
     const b = await import("../src/lib/bookings");
     const { parseAddisLocal } = await import("../src/lib/time");
+    const { makeFixtures } = await import("../tests/support/fixtures");
 
     const check = (label: string, ok: boolean, detail = "") => {
       console.log(`${ok ? "PASS" : "FAIL"}  ${label}${detail ? ` (${detail})` : ""}`);
       if (!ok) process.exitCode = 1;
     };
 
-    const counts = {
-      users: await db.user.count(),
-      venues: await db.venue.count(),
-      profiles: await db.companionProfile.count(),
-    };
-    check("demo data loaded", counts.users === 12 && counts.venues === 10 && counts.profiles === 8, JSON.stringify(counts));
+    const counts = { users: await db.user.count(), venues: await db.venue.count(), profiles: await db.companionProfile.count() };
+    check("demo data removed (empty database)", counts.users === 0 && counts.venues === 0 && counts.profiles === 0, JSON.stringify(counts));
 
-    const sara = await db.user.findFirstOrThrow({ where: { email: "sara@wedaj.demo" }, include: { profile: true } });
-    const hanna = await db.user.findFirstOrThrow({ where: { phone: "0911000001" }, include: { profile: true } });
-    const admin = await db.user.findFirstOrThrow({ where: { role: "ADMIN" }, include: { profile: true } });
-    const venue = await db.venue.findFirstOrThrow({ where: { checkinCode: "BUNA21" } });
-    const bcrypt = (await import("bcryptjs")).default;
-    check("demo password hash works", await bcrypt.compare("wedaj-demo-2026", sara.passwordHash));
-
+    const fx = makeFixtures(db);
+    const sara = await fx.user({ name: "Sara" });
+    const hanna = await fx.user({ name: "Hanna", role: "COMPANION", rate: 600 });
+    const hannaFull = await db.user.findUniqueOrThrow({ where: { id: hanna.id }, include: { profile: true } });
+    const saraFull = await db.user.findUniqueOrThrow({ where: { id: sara.id }, include: { profile: true } });
+    const venue = await fx.venue();
     const day = new Date(Date.now() + 3 * 3600_000 + 2 * 86400_000).toISOString().slice(0, 10);
-    const booking = await b.requestBooking(sara, { companionId: hanna.id, venueId: venue.id, category: "COFFEE", startAt: parseAddisLocal(`${day}T14:00`)!, hours: 2 });
-    check("booking requested", booking.total === 1450, `total ${booking.total}`); // Hanna charges 600/h: 1200 + 50 service + 200 transport
-    await b.respondToBooking(hanna, booking.id, true);
+    const request = (hour: string) => b.requestBooking(saraFull, { companionId: hanna.id, venueId: venue.id, category: "COFFEE", startAt: parseAddisLocal(`${day}T${hour}`)!, hours: 2 });
+
+    // Payments off (live pilot): accepting confirms the booking, no payment row exists.
+    process.env.PAYMENTS_MODE = "off";
+    const direct = await request("10:00");
+    await b.respondToBooking(hannaFull, direct.id, true);
+    const confirmed = await db.booking.findUniqueOrThrow({ where: { id: direct.id } });
+    check("payments off: accept confirms booking, no payment row", confirmed.status === "PAID" && (await db.payment.count({ where: { bookingId: direct.id } })) === 0, confirmed.status);
+
+    // Payments mock: the full escrow path.
+    process.env.PAYMENTS_MODE = "mock";
+    const booking = await request("15:00");
+    check("booking requested", booking.total === 1450, `total ${booking.total}`);
+    await b.respondToBooking(hannaFull, booking.id, true);
     await b.markPaid(booking.id, "MOCK", "ref");
     const paid = await db.payment.findUniqueOrThrow({ where: { bookingId: booking.id } });
     check("payment held", paid.status === "HELD" && paid.amount === booking.total, `${paid.status} ${paid.amount}`);
     await db.message.create({ data: { bookingId: booking.id, senderId: sara.id, text: "See you there" } });
-    await b.raiseSos(hanna, booking.id, 9.0192, 38.7525);
+    await b.raiseSos(hannaFull, booking.id, 9.0192, 38.7525);
     const alert = await db.safetyAlert.findFirstOrThrow({ where: { bookingId: booking.id } });
     check("SOS saved with location", Math.abs((alert.lat ?? 0) - 9.0192) < 1e-6);
-    await b.reportBooking(sara, booking.id, "SAFETY", "Test report");
+    await b.reportBooking(saraFull, booking.id, "SAFETY", "Test report");
     check("report freezes payment", (await db.payment.findUniqueOrThrow({ where: { bookingId: booking.id } })).status === "FROZEN");
     await b.adminPaymentAction(paid.id, "ADMIN_REFUND");
     check("admin refund", (await db.payment.findUniqueOrThrow({ where: { bookingId: booking.id } })).status === "REFUNDED");
-    void admin;
+    await fx.cleanup();
+    check("fixtures cleaned up", (await db.user.count()) === 0 && (await db.booking.count()) === 0);
     await db.$disconnect();
   } finally {
     await server.stop();

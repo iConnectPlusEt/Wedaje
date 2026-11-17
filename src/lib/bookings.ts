@@ -5,6 +5,7 @@ import { priceBooking } from "./pricing";
 import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
 import { addHours } from "./time";
 import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
+import { paymentsMode } from "./config";
 import type { CurrentUser } from "./auth";
 
 export class BookingError extends Error {}
@@ -83,7 +84,9 @@ export async function respondToBooking(user: CurrentUser, bookingId: string, acc
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id) throw new BookingError("Only the companion can respond.");
   if (b.status !== "REQUESTED") throw new BookingError("This request was already answered.");
-  await db.booking.update({ where: { id: b.id }, data: { status: accept ? "ACCEPTED" : "DECLINED" } });
+  // When Wedaj does not collect money online, an accepted booking is confirmed straight away (nothing to pay in the app).
+  const confirmed = paymentsMode() === "off" ? "PAID" : "ACCEPTED";
+  await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmed : "DECLINED" } });
 }
 
 async function moveEscrow(paymentId: string, current: string, event: EscrowEvent) {
