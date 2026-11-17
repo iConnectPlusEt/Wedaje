@@ -1,0 +1,35 @@
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+const DB = "file:./e2e.db";
+
+// Tests and the server share one throwaway SQLite database that is rebuilt on every run.
+process.env.DATABASE_URL = DB;
+
+export default defineConfig({
+  testDir: "./tests/e2e",
+  timeout: 120_000,
+  workers: 1,
+  fullyParallel: false,
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "off",
+    ...devices["Pixel 5"],
+    launchOptions: { executablePath: "/opt/pw-browsers/chromium", args: ["--no-sandbox"] },
+    permissions: ["geolocation"],
+    geolocation: { latitude: 9.0192, longitude: 38.7525 },
+  },
+  webServer: {
+    command: [
+      "rm -f prisma/e2e.db prisma/e2e.db-journal",
+      "npx prisma migrate deploy",
+      "npx tsx prisma/seed.ts",
+      `npx next start -p ${PORT}`,
+    ].join(" && "),
+    env: { DATABASE_URL: DB, DEMO_MODE: "true", SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234" },
+    url: `http://localhost:${PORT}`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+  },
+});

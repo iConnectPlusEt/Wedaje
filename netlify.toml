@@ -1,0 +1,16 @@
+# Demo deployment on Netlify.
+# The SQLite demo database is built at deploy time and copied to /tmp when the server starts,
+# so data resets whenever the server instance is recycled. Fine for a demo; use Postgres for real users.
+# Set SESSION_SECRET (32+ random characters) in the Netlify site's environment variables.
+
+[build]
+  command = "npm run demo:db && npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  DEMO_MODE = "true"
+  DATABASE_URL = "file:/tmp/wedaj.db"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
