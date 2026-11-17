@@ -1,0 +1,99 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { getSession } from "@/lib/session";
+import { generateCode, sendCode } from "@/lib/adapters/sms";
+import { backWith, safeNext, str } from "./helpers";
+
+function parseContact(raw: string): { phone?: string; email?: string } | null {
+  const v = raw.replace(/\s+/g, "");
+  if (/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v)) return { email: v.toLowerCase() };
+  const digits = v.replace(/[^\d+]/g, "");
+  // Ethiopian mobile: 09xxxxxxxx / 07xxxxxxxx, or +2519xxxxxxxx / +2517xxxxxxxx
+  const m = /^(?:\+?251|0)([79]\d{8})$/.exec(digits);
+  if (m) return { phone: `0${m[1]}` };
+  return null;
+}
+
+export async function signupStart(form: FormData) {
+  const name = str(form, "name");
+  const contact = parseContact(str(form, "contact"));
+  const password = str(form, "password");
+  const gender = ["FEMALE", "MALE", "UNSPECIFIED"].includes(str(form, "gender")) ? str(form, "gender") : "UNSPECIFIED";
+  const wantsCompanion = form.get("wantsCompanion") === "on";
+  if (name.length < 2) backWith("/signup", "error", "Enter your first name.");
+  if (!contact) backWith("/signup", "error", "Enter an Ethiopian mobile number (09… or 07…) or an email address.");
+  if (password.length < 8) backWith("/signup", "error", "Use a password with at least 8 characters.");
+  const exists = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });
+  if (exists) backWith("/signup", "error", "An account already uses that phone or email. Try logging in.");
+
+  const code = generateCode();
+  const session = await getSession();
+  session.pending = {
+    name: name.slice(0, 40),
+    ...contact,
+    gender,
+    passwordHash: await bcrypt.hash(password, 10),
+    code,
+    expiresAt: Date.now() + 10 * 60_000,
+    wantsCompanion,
+  };
+  await session.save();
+  await sendCode(contact.phone ?? contact.email!, code);
+  redirect("/signup/code");
+}
+
+export async function signupVerify(form: FormData) {
+  const session = await getSession();
+  const pending = session.pending;
+  if (!pending || pending.expiresAt < Date.now()) {
+    session.pending = undefined;
+    await session.save();
+    backWith("/signup", "error", "That code expired. Please start again.");
+  }
+  if (str(form, "code") !== pending.code) backWith("/signup/code", "error", "That code is not right. Check it and try again.");
+  const user = await db.user.create({
+    data: {
+      name: pending.name,
+      phone: pending.phone,
+      email: pending.email,
+      gender: pending.gender,
+      passwordHash: pending.passwordHash,
+      role: pending.wantsCompanion ? "COMPANION" : "CUSTOMER",
+    },
+  });
+  session.pending = undefined;
+  session.userId = user.id;
+  await session.save();
+  redirect(pending.wantsCompanion ? "/become-companion" : "/verify");
+}
+
+export async function login(form: FormData) {
+  const next = safeNext(str(form, "next"));
+  const contact = parseContact(str(form, "contact"));
+  const password = str(form, "password");
+  const fail = () => backWith(`/login?next=${encodeURIComponent(next)}`, "error", "Phone, email or password is not right.");
+  if (!contact) fail();
+  const user = await db.user.findFirst({ where: contact!.phone ? { phone: contact!.phone } : { email: contact!.email } });
+  if (!user || !(await bcrypt.compare(password, user.passwordHash))) fail();
+  if (user!.banned) backWith("/login", "error", "This account is suspended. Contact the safety team.");
+  const session = await getSession();
+  session.userId = user!.id;
+  await session.save();
+  redirect(user!.role === "ADMIN" && next === "/dashboard" ? "/admin" : next);
+}
+
+export async function logout() {
+  const session = await getSession();
+  session.destroy();
+  redirect("/");
+}
+
+export async function setLanguage(form: FormData) {
+  const lang = str(form, "lang") === "am" ? "am" : "en";
+  (await cookies()).set("lang", lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  redirect(safeNext(str(form, "back"), "/"));
+}
