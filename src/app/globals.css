@@ -26,6 +26,7 @@
 }
 
 body {
+  overflow-wrap: anywhere; /* a long word with no spaces (in a bio or chat message) must never push the page wider than the phone */
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);

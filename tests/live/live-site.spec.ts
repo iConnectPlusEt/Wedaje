@@ -98,6 +98,8 @@ test.describe.serial("Public site, open to the public", () => {
     await login(customer, phone, FIXTURE_PASSWORD);
     await login(comp, companion.email, FIXTURE_PASSWORD);
     await customer.goto("/companions");
+    // Real bios can contain very long words: the page must never become wider than the phone screen.
+    expect(await customer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await customer.getByTestId("companion-Fixture Companion").click();
     await customer.waitForURL(/\/companions\/[^/?]+$/);
     await customer.locator("select#category").waitFor();
