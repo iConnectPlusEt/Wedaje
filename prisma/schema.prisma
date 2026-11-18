@@ -26,6 +26,7 @@ model User {
   strikes            Int      @default(0)
   trustedContact     String?
   photo              String?  // APPROVED profile photo (file name in private storage); the only photo others can see
+  lastActiveAt       DateTime?
   pendingPhoto       String?  // new photo waiting for the safety team to compare it with the ID selfie / current photo
   photoStatus        String   @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
   createdAt          DateTime @default(now())
@@ -68,6 +69,32 @@ model CompanionProfile {
   available   Boolean @default(true)
   avatarHue   Int     @default(200) // placeholder illustration colour
   publicPlaces Boolean @default(true) // also meets at public places people add on the map (not only partner venues)
+  personality String  @default("") // comma-separated tags, e.g. "Calm,Curious"
+  interests   String  @default("") // comma-separated tags, e.g. "Art,Football"
+  pauseRepeat Boolean @default(false) // decline repeat requests from the same customer automatically
+  availabilityConfirmedAt DateTime? // companions confirm their open times every 14 days or are hidden
+  slots       Availability[]
+}
+
+// A weekly open time, in Addis Ababa local time. weekday: 0 = Sunday … 6 = Saturday; minutes from midnight.
+model Availability {
+  id        String           @id @default(cuid())
+  profileId String
+  profile   CompanionProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  weekday   Int
+  startMin  Int
+  endMin    Int
+
+  @@index([profileId])
+}
+
+model Favorite {
+  id          String   @id @default(cuid())
+  userId      String
+  companionId String
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, companionId])
 }
 
 model Venue {
@@ -111,6 +138,10 @@ model Booking {
   safetyCheckinAt    DateTime?
   endedAt            DateTime?
   endedById          String?
+  expiresAt          DateTime? // a request not answered by then expires (Booking Commitment)
+  respondedAt        DateTime? // when the companion accepted, declined or suggested a time
+  proposedStartAt    DateTime? // companion suggested another time; the customer accepts or not
+  cancelReason       String?
   createdAt          DateTime  @default(now())
 
   payment  Payment?
@@ -156,6 +187,9 @@ model Review {
   target    User     @relation("ReviewTarget", fields: [targetId], references: [id])
   stars     Int
   comment   String?
+  onTime       Boolean? // private to the safety team
+  paidAsAgreed Boolean? // private to the safety team
+  feltSafe     Boolean? // private to the safety team
   createdAt DateTime @default(now())
 
   @@unique([bookingId, authorId])

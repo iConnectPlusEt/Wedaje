@@ -1,19 +1,33 @@
 // Who may see whose profile photo. Pure function, unit tested.
-// - Visitors who are not logged in, or not yet ID-verified, never get real photos (stops scraping and stalking).
-// - Verified members see approved companion photos, so they know who they are meeting.
+// - Companion photos (approved by the safety team) follow PHOTO_ACCESS:
+//     public   = everyone, even visitors (the default: browse before signing up)
+//     members  = anyone logged in
+//     verified = only members whose ID is approved (the strictest setting)
 // - A customer's photo is shown only to companions who have a booking with that customer (two-way safety).
 // - People always see their own photo; the safety team sees every photo.
 
 export type PhotoViewer = { id: string; role: string; verificationStatus: string; banned?: boolean } | null;
 export type PhotoOwner = { id: string; role: string; photo: string | null }; // `photo` only ever holds an APPROVED photo
 
-export function canSeePhoto(viewer: PhotoViewer, owner: PhotoOwner, viewerHasBookingWithOwner = false): boolean {
+export type PhotoAccess = "public" | "members" | "verified";
+
+/** Set PHOTO_ACCESS on the host to change who sees companion photos. One switch, no code change. */
+export function photoAccess(): PhotoAccess {
+  const v = process.env.PHOTO_ACCESS;
+  return v === "members" || v === "verified" ? v : "public";
+}
+
+export function canSeePhoto(viewer: PhotoViewer, owner: PhotoOwner, viewerHasBookingWithOwner = false, access: PhotoAccess = photoAccess()): boolean {
   if (!owner.photo) return false;
-  if (!viewer || viewer.banned) return false;
-  if (viewer.id === owner.id || viewer.role === "ADMIN") return true;
-  if (viewer.verificationStatus !== "APPROVED") return false;
-  if (owner.role === "COMPANION") return true;
-  return viewerHasBookingWithOwner;
+  if (viewer?.banned) return false;
+  if (viewer && (viewer.id === owner.id || viewer.role === "ADMIN")) return true;
+  if (owner.role === "COMPANION") {
+    if (access === "public") return true;
+    if (access === "members") return !!viewer;
+    return viewer?.verificationStatus === "APPROVED";
+  }
+  // Customers' photos: only to a verified companion they have a booking with.
+  return !!viewer && viewer.verificationStatus === "APPROVED" && viewerHasBookingWithOwner;
 }
 
 /** URL of the photo endpoint, or null when the viewer may not see it (show the placeholder instead). */

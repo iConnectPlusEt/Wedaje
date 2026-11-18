@@ -1,0 +1,148 @@
+"use client";
+
+// Booking in 5 short steps: activity, time, duration, place, confirm. Only the companion's open times are offered;
+// the server checks everything again (src/lib/booking-rules.ts).
+import Link from "next/link";
+import { useMemo, useState } from "react";
+
+export type StepperProps = {
+  action: (form: FormData) => void | Promise<void>;
+  companionId: string;
+  companionName: string;
+  activities: { key: string; label: string; detail: string; minHours: number }[];
+  starts: { value: string; day: string; label: string; ethiopian: string; maxHours: number }[];
+  places: { id: string; name: string; tag: string; partner: boolean }[];
+  pickedPlace?: string;
+  addPlaceHref: string | null;
+  rate: number;
+  fees: { service: number; transport: number } | null; // null = Wedaj collects no fee (pilot)
+  labels: Record<string, string>;
+};
+
+const etb = (n: number) => `${n.toLocaleString("en-US")} ETB`;
+
+export function BookingStepper(p: StepperProps) {
+  const [step, setStep] = useState(p.pickedPlace ? 4 : 1);
+  const [activity, setActivity] = useState(p.activities[0]?.key ?? "");
+  const act = p.activities.find((a) => a.key === activity);
+  const starts = useMemo(() => p.starts.filter((s) => s.maxHours >= (act?.minHours ?? 1)), [p.starts, act]);
+  const [start, setStart] = useState(starts[0]?.value ?? "");
+  const chosen = starts.find((s) => s.value === start) ?? starts[0];
+  const minH = act?.minHours ?? 1;
+  const maxH = Math.max(minH, chosen?.maxHours ?? minH);
+  const [hours, setHours] = useState(minH);
+  const h = Math.min(Math.max(hours, minH), maxH);
+  const [place, setPlace] = useState(p.pickedPlace && p.places.some((x) => x.id === p.pickedPlace) ? p.pickedPlace : p.places[0]?.id ?? "");
+  const where = p.places.find((x) => x.id === place);
+  const companionFee = p.rate * h;
+  const total = companionFee + (p.fees ? p.fees.service + p.fees.transport : 0);
+  const names = [p.labels.stepActivity, p.labels.stepTime, p.labels.stepDuration, p.labels.stepPlace, p.labels.stepConfirm];
+  const canNext = (step === 1 && !!act) || (step === 2 && !!chosen) || step === 3 || (step === 4 && !!where);
+
+  const choice = (on: boolean) => `w-full rounded-2xl border-2 bg-white p-3 text-left ${on ? "border-brand" : "border-line"}`;
+
+  return (
+    <form action={p.action} className="card space-y-4" data-testid="booking-stepper">
+      <input type="hidden" name="companionId" value={p.companionId} />
+      <input type="hidden" name="category" value={activity} />
+      <input type="hidden" name="startAt" value={chosen?.value ?? ""} />
+      <input type="hidden" name="hours" value={h} />
+      <input type="hidden" name="venueId" value={place} />
+
+      <div>
+        <p className="text-sm muted" data-testid="step-label">{p.labels.step} {step} / 5 · {names[step - 1]}</p>
+        <div aria-hidden="true" className="mt-2 grid grid-cols-5 gap-1">
+          {names.map((n, i) => <span key={n} className={`h-1 rounded ${i < step ? "bg-brand" : "bg-line"}`} />)}
+        </div>
+      </div>
+
+      {step === 1 && (
+        <div className="space-y-2">
+          <h3 className="text-lg font-bold">{p.labels.whatToDo}</h3>
+          {p.activities.map((a) => (
+            <button key={a.key} type="button" className={choice(a.key === activity)} onClick={() => setActivity(a.key)}>
+              <strong className="block">{a.label}</strong>
+              <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-2">
+          <h3 className="text-lg font-bold">{p.labels.when} {p.companionName}</h3>
+          {starts.length === 0 ? (
+            <p className="muted" data-testid="no-times">{p.labels.noTimes}</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2" data-testid="time-options">
+              {starts.slice(0, 16).map((s) => (
+                <button key={s.value} type="button" className={choice(s.value === chosen?.value)} onClick={() => setStart(s.value)} data-value={s.value}>
+                  <strong className="block text-sm">{s.label}</strong>
+                  <span className="text-xs muted">{s.ethiopian}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="text-xs muted">{p.labels.clockNote}</p>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-3">
+          <h3 className="text-lg font-bold">{p.labels.howLong}</h3>
+          <div className="flex items-center justify-center gap-5">
+            <button type="button" aria-label={p.labels.shorter} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.max(minH, h - 1))}>−</button>
+            <strong className="min-w-24 text-center text-xl" data-testid="hours-value">{h} h</strong>
+            <button type="button" aria-label={p.labels.longer} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.min(maxH, h + 1))}>+</button>
+          </div>
+          <p className="text-center text-sm muted">{p.labels.minMax.replace("{min}", String(minH)).replace("{max}", String(maxH))}</p>
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="space-y-2">
+          <h3 className="text-lg font-bold">{p.labels.where}</h3>
+          {p.places.length === 0 && <p className="muted">{p.labels.noPlaces}</p>}
+          {p.places.map((x) => (
+            <button key={x.id} type="button" className={choice(x.id === place)} onClick={() => setPlace(x.id)} data-testid="place-option">
+              <strong className="block">{x.name}</strong>
+              <span className={`text-sm ${x.partner ? "text-brand" : "text-amber-800"}`}>{x.tag}</span>
+            </button>
+          ))}
+          {p.addPlaceHref && <Link href={p.addPlaceHref} className="inline-block text-sm underline" data-testid="add-place">＋ {p.labels.addPlace}</Link>}
+        </div>
+      )}
+
+      {step === 5 && chosen && where && (
+        <div className="space-y-3">
+          <h3 className="text-lg font-bold">{p.labels.check}</h3>
+          <div className="space-y-1 rounded-2xl bg-stone-50 p-3 text-sm" data-testid="booking-review">
+            <p><strong>{act?.label}</strong> · {p.companionName}</p>
+            <p>{chosen.label} ({chosen.ethiopian}) · {h} h</p>
+            <p>{where.name}</p>
+            <p className="flex justify-between border-t border-line pt-2"><span>{etb(p.rate)} × {h} h</span><span>{etb(companionFee)}</span></p>
+            {p.fees && <p className="flex justify-between muted"><span>{p.labels.fees}</span><span>{etb(p.fees.service + p.fees.transport)}</span></p>}
+            <p className="flex justify-between text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{etb(total)}</span></p>
+          </div>
+          <p className="text-sm">{p.fees ? p.labels.policyPaid : p.labels.policyPilot}</p>
+          <label className="block text-sm">{p.labels.note}
+            <textarea name="note" maxLength={500} className="mt-1" />
+          </label>
+          <label className="flex items-start gap-2 text-sm" data-testid="platonic-agree">
+            <input type="checkbox" name="platonic" required className="mt-1 h-5 w-5" />
+            <span>{p.labels.platonic}</span>
+          </label>
+        </div>
+      )}
+
+      <div className="flex gap-2">
+        {step > 1 && <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>{p.labels.back}</button>}
+        {step < 5 ? (
+          <button type="button" className="btn btn-primary flex-1" disabled={!canNext} onClick={() => setStep(step + 1)} data-testid="step-next">{p.labels.next}</button>
+        ) : (
+          <button className="btn btn-primary flex-1">{p.labels.send}</button>
+        )}
+      </div>
+    </form>
+  );
+}

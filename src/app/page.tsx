@@ -1,58 +1,80 @@
 import Link from "next/link";
+import { CompanionCard } from "@/components/CompanionCard";
 import { getT } from "@/i18n";
-import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
+import { getCurrentUser } from "@/lib/auth";
+import { listCompanions } from "@/lib/companion-list";
+import { AREAS, CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
+import { photoUrl } from "@/lib/photos";
+
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const { t, lang } = await getT();
-  const promises = ["p1", "p2", "p3", "p4"] as const;
-  const steps = ["step1", "step2", "step3", "step4", "step5"] as const;
+  const viewer = await getCurrentUser();
+  const all = await listCompanions();
+  const today = all.filter((c) => c.today).slice(0, 3);
+  const counts = new Map(CATEGORY_KEYS.map((k) => [k, all.filter((c) => c.profile.categories.split(",").includes(k)).length]));
+  const popular = [...CATEGORY_KEYS].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0)).slice(0, 4);
+  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today") };
+
   return (
-    <div className="space-y-10">
-      <section className="rounded-3xl bg-brand px-6 py-10 text-white">
-        <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-white/80">{t("brand.tagline")}</p>
-        <h1 className="text-3xl font-bold leading-tight sm:text-4xl">{t("home.title")}</h1>
-        <p className="mt-3 max-w-2xl text-lg text-white/90">{t("home.subtitle")}</p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/companions" className="btn bg-white text-brand">{t("home.ctaBrowse")}</Link>
-          <Link href="/become-companion" className="btn border-white text-white">{t("home.ctaCompanion")}</Link>
+    <div className="mx-auto max-w-2xl space-y-7">
+      <section className="space-y-2">
+        <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{t("home.headline")}</h1>
+        <p className="muted">{t("home.headlineAm")}</p>
+        <p className="text-lg">{t("home.subtitle")}</p>
+      </section>
+
+      <form action="/companions" method="get" className="card grid grid-cols-2 gap-3" data-testid="home-search">
+        <label className="flex flex-col gap-1 text-sm muted">{t("home.what")}
+          <select name="category" defaultValue="">
+            <option value="">{t("browse.allServices")}</option>
+            {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm muted">{t("home.where")}
+          <select name="area" defaultValue="">
+            <option value="">{t("home.anyArea")}</option>
+            {AREAS.map((a) => <option key={a}>{a}</option>)}
+          </select>
+        </label>
+        <label className="col-span-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" name="today" value="1" className="h-5 w-5" /> {t("home.todayOnly")}
+        </label>
+        <button className="btn btn-primary col-span-2">{t("home.find")}</button>
+      </form>
+
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-xl font-bold">{t("home.availableToday")}</h2>
+          <Link href="/companions?today=1" className="text-sm underline">{t("home.seeAll")}</Link>
         </div>
+        {today.length === 0 ? (
+          <p className="muted" data-testid="none-today">{t("home.noneToday")} <Link href="/companions" className="underline">{t("home.seeAll")}</Link></p>
+        ) : (
+          <ul className="space-y-3">
+            {today.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+          </ul>
+        )}
       </section>
 
-      <section>
-        <h2 className="mb-4 text-2xl font-bold">{t("home.promisesTitle")}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {promises.map((p) => (
-            <div key={p} className="card">
-              <h3 className="font-bold text-brand">{t(`home.${p}.title`)}</h3>
-              <p className="mt-1">{t(`home.${p}.text`)}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-2xl font-bold">{t("home.howTitle")}</h2>
-        <ol className="space-y-3">
-          {steps.map((s, i) => (
-            <li key={s} className="card flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold">{i + 1}</span>
-              <span>{t(`home.${s}`)}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section>
-        <h2 className="mb-4 text-2xl font-bold">{t("home.servicesTitle")}</h2>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORY_KEYS.map((k) => (
-            <Link key={k} href={`/companions?category=${k}`} className="rounded-full border border-line bg-white px-4 py-2">
-              {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
+      <section className="space-y-3">
+        <h2 className="text-xl font-bold">{t("home.popular")}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {popular.map((k) => (
+            <Link key={k} href={`/companions?category=${k}`} className="card block space-y-1 hover:border-brand">
+              <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
+              <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
             </Link>
           ))}
         </div>
-        <p className="mt-4 muted">{t("home.never")}</p>
       </section>
+
+      <p className="flex items-center gap-2 text-sm muted">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f6f4a" strokeWidth="2" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z" /><path d="M8.5 12l2.5 2.5L16 9.5" /></svg>
+        <span>{t("home.trust")} <Link href="/verification" className="underline">{t("home.howVerify")}</Link></span>
+      </p>
+      <p className="text-sm muted">{t("home.never")}</p>
     </div>
   );
 }

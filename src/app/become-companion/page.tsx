@@ -49,6 +49,14 @@ export default async function BecomeCompanionPage({ searchParams }: { searchPara
           <Checks name="areas" options={AREAS.map((a) => ({ value: a, label: a }))} selected={p?.areas.split(",") ?? []} />
         </div>
         <div className="field">
+          <label className="label" htmlFor="personality">Your personality, in 2–4 words (e.g. Calm, Curious, Funny)</label>
+          <input id="personality" name="personality" maxLength={80} defaultValue={p?.personality ?? ""} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="interests">Interests (e.g. Art, Football, Books)</label>
+          <input id="interests" name="interests" maxLength={80} defaultValue={p?.interests ?? ""} />
+        </div>
+        <div className="field">
           <label className="label" htmlFor="hourlyRate">{t("companion.rate")}</label>
           <input id="hourlyRate" name="hourlyRate" type="number" min={200} max={3000} step={50} required defaultValue={p?.hourlyRate ?? 500} />
         </div>

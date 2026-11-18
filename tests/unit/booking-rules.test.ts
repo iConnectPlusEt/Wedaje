@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateBooking, type BookingRequest } from "@/lib/booking-rules";
+import { requestExpiry, validateBooking, type BookingRequest } from "@/lib/booking-rules";
 import { parseAddisLocal } from "@/lib/time";
 
 const now = parseAddisLocal("2027-05-10T09:00")!;
@@ -85,5 +85,24 @@ describe("places the safety team has not checked yet", () => {
     expect(errs.filter((e) => e.includes("6:00 pm"))).toEqual([]);
     expect(validateBooking(evening).some((e) => e.includes("6:00 pm"))).toBe(true);
     expect(validateBooking({ ...evening, venue: { safeVenue: true, partner: false, checked: true } }).some((e) => e.includes("6:00 pm"))).toBe(false);
+  });
+});
+
+describe("open times and request expiry", () => {
+  it("only accepts times inside the companion's open slots", () => {
+    // base() is Monday 2027-05-10 14:00 for 2 h (weekday 1)
+    const withSlots = (slots: { weekday: number; startMin: number; endMin: number }[]) => {
+      const r = base();
+      r.companion = { ...r.companion, profile: { ...r.companion.profile!, slots } };
+      return validateBooking(r);
+    };
+    expect(withSlots([{ weekday: 1, startMin: 13 * 60, endMin: 17 * 60 }])).toEqual([]);
+    expect(withSlots([{ weekday: 1, startMin: 15 * 60, endMin: 18 * 60 }])).toContain("Pick one of the companion's open times.");
+    expect(withSlots([])).toContain("This companion hasn't set open times yet.");
+  });
+  it("expires after 12 hours, or 1 hour before a sooner start", () => {
+    const now = new Date("2027-05-01T08:00:00Z");
+    expect(requestExpiry(now, new Date("2027-05-05T08:00:00Z")).toISOString()).toBe("2027-05-01T20:00:00.000Z");
+    expect(requestExpiry(now, new Date("2027-05-01T12:00:00Z")).toISOString()).toBe("2027-05-01T11:00:00.000Z");
   });
 });

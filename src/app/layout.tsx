@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
+import { BottomNav } from "@/components/BottomNav";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
@@ -32,9 +33,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <NavBar />
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 py-8 text-sm muted">
+        <footer className="mx-auto max-w-5xl px-4 pb-24 pt-8 text-sm muted">
           Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.
         </footer>
+        <BottomNav labels={{ discover: t("tab.discover"), experiences: t("tab.experiences"), bookings: t("tab.bookings"), safety: t("tab.safety") }} />
       </body>
     </html>
   );

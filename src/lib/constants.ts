@@ -1,11 +1,11 @@
 // Shared constants for categories, areas and languages.
 
 export const CATEGORIES = {
-  GUIDE: { minHours: 3, label: "City and culture guide", labelAm: "የከተማ እና የባህል አስጎብኚ" },
-  EVENT: { minHours: 3, label: "Event plus-one", labelAm: "የዝግጅት አጋር" },
-  COFFEE: { minHours: 2, label: "Coffee or meal companion", labelAm: "የቡና ወይም የምግብ አጋር" },
-  ACTIVITY: { minHours: 2, label: "Activity partner", labelAm: "የእንቅስቃሴ አጋር" },
-  CONVERSATION: { minHours: 1, label: "Conversation practice", labelAm: "የንግግር ልምምድ" },
+  GUIDE: { minHours: 3, label: "City and culture guide", labelAm: "የከተማ እና የባህል አስጎብኚ", detail: "Piassa, Merkato, museums and old cafés", detailAm: "ፒያሳ፣ መርካቶ፣ ሙዚየሞች" },
+  EVENT: { minHours: 3, label: "Event plus-one", labelAm: "የዝግጅት አጋር", detail: "Weddings, work events, concerts", detailAm: "ሠርግ፣ የሥራ ዝግጅት፣ ኮንሰርት" },
+  COFFEE: { minHours: 2, label: "Coffee or meal companion", labelAm: "የቡና ወይም የምግብ አጋር", detail: "A coffee ceremony or a meal and easy conversation", detailAm: "ቡና ወይም ምግብ እና ወሬ" },
+  ACTIVITY: { minHours: 2, label: "Activity partner", labelAm: "የእንቅስቃሴ አጋር", detail: "Walks, Entoto mornings, gym, football", detailAm: "የእግር ጉዞ፣ እንጦጦ፣ ጂም፣ ኳስ" },
+  CONVERSATION: { minHours: 1, label: "Conversation practice", labelAm: "የንግግር ልምምድ", detail: "Practise Amharic or English", detailAm: "አማርኛ ወይም እንግሊዝኛ ልምምድ" },
 } as const;
 
 export type CategoryKey = keyof typeof CATEGORIES;

@@ -1,39 +1,24 @@
 import Link from "next/link";
-import { Avatar } from "@/components/Avatar";
-import { Stars } from "@/components/Stars";
+import { CompanionCard } from "@/components/CompanionCard";
 import { getT } from "@/i18n";
-import { AREAS, CATEGORIES, CATEGORY_KEYS, LANGUAGES, isCategory } from "@/lib/constants";
+import { AREAS, CATEGORIES, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
 import { getCurrentUser } from "@/lib/auth";
-import { db } from "@/lib/db";
+import { listCompanions } from "@/lib/companion-list";
 import { photoUrl } from "@/lib/photos";
 
-type SP = { category?: string; area?: string; language?: string; maxPrice?: string; women?: string };
+export const dynamic = "force-dynamic";
+
+type SP = { category?: string; area?: string; language?: string; maxPrice?: string; women?: string; today?: string };
 
 export default async function CompanionsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { t, lang } = await getT();
-  const maxPrice = Number(sp.maxPrice) || undefined;
   const viewer = await getCurrentUser();
-
-  const users = await db.user.findMany({
-    where: {
-      role: "COMPANION",
-      banned: false,
-      verificationStatus: "APPROVED",
-      ...(sp.women === "1" ? { gender: "FEMALE" } : {}),
-      profile: { is: { available: true, ...(maxPrice ? { hourlyRate: { lte: maxPrice } } : {}) } },
-    },
-    include: { profile: true, reviewsReceived: { select: { stars: true } } },
-    orderBy: { createdAt: "asc" },
+  const list = await listCompanions({
+    category: sp.category, area: sp.area, language: sp.language,
+    maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
-
-  const list = users.filter((u) => {
-    const p = u.profile!;
-    if (sp.category && isCategory(sp.category) && !p.categories.split(",").includes(sp.category)) return false;
-    if (sp.area && !p.areas.split(",").includes(sp.area)) return false;
-    if (sp.language && !p.languages.split(",").includes(sp.language)) return false;
-    return true;
-  });
+  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today") };
 
   return (
     <div>
@@ -52,37 +37,19 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
         </select>
         <input name="maxPrice" type="number" min={200} step={50} placeholder={t("browse.maxPrice")} defaultValue={sp.maxPrice ?? ""} aria-label={t("browse.maxPrice")} />
-        <label className="flex items-center gap-2 text-sm sm:col-span-4">
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <input type="checkbox" name="women" value="1" defaultChecked={sp.women === "1"} /> {t("browse.womenCompanions")}
+        </label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" name="today" value="1" defaultChecked={sp.today === "1"} /> {t("home.todayOnly")}
         </label>
         <button className="btn btn-primary">{t("browse.apply")}</button>
       </form>
-      {!viewer || viewer.verificationStatus !== "APPROVED" ? <p className="mb-4 text-sm muted">{t("profile.photoBlurred")}</p> : null}
+      {!viewer ? <p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm" data-testid="browse-free">{t("profile.photoBlurred")} <Link href="/signup" className="underline">{t("lock.signup")}</Link></p> : null}
 
       {list.length === 0 && <p className="muted">{t("browse.none")}</p>}
       <ul className="grid gap-4 sm:grid-cols-2">
-        {list.map((u) => {
-          const p = u.profile!;
-          const count = u.reviewsReceived.length;
-          const avg = count ? u.reviewsReceived.reduce((s, r) => s + r.stars, 0) / count : null;
-          return (
-            <li key={u.id}>
-              <Link href={`/companions/${u.id}`} className="card block hover:border-brand" data-testid={`companion-${u.name}`}>
-                <div className="flex items-center gap-4">
-                  <Avatar name={u.name} hue={p.avatarHue} blurred src={photoUrl(viewer, u)} />
-                  <div className="min-w-0">
-                    <h2 className="text-lg font-bold">{u.name}</h2>
-                    <Stars value={avg} count={count} />
-                    <p className="text-sm text-brand">✓ {t("browse.verified")}{p.womenOnly ? ` · ${t("browse.womenOnly")}` : ""}</p>
-                  </div>
-                  <p className="ml-auto text-right font-bold">{p.hourlyRate.toLocaleString("en-US")} ETB<span className="block text-sm font-normal muted">{t("browse.perHour")}</span></p>
-                </div>
-                <p className="mt-3 line-clamp-2">{p.bio}</p>
-                <p className="mt-2 text-sm muted">{p.categories.split(",").map((c) => (isCategory(c) ? (lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label) : c)).join(" · ")}</p>
-              </Link>
-            </li>
-          );
-        })}
+        {list.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
       </ul>
     </div>
   );

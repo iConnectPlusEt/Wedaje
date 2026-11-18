@@ -7,6 +7,10 @@ export async function getCurrentUser() {
   if (!session.userId) return null;
   const user = await db.user.findUnique({ where: { id: session.userId }, include: { profile: true } });
   if (!user || user.banned) return null;
+  // "Last active" on profiles: refreshed at most every 10 minutes to keep page loads cheap.
+  if (!user.lastActiveAt || Date.now() - user.lastActiveAt.getTime() > 10 * 60_000) {
+    await db.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } }).catch(() => {});
+  }
   return user;
 }
 

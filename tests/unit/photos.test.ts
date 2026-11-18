@@ -9,9 +9,19 @@ const verifiedCompanion = { id: "c2", role: "COMPANION", verificationStatus: "AP
 const admin = { id: "a1", role: "ADMIN", verificationStatus: "APPROVED" };
 
 describe("canSeePhoto", () => {
-  it("hides every photo from visitors who are not logged in or not verified", () => {
-    expect(canSeePhoto(null, companion)).toBe(false);
-    expect(canSeePhoto(unverified, companion)).toBe(false);
+  it("PHOTO_ACCESS=verified hides companion photos from visitors and unverified members", () => {
+    expect(canSeePhoto(null, companion, false, "verified")).toBe(false);
+    expect(canSeePhoto(unverified, companion, false, "verified")).toBe(false);
+    expect(canSeePhoto(verified, companion, false, "verified")).toBe(true);
+  });
+  it("PHOTO_ACCESS=members shows companion photos to anyone logged in", () => {
+    expect(canSeePhoto(null, companion, false, "members")).toBe(false);
+    expect(canSeePhoto(unverified, companion, false, "members")).toBe(true);
+  });
+  it("PHOTO_ACCESS=public (default) shows approved companion photos to everyone, but never customer photos", () => {
+    expect(canSeePhoto(null, companion, false, "public")).toBe(true);
+    expect(canSeePhoto(null, customer, false, "public")).toBe(false);
+    expect(canSeePhoto(unverified, customer, true, "public")).toBe(false);
   });
   it("shows approved companion photos to verified members", () => {
     expect(canSeePhoto(verified, companion)).toBe(true);
@@ -36,6 +46,6 @@ describe("canSeePhoto", () => {
   it("has nothing to show without a photo, and builds a cache-busting URL", () => {
     expect(canSeePhoto(admin, { ...companion, photo: null })).toBe(false);
     expect(photoUrl(verified, companion)).toBe("/api/photos/c1?v=abc.jpg");
-    expect(photoUrl(null, companion)).toBeNull();
+    expect(photoUrl(null, { ...companion, photo: null })).toBeNull();
   });
 });

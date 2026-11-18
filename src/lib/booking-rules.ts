@@ -1,6 +1,15 @@
 // Rules every booking request must pass. Pure function so it can be unit tested.
 import { CATEGORIES, EARLIEST_START_HOUR, LATEST_END_HOUR, MAX_HOURS, isCategory } from "./constants";
 import { addHours, addisClock } from "./time";
+import { fitsAvailability, type Slot } from "./availability";
+
+/** How long a companion has to answer a request (Booking Commitment). */
+export const REQUEST_TTL_HOURS = 12;
+
+/** A request expires after 12 h, or 1 h before the meeting would start if that is sooner. */
+export function requestExpiry(now: Date, startAt: Date): Date {
+  return new Date(Math.min(now.getTime() + REQUEST_TTL_HOURS * 3600_000, startAt.getTime() - 3600_000));
+}
 
 export type RuleUser = {
   id: string;
@@ -11,7 +20,7 @@ export type RuleUser = {
 };
 
 export type RuleCompanion = RuleUser & {
-  profile: { categories: string; womenOnly: boolean; available: boolean; publicPlaces?: boolean } | null;
+  profile: { categories: string; womenOnly: boolean; available: boolean; publicPlaces?: boolean; slots?: Slot[] } | null;
 };
 
 export type RuleVenue = { safeVenue: boolean; partner?: boolean; checked?: boolean } | null;
@@ -48,6 +57,12 @@ export function validateBooking(req: BookingRequest): string[] {
     if (!companion.profile.available) errors.push("This companion is not taking bookings right now.");
     if (companion.profile.womenOnly && customer.gender !== "FEMALE") errors.push("This companion only meets women.");
     if (!companion.profile.categories.split(",").includes(category)) errors.push("This companion doesn't offer that service.");
+    // Booking Commitment: only the companion's open times can be requested.
+    const slots = companion.profile.slots;
+    if (slots && !Number.isNaN(startAt.getTime()) && Number.isInteger(hours) && hours > 0) {
+      if (slots.length === 0) errors.push("This companion hasn't set open times yet.");
+      else if (!fitsAvailability(slots, startAt, hours)) errors.push("Pick one of the companion's open times.");
+    }
   }
 
   if (!isCategory(category)) {

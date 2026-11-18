@@ -1,6 +1,6 @@
 // Booking workflow on top of the database. Every function checks who is acting.
 import { db } from "./db";
-import { validateBooking } from "./booking-rules";
+import { requestExpiry, validateBooking } from "./booking-rules";
 import { priceBooking } from "./pricing";
 import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
 import { addHours } from "./time";
@@ -45,8 +45,14 @@ export async function requestBooking(
   input: { companionId: string; venueId: string; category: string; startAt: Date; hours: number; note?: string },
   now = new Date(),
 ) {
-  const companion = await db.user.findUnique({ where: { id: input.companionId }, include: { profile: true } });
+  await expireStaleRequests(now);
+  const companion = await db.user.findUnique({ where: { id: input.companionId }, include: { profile: { include: { slots: true } } } });
   if (!companion) throw new BookingError("Companion not found.");
+  if (companion.profile?.pauseRepeat && (await db.booking.count({ where: { customerId: user.id, companionId: companion.id } })) > 0) {
+    throw new BookingError("This companion isn't taking repeat bookings right now.");
+  }
+  const open = await db.booking.count({ where: { customerId: user.id, companionId: companion.id, status: "REQUESTED" } });
+  if (open > 0) throw new BookingError("You already have a request waiting for this companion.");
   const venue = await db.venue.findUnique({ where: { id: input.venueId } });
   const companionBookings = await db.booking.findMany({
     where: { companionId: companion.id },
@@ -73,6 +79,7 @@ export async function requestBooking(
       startAt: input.startAt,
       hours: input.hours,
       note: input.note?.slice(0, 500) || null,
+      expiresAt: requestExpiry(now, input.startAt),
       companionFee: price.companionFee,
       serviceFee: price.serviceFee,
       transportFee: price.transportFee,
@@ -81,13 +88,51 @@ export async function requestBooking(
   });
 }
 
-export async function respondToBooking(user: CurrentUser, bookingId: string, accept: boolean) {
+function confirmedStatus() {
+  // When Wedaj does not collect money online, an accepted booking is confirmed straight away (nothing to pay in the app).
+  return paymentsMode() === "off" ? "PAID" : "ACCEPTED";
+}
+
+export async function respondToBooking(user: CurrentUser, bookingId: string, accept: boolean, now = new Date()) {
+  await expireStaleRequests(now);
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id) throw new BookingError("Only the companion can respond.");
-  if (b.status !== "REQUESTED") throw new BookingError("This request was already answered.");
-  // When Wedaj does not collect money online, an accepted booking is confirmed straight away (nothing to pay in the app).
-  const confirmed = paymentsMode() === "off" ? "PAID" : "ACCEPTED";
-  await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmed : "DECLINED" } });
+  if (b.status === "EXPIRED") throw new BookingError("This request expired before it was answered.");
+  if (b.status !== "REQUESTED" || b.proposedStartAt) throw new BookingError("This request was already answered.");
+  await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmedStatus() : "DECLINED", respondedAt: now } });
+}
+
+/** The companion suggests another start time; the request waits for the customer's answer. */
+export async function suggestTime(user: CurrentUser, bookingId: string, startAt: Date, now = new Date()) {
+  await expireStaleRequests(now);
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id) throw new BookingError("Only the companion can suggest a time.");
+  if (b.status !== "REQUESTED") throw new BookingError("This request can't be changed now.");
+  const companion = await db.user.findUniqueOrThrow({ where: { id: b.companionId }, include: { profile: { include: { slots: true } } } });
+  const errors = validateBooking({
+    customer: b.customer, companion, venue: b.venue, category: b.category, startAt, hours: b.hours, now,
+    companionBookings: (await db.booking.findMany({ where: { companionId: b.companionId, id: { not: b.id } }, select: { startAt: true, hours: true, status: true } })),
+  }).filter((e) => e !== "Verify your ID before booking.");
+  if (errors.length) throw new BookingError(errors.join(" "));
+  await db.booking.update({ where: { id: b.id }, data: { proposedStartAt: startAt, respondedAt: now, expiresAt: requestExpiry(now, startAt) } });
+}
+
+/** The customer accepts or turns down the companion's suggested time. */
+export async function answerSuggestion(user: CurrentUser, bookingId: string, accept: boolean, now = new Date()) {
+  await expireStaleRequests(now);
+  const b = await loadBookingFor(user, bookingId);
+  if (b.customerId !== user.id) throw new BookingError("Only the customer can answer.");
+  if (b.status !== "REQUESTED" || !b.proposedStartAt) throw new BookingError("There is no suggested time to answer.");
+  if (accept) {
+    await db.booking.update({ where: { id: b.id }, data: { startAt: b.proposedStartAt, proposedStartAt: null, status: confirmedStatus() } });
+  } else {
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", cancelReason: "The suggested time didn't suit the customer.", endedById: user.id } });
+  }
+}
+
+/** Requests nobody answered in time expire, so nobody waits forever (Booking Commitment). Safe to call often. */
+export async function expireStaleRequests(now = new Date()) {
+  await db.booking.updateMany({ where: { status: "REQUESTED", expiresAt: { lt: now } }, data: { status: "EXPIRED" } });
 }
 
 async function moveEscrow(paymentId: string, current: string, event: EscrowEvent) {
@@ -96,17 +141,17 @@ async function moveEscrow(paymentId: string, current: string, event: EscrowEvent
   return status;
 }
 
-export async function cancelBooking(user: CurrentUser, bookingId: string, now = new Date()) {
+export async function cancelBooking(user: CurrentUser, bookingId: string, now = new Date(), reason?: string) {
   const b = await loadBookingFor(user, bookingId);
   if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Only the people in this booking can cancel it.");
   if (b.status === "REQUESTED" || b.status === "ACCEPTED") {
-    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id } });
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
     return;
   }
   if (b.status === "PAID") {
     if (now >= b.startAt) throw new BookingError("The meeting has started. Use Leave now or report a no-show instead.");
     if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
-    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id } });
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
     return;
   }
   throw new BookingError("This booking can't be cancelled now.");
@@ -167,14 +212,18 @@ export async function endMeeting(user: CurrentUser, bookingId: string, now = new
   if (b.payment) await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
 }
 
-export async function reviewBooking(user: CurrentUser, bookingId: string, stars: number, comment?: string) {
+export type PrivateAnswers = { onTime?: boolean; paidAsAgreed?: boolean; feltSafe?: boolean };
+
+export async function reviewBooking(user: CurrentUser, bookingId: string, stars: number, comment?: string, answers: PrivateAnswers = {}) {
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
   if (b.status !== "COMPLETED" && b.status !== "ENDED_EARLY") throw new BookingError("You can rate once the meeting has ended.");
   if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new BookingError("Choose 1 to 5 stars.");
   if (b.reviews.some((r) => r.authorId === user.id)) throw new BookingError("You already rated this meeting.");
   const targetId = b.customerId === user.id ? b.companionId : b.customerId;
-  await db.review.create({ data: { bookingId: b.id, authorId: user.id, targetId, stars, comment: comment?.slice(0, 500) || null } });
+  await db.review.create({
+    data: { bookingId: b.id, authorId: user.id, targetId, stars, comment: comment?.slice(0, 500) || null, onTime: answers.onTime, paidAsAgreed: answers.paidAsAgreed, feltSafe: answers.feltSafe },
+  });
 }
 
 export async function reportBooking(user: CurrentUser, bookingId: string, category: string, description: string) {
@@ -188,6 +237,7 @@ export async function reportBooking(user: CurrentUser, bookingId: string, catego
 
 /** Creates an alert when a companion misses the halfway safety check-in. Safe to call often. */
 export async function sweepMissedCheckins(now = new Date()) {
+  await expireStaleRequests(now);
   const live = await db.booking.findMany({
     where: { status: "IN_PROGRESS", safetyCheckinAt: null },
     include: { alerts: { where: { type: "MISSED_CHECKIN" } } },
