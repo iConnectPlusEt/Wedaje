@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { PNG, addisSlot, login, newPage } from "./helpers";
+import { PNG, addisSlot, bookViaSteps, login, newPage } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -10,12 +10,7 @@ const NEW_COMPANION = { name: "Tesfaye", phone: `0977${String(Math.floor(Math.ra
 async function bookWith(customer: Page, companionName: string, slot: string, hours: number) {
   await customer.goto("/companions");
   await customer.getByTestId(`companion-${companionName}`).click();
-  await customer.getByLabel("Service").selectOption("COFFEE");
-  await customer.getByLabel("Safe Venue").selectOption({ label: "Buna Bet Bole (Bole)" });
-  await customer.getByLabel(/date and start time/i).fill(slot);
-  await customer.getByLabel("Hours").fill(String(hours));
-  await customer.getByTestId("platonic-agree").locator("input").check();
-  await customer.getByRole("button", { name: "Send request" }).click();
+  await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot, hours, place: "Buna Bet Bole" });
   await expect(customer.getByText(/Request sent/)).toBeVisible();
   return customer.url().split("/bookings/")[1].split("?")[0];
 }
@@ -71,6 +66,22 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     expect(ver.selfie).toBeNull();
     const audit = await db.auditLog.count({ where: { action: "verification.approve" } });
     expect(audit).toBeGreaterThan(0);
+
+    // Approved, but hidden until they set open times (no stale profiles in search).
+    await customer.goto("/companions");
+    await expect(customer.getByTestId(`companion-${NEW_COMPANION.name}`)).toHaveCount(0);
+    const me = await newPage(browser, baseURL!);
+    await login(me, NEW_COMPANION.phone);
+    await me.goto("/dashboard");
+    await expect(me.getByTestId("no-slots")).toBeVisible();
+    const form = me.getByTestId("availability-form");
+    for (let d = 0; d < 7; d++) {
+      await form.locator(`input[name="on${d}"]`).check();
+      await form.locator(`select[name="from${d}"]`).selectOption("8");
+      await form.locator(`select[name="to${d}"]`).selectOption("21");
+    }
+    await me.getByTestId("save-availability").click();
+    await expect(me.getByText(/Open times saved/)).toBeVisible();
 
     await customer.goto("/companions");
     await expect(customer.getByTestId(`companion-${NEW_COMPANION.name}`)).toBeVisible();
@@ -149,11 +160,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await customer.getByLabel("Stars").selectOption("5");
     await customer.getByLabel(/comment/i).fill("Lovely company, very kind.");
     await customer.getByRole("button", { name: "Submit" }).first().click();
-    await expect(customer.getByText(/Thanks for your rating/)).toBeVisible();
+    await expect(customer.getByText(/appears once the other person has reviewed/)).toBeVisible();
     await companion.goto(`/bookings/${bookingId}`);
     await companion.getByLabel("Stars").selectOption("4");
     await companion.getByRole("button", { name: "Submit" }).first().click();
-    await expect(companion.getByText(/Thanks for your rating/)).toBeVisible();
+    await expect(companion.getByText(/appears once the other person has reviewed/)).toBeVisible();
     expect(await db.review.count({ where: { bookingId } })).toBe(2);
 
     // The rating shows on the companion's public profile.
@@ -209,38 +220,42 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await expect.poll(async () => (await db.safetyAlert.findFirstOrThrow({ where: { bookingId } })).status).toBe("RESOLVED");
   });
 
-  test("6. rules: Safe Venue only, 9 pm limit, no double booking, women-only", async ({ browser, baseURL }) => {
+  test("6. rules: open times only, 9 pm limit, Safe Venues only, women-only", async ({ browser, baseURL }) => {
     const customer = await newPage(browser, baseURL!);
     await login(customer, "michael@wedaj.demo");
 
     await customer.goto("/companions");
     await customer.getByTestId("companion-Meron").click(); // women-only companion
-    await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
-    await customer.getByTestId("platonic-agree").locator("input").check();
-    await customer.getByRole("button", { name: "Send request" }).click();
+    await bookViaSteps(customer, { slot: addisSlot(3, 14), hours: 2, place: "Buna Bet Bole" });
     await expect(customer.getByText(/only meets women/)).toBeVisible();
 
+    // Only open times that leave room for the activity are offered: no 2-hour coffee starting at 8 pm (meetings end by 9 pm).
     await customer.goto("/companions");
     await customer.getByTestId("companion-Abel").click();
-    await customer.getByLabel("Service").selectOption("COFFEE");
-    await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 20));
-    await customer.getByLabel("Hours").fill("2");
-    await customer.getByTestId("platonic-agree").locator("input").check();
-    await customer.getByRole("button", { name: "Send request" }).click();
-    await expect(customer.getByText(/end by 9:00 pm/)).toBeVisible();
+    const form = customer.getByTestId("booking-stepper");
+    await form.getByRole("button", { name: /Coffee or meal companion/ }).click();
+    await form.getByTestId("step-next").click();
+    const day = addisSlot(3, 20).slice(0, 10);
+    await form.locator(`[data-testid="day-options"] button[data-day="${day}"]`).click();
+    await expect(form.locator(`button[data-value="${addisSlot(3, 19)}"]`)).toBeVisible();
+    await expect(form.locator(`button[data-value="${addisSlot(3, 20)}"]`)).toHaveCount(0);
 
-    // The non-partner venue never appears in the list of Safe Venues.
-    await expect(customer.getByLabel("Safe Venue")).not.toContainText("Unity Park");
+    // The non-partner venue never appears in the list of places.
+    await form.locator(`button[data-value="${addisSlot(3, 14)}"]`).click();
+    await form.getByTestId("step-next").click();
+    await form.getByTestId("step-next").click();
+    await expect(form.getByTestId("place-option").filter({ hasText: "Buna Bet Bole" })).toBeVisible();
+    await expect(form.getByTestId("place-option").filter({ hasText: "Unity Park" })).toHaveCount(0);
   });
 
   test("7. home page and Amharic switch work on a phone", async ({ browser, baseURL }) => {
     const page = await newPage(browser, baseURL!);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Safe, verified company in Addis Ababa/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Good company\. Great experiences\./ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/shots/home-en.png", fullPage: true });
     await page.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(page.getByRole("heading", { name: /በአዲስ አበባ/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /ጥሩ ጓደኝነት/ })).toBeVisible();
     await page.screenshot({ path: "test-results/shots/home-am.png", fullPage: true });
   });
 });

@@ -10,6 +10,8 @@ import {
   reportAction,
   respondAction,
   reviewAction,
+  suggestTimeAction,
+  answerSuggestionAction,
   safetyOkAction,
 } from "@/app/actions/booking";
 import { Chat } from "@/components/Chat";
@@ -24,7 +26,8 @@ import { photoUrl } from "@/lib/photos";
 import { Avatar } from "@/components/Avatar";
 import { LocationCheckin } from "@/components/LocationCheckin";
 import { googleMapsLink } from "@/lib/geo";
-import { BookingError, bookingEnd, halfwayTime, loadBookingFor } from "@/lib/bookings";
+import { BookingError, bookingEnd, expireStaleRequests, halfwayTime, loadBookingFor } from "@/lib/bookings";
+import { ethiopianTime, openStarts, shortAddis } from "@/lib/availability";
 import { CATEGORIES, REPORT_CATEGORIES, isCategory } from "@/lib/constants";
 import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
@@ -49,6 +52,7 @@ export default async function BookingPage({
   const sp = await searchParams;
   const user = await requireUser(`/bookings/${id}`);
   const { t } = await getT();
+  await expireStaleRequests();
   let b;
   try {
     b = await loadBookingFor(user, id);
@@ -75,6 +79,11 @@ export default async function BookingPage({
   const now = new Date();
   const halfwayDue = b.status === "IN_PROGRESS" && !b.safetyCheckinAt && now >= halfwayTime(b);
   const hid = <input type="hidden" name="bookingId" value={b.id} />;
+  const minsLeft = b.expiresAt ? Math.max(0, Math.round((b.expiresAt.getTime() - now.getTime()) / 60000)) : null;
+  const leftText = minsLeft == null ? "" : minsLeft >= 60 ? `${Math.floor(minsLeft / 60)} h ${minsLeft % 60} min` : `${minsLeft} min`;
+  const suggestOptions = isCompanion && b.status === "REQUESTED" && !b.proposedStartAt
+    ? openStarts(await db.availability.findMany({ where: { profileId: b.companion.profile!.id } }), now, 7, b.hours).filter((o) => o.startAt.getTime() !== b.startAt.getTime()).slice(0, 20)
+    : [];
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
@@ -134,7 +143,42 @@ export default async function BookingPage({
             <button name="answer" value="accept" className="btn btn-primary flex-1">{t("booking.accept")}</button>
             <button name="answer" value="decline" className="btn btn-ghost flex-1">{t("booking.decline")}</button>
           </form>
+          {b.proposedStartAt ? (
+            <p className="mt-3 text-sm font-semibold text-brand">You suggested {shortAddis(b.proposedStartAt)}. Waiting for {b.customer.name}.</p>
+          ) : suggestOptions.length > 0 && (
+            <form action={suggestTimeAction} className="mt-3 flex flex-wrap items-end gap-2" data-testid="suggest-form">
+              {hid}
+              <label className="flex-1 text-sm">Suggest another time instead
+                <select name="startAt" className="mt-1">
+                  {suggestOptions.map((o) => <option key={o.value} value={o.value}>{shortAddis(o.startAt)} ({ethiopianTime(o.startAt)})</option>)}
+                </select>
+              </label>
+              <button className="btn btn-secondary !min-h-0 !py-2">Suggest</button>
+            </form>
+          )}
+          {minsLeft != null && <p className="mt-3 text-sm text-amber-800" data-testid="answer-within">Answer within {leftText}, or the request expires. Declining never hurts your ranking; not answering lowers your response rate.</p>}
         </section>
+      )}
+
+      {isCustomer && b.status === "REQUESTED" && (
+        b.proposedStartAt ? (
+          <section className="card space-y-3 border-brand" data-testid="suggested-time">
+            <p className="font-bold">{b.companion.name} suggested a new time: {shortAddis(b.proposedStartAt)} ({ethiopianTime(b.proposedStartAt)})</p>
+            <form action={answerSuggestionAction} className="flex gap-3">
+              {hid}
+              <button name="answer" value="accept" className="btn btn-primary flex-1">Accept new time</button>
+              <button name="answer" value="decline" className="btn btn-ghost flex-1">No thanks</button>
+            </form>
+          </section>
+        ) : minsLeft != null && (
+          <p className="rounded-xl bg-amber-50 p-3 text-sm" data-testid="waiting-for">{b.companion.name} has {leftText} to answer. If not, the request ends and nothing is owed.</p>
+        )
+      )}
+
+      {b.status === "EXPIRED" && (
+        <p className="rounded-xl bg-stone-100 p-3 text-sm" data-testid="expired-note">
+          {isCustomer ? <>{b.companion.name} didn&apos;t answer in time, so this request ended. Nothing is owed. <Link href="/companions" className="underline">See who else is free</Link></> : "This request expired because it wasn't answered in time."}
+        </p>
       )}
 
       {isCustomer && b.status === "ACCEPTED" && (
@@ -145,6 +189,10 @@ export default async function BookingPage({
           </form>
           <p className="mt-2 text-sm muted">{t("booking.payNote")}</p>
         </section>
+      )}
+
+      {isParty && live && (
+        <h2 className="pt-2 text-xl font-extrabold" data-testid="safemeet">SafeMeet</h2>
       )}
 
       {isParty && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
@@ -223,8 +271,17 @@ export default async function BookingPage({
       {isParty && live && <SosButton bookingId={b.id} label={t("booking.sos")} note={t("booking.sosNote")} sentText={t("booking.sosSent")} />}
 
       {isParty && ["REQUESTED", "ACCEPTED", "PAID"].includes(b.status) && now < b.startAt && (
-        <form action={cancelAction}>
+        <form action={cancelAction} className="flex flex-wrap items-end gap-2">
           {hid}
+          <label className="text-sm">Reason (optional)
+            <select name="reason" defaultValue="" className="mt-1">
+              <option value="">Prefer not to say</option>
+              <option>My plans changed</option>
+              <option>I&apos;m not feeling well</option>
+              <option>Something about this booking felt wrong</option>
+              <option>I booked by mistake</option>
+            </select>
+          </label>
           <button className="btn btn-ghost">{t("booking.cancel")}</button>
         </form>
       )}
@@ -234,6 +291,18 @@ export default async function BookingPage({
           <h2 className="mb-2 text-lg font-bold">{t("booking.rate")}</h2>
           <form action={reviewAction}>
             {hid}
+            <fieldset className="field space-y-2 rounded-2xl bg-stone-50 p-3" data-testid="private-questions">
+              <legend className="label">Quick facts, private to the Wedaj safety team</legend>
+              {[["onTime", `Did ${other.name} arrive on time?`], ["paidAsAgreed", isCustomer ? "Did you pay the agreed price, no more?" : "Were you paid the agreed price?"], ["feltSafe", "Did you feel safe and respected?"]].map(([k, q]) => (
+                <div key={k} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span>{q}</span>
+                  <span className="flex gap-3">
+                    <label className="flex items-center gap-1"><input type="radio" name={k} value="yes" /> Yes</label>
+                    <label className="flex items-center gap-1"><input type="radio" name={k} value="no" /> No</label>
+                  </span>
+                </div>
+              ))}
+            </fieldset>
             <div className="field">
               <label className="label" htmlFor="stars">Stars</label>
               <select id="stars" name="stars" defaultValue="5">
@@ -241,7 +310,7 @@ export default async function BookingPage({
               </select>
             </div>
             <div className="field">
-              <label className="label" htmlFor="comment">Comment (optional)</label>
+              <label className="label" htmlFor="comment">Comment (optional, shown once you have both reviewed)</label>
               <textarea id="comment" name="comment" maxLength={500} />
             </div>
             <button className="btn btn-primary">{t("booking.submit")}</button>
@@ -249,6 +318,9 @@ export default async function BookingPage({
         </section>
       )}
       {isParty && ended && iReviewed && <p className="muted">{t("booking.thanks")}</p>}
+      {isCustomer && ended && (
+        <Link href={`/companions/${b.companionId}`} className="btn btn-secondary w-full" data-testid="book-again">Book {b.companion.name} again</Link>
+      )}
 
 
       {(isParty || user.role === "ADMIN") && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS", "COMPLETED", "ENDED_EARLY"].includes(b.status) && (
@@ -259,7 +331,7 @@ export default async function BookingPage({
             me={user.id}
             names={{ [b.customerId]: b.customer.name, [b.companionId]: b.companion.name }}
             isAdmin={user.role === "ADMIN"}
-            labels={{ send: t("booking.send"), note: t("booking.chatNote") }}
+            labels={{ send: t("booking.send"), note: t("booking.chatNote"), quick: [t("chat.onMyWay"), t("chat.late"), t("chat.here")] }}
             readOnly={!isParty}
           />
         </section>

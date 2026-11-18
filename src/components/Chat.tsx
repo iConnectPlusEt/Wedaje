@@ -20,7 +20,7 @@ export function Chat({
   me: string;
   names: Record<string, string>;
   isAdmin?: boolean;
-  labels: { send: string; note: string };
+  labels: { send: string; note: string; quick?: string[] };
   readOnly?: boolean;
 }) {
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -159,6 +159,13 @@ export function Chat({
         <div ref={bottom} />
       </div>
       {warning && <p role="alert" className="mb-2 rounded-xl bg-red-50 p-2 text-sm text-danger" data-testid="chat-warning">{warning}</p>}
+      {!readOnly && (
+        <div className="mb-2 flex flex-wrap gap-2" data-testid="quick-replies">
+          {(labels.quick ?? ["I'm on my way", "Running 10 minutes late", "I'm at the place"]).map((q) => (
+            <button key={q} type="button" className="rounded-full border border-line bg-white px-3 py-1.5 text-sm" onClick={() => setText(q)}>{q}</button>
+          ))}
+        </div>
+      )}
       {!readOnly && (
         <form onSubmit={send} className="flex gap-2">
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} aria-label="Message" placeholder="Write a message…" disabled={!ready} />

@@ -15,6 +15,8 @@ import {
   reportBooking,
   requestBooking,
   respondToBooking,
+  suggestTime,
+  answerSuggestion,
   reviewBooking,
   safetyOk,
 } from "@/lib/bookings";
@@ -70,7 +72,22 @@ export async function respondAction(form: FormData) {
 export async function cancelAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
-  await run(`/bookings/${id}`, () => cancelBooking(user, id), "Booking cancelled.");
+  await run(`/bookings/${id}`, () => cancelBooking(user, id, new Date(), str(form, "reason")), "Booking cancelled.");
+}
+
+export async function suggestTimeAction(form: FormData) {
+  const id = str(form, "bookingId");
+  const user = await requireUser(`/bookings/${id}`);
+  const startAt = parseAddisLocal(str(form, "startAt"));
+  if (!startAt) backWith(`/bookings/${id}`, "error", "Choose a time to suggest.");
+  await run(`/bookings/${id}`, () => suggestTime(user, id, startAt!), "Time suggested. The customer will see it.");
+}
+
+export async function answerSuggestionAction(form: FormData) {
+  const id = str(form, "bookingId");
+  const user = await requireUser(`/bookings/${id}`);
+  const accept = str(form, "answer") === "accept";
+  await run(`/bookings/${id}`, () => answerSuggestion(user, id, accept), accept ? "New time accepted. Your booking is confirmed." : "Request closed.");
 }
 
 export async function payAction(form: FormData) {
@@ -126,7 +143,9 @@ export async function endMeetingAction(form: FormData) {
 export async function reviewAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
-  await run(`/bookings/${id}`, () => reviewBooking(user, id, Number(str(form, "stars")), str(form, "comment")), "Thanks for your rating.");
+  const yesNo = (k: string) => (str(form, k) === "yes" ? true : str(form, k) === "no" ? false : undefined);
+  const answers = { onTime: yesNo("onTime"), paidAsAgreed: yesNo("paidAsAgreed"), feltSafe: yesNo("feltSafe") };
+  await run(`/bookings/${id}`, () => reviewBooking(user, id, Number(str(form, "stars")), str(form, "comment"), answers), "Thanks. Your review appears once the other person has reviewed too.");
 }
 
 export async function reportAction(form: FormData) {
@@ -135,7 +154,7 @@ export async function reportAction(form: FormData) {
   await run(
     `/bookings/${id}`,
     () => reportBooking(user, id, str(form, "category"), str(form, "description")),
-    "Report received. A person from the safety team will reply within 1 hour. The payment is frozen until it's resolved.",
+    "Report received. The Wedaj safety team will look at it as soon as possible. In danger, call police: 991.",
   );
 }
 

@@ -4,7 +4,7 @@ import { requestBookingAction } from "@/app/actions/booking";
 import { toggleFavoriteAction } from "@/app/actions/profile";
 import { lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "@/lib/trust";
 import { BookingStepper } from "@/components/BookingStepper";
-import { ethiopianTime, hoursAvailableFrom, openStarts, shortAddis } from "@/lib/availability";
+import { ethiopianTime, hoursAvailableFrom, openStarts } from "@/lib/availability";
 import { SERVICE_FEE_ETB, TRANSPORT_FEE_ETB } from "@/lib/pricing";
 import { isReviewPublic } from "@/lib/trust";
 import { Avatar } from "@/components/Avatar";
@@ -57,7 +57,12 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   });
   const starts = openStarts(p.slots, now, 7, 1)
     .filter((o) => !busy.some((b) => o.startAt < new Date(b.startAt.getTime() + b.hours * 3600000) && b.startAt < new Date(o.startAt.getTime() + 3600000)))
-    .map((o) => ({ value: o.value, day: o.value.slice(0, 10), label: shortAddis(o.startAt), ethiopian: ethiopianTime(o.startAt), maxHours: hoursAvailableFrom(p.slots, o.startAt) }));
+    .map((o) => ({
+      value: o.value, day: o.value.slice(0, 10),
+      dayLabel: new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Addis_Ababa", weekday: "short", day: "numeric", month: "short" }).format(o.startAt),
+      label: new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Addis_Ababa", hour: "numeric", minute: "2-digit", hour12: true }).format(o.startAt),
+      ethiopian: ethiopianTime(o.startAt), maxHours: hoursAvailableFrom(p.slots, o.startAt),
+    }));
   const categories = p.categories.split(",").filter(isCategory);
 
   if (!me) {

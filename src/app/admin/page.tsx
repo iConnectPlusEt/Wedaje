@@ -17,7 +17,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [alerts, verifications, reports, payments, users, flagged, venues, photos] = await Promise.all([
+  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
@@ -26,7 +26,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     db.message.findMany({ where: { OR: [{ flagged: true }, { blocked: true }] }, orderBy: { createdAt: "desc" }, take: 15, include: { sender: true } }),
     db.venue.findMany({ orderBy: [{ safeVenue: "desc" }, { createdAt: "desc" }] }),
     db.user.findMany({ where: { pendingPhoto: { not: null } }, orderBy: { createdAt: "asc" }, take: 30 }),
+    db.review.findMany({
+      where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) }, OR: [{ onTime: false }, { paidAsAgreed: false }, { feltSafe: false }] },
+      orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
+    }),
   ]);
+  // SOS first, then missed safety check-ins; newest first within each.
+  const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
+  const queue = [
+    { label: "SOS", n: alerts.filter((a) => a.type === "SOS").length, href: "#alerts", urgent: true },
+    { label: "Missed check-ins", n: alerts.filter((a) => a.type !== "SOS").length, href: "#alerts", urgent: true },
+    { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
+    { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
+    { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
+    { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
+    { label: "Late / not paid / unsafe answers", n: badAnswers.length, href: "#answers", urgent: false },
+  ];
   const pendingPhoto = (u: { id: string; pendingPhoto: string | null }) => `/api/photos/${u.id}?pending=1&v=${u.pendingPhoto?.slice(0, 8)}`;
 
   return (
@@ -34,7 +49,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="text-2xl font-bold">Safety team dashboard</h1>
       <Notice error={error} />
 
-      <section data-testid="admin-alerts">
+      <nav aria-label="Queue" className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="admin-queue">
+        {queue.map((q) => (
+          <a key={q.label} href={q.href} className={`card !p-3 ${q.urgent && q.n > 0 ? "border-danger bg-red-50" : ""}`}>
+            <strong className="block text-xl">{q.n}</strong>
+            <span className="text-sm">{q.label}</span>
+          </a>
+        ))}
+      </nav>
+
+      <section data-testid="admin-alerts" id="alerts">
         <h2 className="mb-2 text-xl font-bold text-danger">Open safety alerts ({alerts.length})</h2>
         {alerts.length === 0 ? <p className="muted">No open alerts.</p> : (
           <ul className="space-y-3">
@@ -81,7 +105,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <section data-testid="admin-photos">
+      <section data-testid="admin-photos" id="photos">
         <h2 className="mb-2 text-xl font-bold">Profile photos to check ({photos.length})</h2>
         <p className="muted mb-2">Approve only a clear photo of the same person as their ID selfie or current photo. No sunglasses, groups, children or suggestive photos.</p>
         {photos.length === 0 ? <p className="muted">Nothing waiting.</p> : (
@@ -109,7 +133,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <section data-testid="admin-reports">
+      <section data-testid="admin-reports" id="reports">
         <h2 className="mb-2 text-xl font-bold">Reports ({reports.length})</h2>
         {reports.length === 0 ? <p className="muted">No open reports.</p> : (
           <ul className="space-y-3">
@@ -172,7 +196,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <section data-testid="admin-venues">
+      <section data-testid="admin-answers" id="answers">
+        <h2 className="mb-2 text-xl font-bold">After-meeting answers that need a look ({badAnswers.length})</h2>
+        {badAnswers.length === 0 ? <p className="muted">None in the last 30 days.</p> : (
+          <ul className="space-y-2">
+            {badAnswers.map((r) => (
+              <li key={r.id} className="card text-sm">
+                <strong>{r.author.name}</strong> about <strong>{r.target.name}</strong>:{" "}
+                {[r.onTime === false && "not on time", r.paidAsAgreed === false && "price not as agreed", r.feltSafe === false && "did not feel safe"].filter(Boolean).join(", ")}{" "}
+                <Link href={`/bookings/${r.bookingId}`} className="underline">booking</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="admin-venues" id="venues">
         <h2 className="mb-2 text-xl font-bold">Meeting places ({venues.filter((v) => v.safeVenue).length} listed, {venues.filter((v) => !v.checked && v.safeVenue).length} new to check)</h2>
         {venues.filter((v) => v.safeVenue).length === 0 && (
           <p className="mb-2 rounded-xl bg-amber-50 p-3 font-semibold" data-testid="no-listed-venues">

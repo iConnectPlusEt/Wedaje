@@ -13,7 +13,7 @@ export default function AboutTheJob() {
         <li>Every customer is ID-verified. The companion chooses who to meet and can say no without giving a reason.</li>
         <li>Every meeting is in a public Safe Venue where staff know about the booking, in daylight, ending by 9 pm.</li>
         <li>{paymentsMode() === "off" ? "Companions can leave at any moment, no questions asked." : "Companions can leave at any moment and are still paid in full."}</li>
-        <li>A 24/7 safety team answers SOS alerts, and every report is answered by a person within 1 hour.</li>
+        <li>The Wedaj safety team sees every SOS alert and reads every report. In danger, call police: 991.</li>
       </ul>
       <h2 className="text-xl font-bold text-brand">Questions from families</h2>
       <p>Parents and guardians are welcome to call our team and visit our office. We would rather you ask than worry.</p>

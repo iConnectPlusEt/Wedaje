@@ -35,6 +35,9 @@ async function main() {
             hourlyRate: c.hourlyRate,
             womenOnly: c.womenOnly,
             avatarHue: c.hue,
+            // Demo companions are open every day 8 am – 9 pm, confirmed now.
+            availabilityConfirmedAt: new Date(),
+            slots: { create: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 8 * 60, endMin: 21 * 60 })) },
           },
         },
         verifications: { create: { status: "APPROVED", idType: "FAYDA", reviewedAt: new Date(), note: "Demo seed" } },

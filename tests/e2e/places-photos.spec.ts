@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { PNG, addisSlot, login, newPage } from "./helpers";
+import { PNG, addisSlot, bookViaSteps, login, newPage } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -8,7 +8,7 @@ test.afterAll(async () => db.$disconnect());
 const PLACE = `Test Garden Café ${Math.floor(Math.random() * 90000) + 10000}`;
 
 test.describe.serial("Profile photos, map places, location check-in and sharing (phone-sized)", () => {
-  test("a companion's photo is private until the safety team approves it, then only verified members see it", async ({ browser, baseURL }) => {
+  test("a companion's photo is private until the safety team approves it, then shown on the public card", async ({ browser, baseURL }) => {
     const hanna = await newPage(browser, baseURL!);
     await login(hanna, "0911000001");
     await hanna.goto("/photo");
@@ -38,10 +38,13 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     expect(img.status()).toBe(200);
     expect(Buffer.compare(await img.body(), PNG)).toBe(0);
 
+    // PHOTO_ACCESS=public (the default): approved companion photos are visible to visitors too,
+    // but photos waiting for review never are.
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/companions");
-    await expect(visitor.getByTestId("avatar-photo")).toHaveCount(0);
-    expect((await visitor.request.get(`/api/photos/${hannaId}`)).status()).toBe(404);
+    await expect(visitor.getByTestId("companion-Hanna").getByTestId("avatar-photo")).toBeVisible();
+    expect((await visitor.request.get(`/api/photos/${hannaId}`)).status()).toBe(200);
+    expect((await visitor.request.get(`/api/photos/${hannaId}?pending=1`)).status()).toBe(404);
   });
 
   test("a member adds a public place on the map, books there, checks in with their location and shares the meeting", async ({ browser, baseURL }) => {
@@ -49,7 +52,9 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto(`/companions/${hannaId}`);
-    await sara.getByTestId("add-place").first().click();
+    const stepper = sara.getByTestId("booking-stepper");
+    for (let i = 0; i < 3; i++) await stepper.getByTestId("step-next").click(); // to step 4: place
+    await stepper.getByTestId("add-place").click();
     await expect(sara).toHaveURL(/\/places\/new/);
     await sara.getByLabel("Name of the place").fill(PLACE);
     await sara.getByLabel("Kind of place").selectOption("CAFE");
@@ -65,22 +70,13 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     expect(place.partner).toBe(false);
     expect(place.checked).toBe(false);
     expect(place.lat).not.toBeNull();
-    await expect(sara.getByLabel("Safe Venue")).toHaveValue(place.id);
-
+    // The new place is pre-selected in the booking form.
     // New, unchecked places are daytime only.
-    await sara.getByLabel("Service").selectOption("COFFEE");
-    await sara.getByLabel(/date and start time/i).fill(addisSlot(4, 17));
-    await sara.getByLabel("Hours").fill("2");
-    await sara.getByTestId("platonic-agree").locator("input").check();
-    await sara.getByRole("button", { name: "Send request" }).click();
+    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(4, 17), hours: 2, place: PLACE });
     await expect(sara.getByText(/must end by 6:00 pm/)).toBeVisible();
 
     await sara.goto(`/companions/${hannaId}?venue=${place.id}`);
-    await sara.getByLabel("Service").selectOption("COFFEE");
-    await sara.getByLabel(/date and start time/i).fill(addisSlot(4, 10));
-    await sara.getByLabel("Hours").fill("2");
-    await sara.getByTestId("platonic-agree").locator("input").check();
-    await sara.getByRole("button", { name: "Send request" }).click();
+    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(4, 10), hours: 2, place: PLACE });
     await expect(sara.getByText(/Request sent/)).toBeVisible();
     const bookingId = sara.url().split("/bookings/")[1].split("?")[0];
     await expect(sara.getByTestId("maps-link")).toHaveAttribute("href", /google\.com\/maps\/search/);

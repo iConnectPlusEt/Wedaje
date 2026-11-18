@@ -10,7 +10,7 @@ export type StepperProps = {
   companionId: string;
   companionName: string;
   activities: { key: string; label: string; detail: string; minHours: number }[];
-  starts: { value: string; day: string; label: string; ethiopian: string; maxHours: number }[];
+  starts: { value: string; day: string; dayLabel: string; label: string; ethiopian: string; maxHours: number }[];
   places: { id: string; name: string; tag: string; partner: boolean }[];
   pickedPlace?: string;
   addPlaceHref: string | null;
@@ -22,12 +22,15 @@ export type StepperProps = {
 const etb = (n: number) => `${n.toLocaleString("en-US")} ETB`;
 
 export function BookingStepper(p: StepperProps) {
-  const [step, setStep] = useState(p.pickedPlace ? 4 : 1);
+  const [step, setStep] = useState(1);
   const [activity, setActivity] = useState(p.activities[0]?.key ?? "");
   const act = p.activities.find((a) => a.key === activity);
   const starts = useMemo(() => p.starts.filter((s) => s.maxHours >= (act?.minHours ?? 1)), [p.starts, act]);
+  const days = useMemo(() => [...new Map(starts.map((s) => [s.day, s.dayLabel])).entries()], [starts]);
+  const [day, setDay] = useState(days[0]?.[0] ?? "");
+  const dayStarts = starts.filter((s) => s.day === (days.some(([d]) => d === day) ? day : days[0]?.[0]));
   const [start, setStart] = useState(starts[0]?.value ?? "");
-  const chosen = starts.find((s) => s.value === start) ?? starts[0];
+  const chosen = starts.find((s) => s.value === start) ?? dayStarts[0];
   const minH = act?.minHours ?? 1;
   const maxH = Math.max(minH, chosen?.maxHours ?? minH);
   const [hours, setHours] = useState(minH);
@@ -74,14 +77,22 @@ export function BookingStepper(p: StepperProps) {
           {starts.length === 0 ? (
             <p className="muted" data-testid="no-times">{p.labels.noTimes}</p>
           ) : (
+            <>
+            <div className="flex gap-2 overflow-x-auto pb-1" data-testid="day-options">
+              {days.map(([d, label]) => (
+                <button key={d} type="button" data-day={d} className={`shrink-0 rounded-full border-2 px-3 py-2 text-sm ${d === (dayStarts[0]?.day ?? "") ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                  onClick={() => { setDay(d); const first = starts.find((s) => s.day === d); if (first) setStart(first.value); }}>{label}</button>
+              ))}
+            </div>
             <div className="grid grid-cols-2 gap-2" data-testid="time-options">
-              {starts.slice(0, 16).map((s) => (
+              {dayStarts.map((s) => (
                 <button key={s.value} type="button" className={choice(s.value === chosen?.value)} onClick={() => setStart(s.value)} data-value={s.value}>
                   <strong className="block text-sm">{s.label}</strong>
                   <span className="text-xs muted">{s.ethiopian}</span>
                 </button>
               ))}
             </div>
+            </>
           )}
           <p className="text-xs muted">{p.labels.clockNote}</p>
         </div>
