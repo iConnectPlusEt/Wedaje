@@ -50,6 +50,8 @@ export const en = {
   "profile.book": "Request a booking",
   "profile.service": "Service",
   "profile.venue": "Safe Venue",
+  "profile.noVenues": "There is no Safe Venue to meet at yet. The safety team is adding partner venues, so please check back soon.",
+  "profile.noVenuesAdmin": "No Safe Venue is listed yet, so nobody can book. Add one in the admin dashboard (Safe Venues box) and tick \"Owner agreed and staff briefed\" to list it.",
   "profile.start": "Date and start time (Addis time)",
   "profile.hours": "Hours",
   "profile.note": "Anything the companion should know? (optional)",

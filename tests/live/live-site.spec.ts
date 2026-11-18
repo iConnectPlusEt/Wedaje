@@ -71,6 +71,14 @@ test.describe.serial("Public site, open to the public", () => {
     await expect(admin.getByTestId("verification-row").filter({ hasText: "Livetest" })).toHaveCount(0, { timeout: 45000 });
     expect((await admin.request.get(href!)).status()).toBe(404);
 
+    if ((await db.venue.count({ where: { safeVenue: true } })) === 0) {
+      await expect(admin.getByTestId("no-listed-venues")).toBeVisible(); // explains why nobody can book yet
+      const person = await newPage(browser, baseURL!);
+      await login(person, phone, FIXTURE_PASSWORD);
+      await person.goto(`/companions/${companion.id}`);
+      await expect(person.getByTestId("no-venues")).toBeVisible(); // no empty dropdown that silently refuses to submit
+      await expect(person.getByRole("button", { name: "Send request" })).toHaveCount(0);
+    }
     await admin.getByLabel("Venue name").fill(venueName);
     await admin.getByLabel("Area").fill("Bole");
     await admin.getByLabel("Address").fill("Test street 1");

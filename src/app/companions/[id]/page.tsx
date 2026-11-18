@@ -53,6 +53,11 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           <Link href={`/login?next=/companions/${u.id}`} className="btn btn-primary">{t("profile.loginToBook")}</Link>
         ) : me.verificationStatus !== "APPROVED" ? (
           <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>
+        ) : venues.length === 0 ? (
+          <div className="card space-y-3" data-testid="no-venues">
+            <p>{me.role === "ADMIN" ? t("profile.noVenuesAdmin") : t("profile.noVenues")}</p>
+            {me.role === "ADMIN" && <Link href="/admin" className="btn btn-primary">Open the admin dashboard</Link>}
+          </div>
         ) : (
           <form action={requestBookingAction} className="card">
             <input type="hidden" name="companionId" value={u.id} />

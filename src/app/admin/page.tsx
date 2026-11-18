@@ -140,6 +140,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section data-testid="admin-venues">
         <h2 className="mb-2 text-xl font-bold">Safe Venues ({venues.filter((v) => v.safeVenue).length} listed)</h2>
+        {venues.filter((v) => v.safeVenue).length === 0 && (
+          <p className="mb-2 rounded-xl bg-amber-50 p-3 font-semibold" data-testid="no-listed-venues">
+            No Safe Venue is listed yet, so nobody can book. Add your first one below and tick &quot;Owner agreed and staff briefed&quot;.
+          </p>
+        )}
         <p className="muted mb-2">Only list a venue after the owner agreed and the staff were briefed. Print the check-in link as a QR code for the venue.</p>
         <form action={createVenueAction} className="card mb-3 grid gap-2 sm:grid-cols-2" data-testid="venue-form">
           <input name="name" placeholder="Venue name" required aria-label="Venue name" />

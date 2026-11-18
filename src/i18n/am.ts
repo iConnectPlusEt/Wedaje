@@ -53,6 +53,8 @@ export const am: Partial<Record<DictKey, string>> = {
   "profile.book": "ቀጠሮ ይጠይቁ",
   "profile.service": "አገልግሎት",
   "profile.venue": "ደህንነቱ የተጠበቀ ቦታ",
+  "profile.noVenues": "ለመገናኘት የተዘጋጀ ደህንነቱ የተጠበቀ ቦታ እስካሁን የለም። የደህንነት ቡድኑ አጋር ቦታዎችን እየጨመረ ነው፤ እባክዎ በቅርቡ ተመልሰው ይሞክሩ።",
+  "profile.noVenuesAdmin": "እስካሁን የተዘረዘረ ደህንነቱ የተጠበቀ ቦታ የለም፤ ስለዚህ ማንም ማስያዝ አይችልም። በአስተዳዳሪ ገጽ ቦታ ጨምረው \"ባለቤቱ ተስማምቷል\" የሚለውን ምልክት ያድርጉ።",
   "profile.start": "ቀን እና መጀመሪያ ሰዓት (የአዲስ አበባ ሰዓት)",
   "profile.hours": "ሰዓታት",
   "profile.note": "አጋሩ ማወቅ ያለበት ነገር አለ? (አማራጭ)",
