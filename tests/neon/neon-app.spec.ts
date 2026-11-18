@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { PNG, addisSlot, login, newPage } from "../e2e/helpers";
+import { PNG, addisSlot, bookViaSteps, login, newPage } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const created = { bookingIds: [] as string[], phones: [] as string[] };
@@ -32,13 +32,7 @@ async function bookHanna(customer: Page) {
   await customer.goto("/companions");
   await customer.getByTestId("companion-Fixture Hanna").click();
   await customer.waitForURL(/\/companions\/[^/?]+$/);
-  await customer.locator("select#category").waitFor();
-  await customer.getByLabel("Service").selectOption("COFFEE");
-  await customer.getByLabel("Safe Venue").selectOption({ label: `${venue.name} (${venue.area})` });
-  await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
-  await customer.getByLabel("Hours").fill("2");
-  await customer.getByTestId("platonic-agree").locator("input").check();
-  await customer.getByRole("button", { name: "Send request" }).click();
+  await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot: addisSlot(3, 14), hours: 2, place: venue.name });
   await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 30000 });
   return customer.url().split("/bookings/")[1].split("?")[0];
 }

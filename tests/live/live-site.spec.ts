@@ -3,7 +3,7 @@
 // Set LIVE_ADMIN_SETUP_CODE to also test the one-time admin claim page (only runs while no admin exists).
 import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { PNG, addisSlot, login, newPage } from "../e2e/helpers";
+import { PNG, addisSlot, bookViaSteps, login, newPage } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const fx = makeFixtures(db);
@@ -102,13 +102,7 @@ test.describe.serial("Public site, open to the public", () => {
     expect(await customer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await customer.getByTestId("companion-Fixture Companion").click();
     await customer.waitForURL(/\/companions\/[^/?]+$/);
-    await customer.locator("select#category").waitFor();
-    await customer.getByLabel("Service").selectOption("COFFEE");
-    await customer.getByLabel("Safe Venue").selectOption({ label: `${venueName} (Bole)` });
-    await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
-    await customer.getByLabel("Hours").fill("2");
-    await customer.getByTestId("platonic-agree").locator("input").check();
-    await customer.getByRole("button", { name: "Send request" }).click();
+    await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot: addisSlot(3, 14), hours: 2, place: venueName });
     await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 45000 });
     bookingId = customer.url().split("/bookings/")[1].split("?")[0];
     await expect(customer.getByTestId("direct-pay-note")).toBeVisible();
