@@ -11,10 +11,13 @@ export type RuleUser = {
 };
 
 export type RuleCompanion = RuleUser & {
-  profile: { categories: string; womenOnly: boolean; available: boolean } | null;
+  profile: { categories: string; womenOnly: boolean; available: boolean; publicPlaces?: boolean } | null;
 };
 
-export type RuleVenue = { safeVenue: boolean } | null;
+export type RuleVenue = { safeVenue: boolean; partner?: boolean; checked?: boolean } | null;
+
+/** Public places the safety team has not checked yet are for daylight meetings only (ending by 6 pm). */
+export const UNCHECKED_PLACE_END_HOUR = 18;
 
 export type ExistingBooking = { startAt: Date; hours: number; status: string };
 
@@ -55,7 +58,10 @@ export function validateBooking(req: BookingRequest): string[] {
   if (hours > MAX_HOURS) errors.push(`Bookings can be at most ${MAX_HOURS} hours.`);
 
   if (!venue) errors.push("Choose a venue.");
-  else if (!venue.safeVenue) errors.push("Meetings can only happen at Safe Venue partners.");
+  else if (!venue.safeVenue) errors.push("This place is not available for meetings.");
+  else if (venue.partner === false && companion.profile && companion.profile.publicPlaces === false) {
+    errors.push("This companion meets only at partner venues.");
+  }
 
   if (Number.isNaN(startAt.getTime())) {
     errors.push("Choose a valid start time.");
@@ -68,6 +74,9 @@ export function validateBooking(req: BookingRequest): string[] {
   if (start.hour < EARLIEST_START_HOUR) errors.push("Meetings can start from 8:00 am.");
   const endsLate = end.dateKey !== start.dateKey || end.hour > LATEST_END_HOUR || (end.hour === LATEST_END_HOUR && end.minute > 0);
   if (endsLate) errors.push("Meetings must end by 9:00 pm.");
+  else if (venue?.checked === false && (end.hour > UNCHECKED_PLACE_END_HOUR || (end.hour === UNCHECKED_PLACE_END_HOUR && end.minute > 0))) {
+    errors.push("This place hasn't been checked by the safety team yet, so meetings there must end by 6:00 pm.");
+  }
 
   const newStart = startAt.getTime();
   const newEnd = addHours(startAt, hours).getTime();

@@ -1,8 +1,10 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import {
   BookingError,
   cancelBooking,
@@ -37,6 +39,7 @@ export async function requestBookingAction(form: FormData) {
   const companionId = str(form, "companionId");
   const back = `/companions/${companionId}`;
   const user = await requireUser(back);
+  if (form.get("platonic") !== "on") backWith(back, "error", "Please agree to the platonic-only rules to send a request.");
   const startAt = parseAddisLocal(str(form, "startAt")) ?? new Date(NaN);
   let bookingId = "";
   try {
@@ -59,7 +62,9 @@ export async function requestBookingAction(form: FormData) {
 export async function respondAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
-  await run(`/bookings/${id}`, () => respondToBooking(user, id, str(form, "answer") === "accept"));
+  const accept = str(form, "answer") === "accept";
+  if (accept && form.get("platonic") !== "on") backWith(`/bookings/${id}`, "error", "Please agree to the platonic-only rules to accept.");
+  await run(`/bookings/${id}`, () => respondToBooking(user, id, accept));
 }
 
 export async function cancelAction(form: FormData) {
@@ -100,7 +105,10 @@ export async function payAction(form: FormData) {
 export async function checkInAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
-  await run(`/bookings/${id}`, () => checkIn(user, id, str(form, "code")), "Checked in.");
+  const lat = Number(str(form, "lat"));
+  const lng = Number(str(form, "lng"));
+  const proof = str(form, "code") ? { code: str(form, "code") } : { lat: Number.isFinite(lat) && str(form, "lat") ? lat : undefined, lng: Number.isFinite(lng) && str(form, "lng") ? lng : undefined };
+  await run(`/bookings/${id}`, () => checkIn(user, id, proof), "Checked in.");
 }
 
 export async function safetyOkAction(form: FormData) {
@@ -129,4 +137,16 @@ export async function reportAction(form: FormData) {
     () => reportBooking(user, id, str(form, "category"), str(form, "description")),
     "Report received. A person from the safety team will reply within 1 hour. The payment is frozen until it's resolved.",
   );
+}
+
+/** Creates (once) the private "share my meeting" link a person can send to someone they trust. */
+export async function shareMeetingAction(form: FormData) {
+  const id = str(form, "bookingId");
+  const user = await requireUser(`/bookings/${id}`);
+  const b = await loadBookingFor(user, id).catch(() => null);
+  if (!b || (b.customerId !== user.id && b.companionId !== user.id)) backWith(`/bookings/${id}`, "error", "Only the people in this booking can share it.");
+  if (!b.shareToken) {
+    await db.booking.update({ where: { id: b.id }, data: { shareToken: randomBytes(18).toString("base64url") } });
+  }
+  redirect(`/bookings/${id}?shared=1#share`);
 }

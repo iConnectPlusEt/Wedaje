@@ -8,12 +8,13 @@ import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { paymentsMode } from "@/lib/config";
+import { photoUrl } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 
-export default async function CompanionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function CompanionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; venue?: string }> }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, venue: pickedVenue } = await searchParams;
   const { t, lang } = await getT();
   const me = await getCurrentUser();
   const u = await db.user.findUnique({
@@ -22,7 +23,14 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   });
   if (!u || u.role !== "COMPANION" || !u.profile || u.banned || u.verificationStatus !== "APPROVED") notFound();
   const p = u.profile;
-  const venues = await db.venue.findMany({ where: { safeVenue: true }, orderBy: { name: "asc" } });
+  // Partner venues always; public places people added on the map only if this companion accepts them.
+  const venues = await db.venue.findMany({
+    where: { safeVenue: true, ...(p.publicPlaces ? {} : { partner: true }) },
+    orderBy: [{ partner: "desc" }, { name: "asc" }],
+  });
+  const partnerVenues = venues.filter((v) => v.partner);
+  const publicPlaces = venues.filter((v) => !v.partner);
+  const addPlaceHref = `/places/new?next=${encodeURIComponent(`/companions/${u.id}`)}`;
   const count = u.reviewsReceived.length;
   const avg = count ? u.reviewsReceived.reduce((s, r) => s + r.stars, 0) / count : null;
   const categories = p.categories.split(",").filter(isCategory);
@@ -30,14 +38,18 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex items-center gap-4">
-        <Avatar name={u.name} hue={p.avatarHue} size={88} blurred />
+        <Avatar name={u.name} hue={p.avatarHue} size={112} blurred src={photoUrl(me, u)} />
         <div>
           <h1 className="text-3xl font-bold">{u.name}</h1>
           <Stars value={avg} count={count} />
           <p className="text-brand">✓ {t("browse.verified")}</p>
         </div>
       </div>
-      <p className="muted text-sm">{t("profile.photoBlurred")}</p>
+      {!me || me.verificationStatus !== "APPROVED" ? (
+        <p className="muted text-sm">{t("profile.photoBlurred")}</p>
+      ) : !u.photo ? (
+        <p className="muted text-sm">{t("profile.noPhotoYet")}</p>
+      ) : null}
       <p className="text-lg">{p.bio}</p>
       <dl className="card grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
         <dt className="font-bold">Languages</dt><dd>{p.languages.split(",").join(", ")}</dd>
@@ -55,8 +67,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>
         ) : venues.length === 0 ? (
           <div className="card space-y-3" data-testid="no-venues">
-            <p>{me.role === "ADMIN" ? t("profile.noVenuesAdmin") : t("profile.noVenues")}</p>
-            {me.role === "ADMIN" && <Link href="/admin" className="btn btn-primary">Open the admin dashboard</Link>}
+            <p>{p.publicPlaces ? t("profile.noVenuesAddOne") : me.role === "ADMIN" ? t("profile.noVenuesAdmin") : t("profile.noVenues")}</p>
+            {p.publicPlaces && <Link href={addPlaceHref} className="btn btn-primary" data-testid="add-place">{t("profile.addPlace")}</Link>}
+            {me.role === "ADMIN" && <Link href="/admin" className="btn btn-ghost">Open the admin dashboard</Link>}
           </div>
         ) : (
           <form action={requestBookingAction} className="card">
@@ -73,9 +86,23 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             </div>
             <div className="field">
               <label className="label" htmlFor="venueId">{t("profile.venue")}</label>
-              <select id="venueId" name="venueId" required>
-                {venues.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.area})</option>)}
+              <select id="venueId" name="venueId" required defaultValue={venues.some((v) => v.id === pickedVenue) ? pickedVenue : undefined}>
+                {partnerVenues.length > 0 && (
+                  <optgroup label={t("profile.partnerVenues")}>
+                    {partnerVenues.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.area})</option>)}
+                  </optgroup>
+                )}
+                {publicPlaces.length > 0 && (
+                  <optgroup label={t("profile.publicPlaces")}>
+                    {publicPlaces.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.area})</option>)}
+                  </optgroup>
+                )}
               </select>
+              {p.publicPlaces ? (
+                <Link href={addPlaceHref} className="mt-2 inline-block text-sm underline" data-testid="add-place">＋ {t("profile.addPlace")}</Link>
+              ) : (
+                <p className="mt-2 text-sm muted">{t("profile.partnerOnly")}</p>
+              )}
             </div>
             <div className="field">
               <label className="label" htmlFor="startAt">{t("profile.start")}</label>
@@ -95,6 +122,10 @@ export default async function CompanionPage({ params, searchParams }: { params: 
                 : <>Price = hours × {formatEtb(p.hourlyRate)} + 50 ETB service fee + 200 ETB transport. </>}
               Meetings end by 9 pm, at a Safe Venue.
             </p>
+            <label className="mb-3 flex items-start gap-2 text-sm" data-testid="platonic-agree">
+              <input type="checkbox" name="platonic" required className="mt-1 h-5 w-5" />
+              <span>{t("rules.platonicAgree")}</span>
+            </label>
             <button className="btn btn-primary w-full">{t("profile.send")}</button>
           </form>
         )}

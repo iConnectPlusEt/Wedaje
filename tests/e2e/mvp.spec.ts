@@ -14,6 +14,7 @@ async function bookWith(customer: Page, companionName: string, slot: string, hou
   await customer.getByLabel("Safe Venue").selectOption({ label: "Buna Bet Bole (Bole)" });
   await customer.getByLabel(/date and start time/i).fill(slot);
   await customer.getByLabel("Hours").fill(String(hours));
+  await customer.getByTestId("platonic-agree").locator("input").check();
   await customer.getByRole("button", { name: "Send request" }).click();
   await expect(customer.getByText(/Request sent/)).toBeVisible();
   return customer.url().split("/bookings/")[1].split("?")[0];
@@ -88,6 +89,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await expect(customer.getByRole("button", { name: /Pay now/ })).toHaveCount(0);
 
     await companion.goto(`/bookings/${bookingId}`);
+    await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
 
     await customer.goto(`/bookings/${bookingId}`);
@@ -170,6 +172,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
 
     const bookingId = await bookWith(customer, NEW_COMPANION.name, addisSlot(2, 10), 2);
     await companion.goto(`/bookings/${bookingId}`);
+    await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
     await customer.goto(`/bookings/${bookingId}`);
     await customer.getByRole("button", { name: /Pay now/ }).click();
@@ -213,6 +216,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await customer.goto("/companions");
     await customer.getByTestId("companion-Meron").click(); // women-only companion
     await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
+    await customer.getByTestId("platonic-agree").locator("input").check();
     await customer.getByRole("button", { name: "Send request" }).click();
     await expect(customer.getByText(/only meets women/)).toBeVisible();
 
@@ -221,6 +225,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await customer.getByLabel("Service").selectOption("COFFEE");
     await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 20));
     await customer.getByLabel("Hours").fill("2");
+    await customer.getByTestId("platonic-agree").locator("input").check();
     await customer.getByRole("button", { name: "Send request" }).click();
     await expect(customer.getByText(/end by 9:00 pm/)).toBeVisible();
 

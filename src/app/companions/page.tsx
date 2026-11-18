@@ -3,20 +3,24 @@ import { Avatar } from "@/components/Avatar";
 import { Stars } from "@/components/Stars";
 import { getT } from "@/i18n";
 import { AREAS, CATEGORIES, CATEGORY_KEYS, LANGUAGES, isCategory } from "@/lib/constants";
+import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { photoUrl } from "@/lib/photos";
 
-type SP = { category?: string; area?: string; language?: string; maxPrice?: string };
+type SP = { category?: string; area?: string; language?: string; maxPrice?: string; women?: string };
 
 export default async function CompanionsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { t, lang } = await getT();
   const maxPrice = Number(sp.maxPrice) || undefined;
+  const viewer = await getCurrentUser();
 
   const users = await db.user.findMany({
     where: {
       role: "COMPANION",
       banned: false,
       verificationStatus: "APPROVED",
+      ...(sp.women === "1" ? { gender: "FEMALE" } : {}),
       profile: { is: { available: true, ...(maxPrice ? { hourlyRate: { lte: maxPrice } } : {}) } },
     },
     include: { profile: true, reviewsReceived: { select: { stars: true } } },
@@ -48,8 +52,12 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           {LANGUAGES.map((l) => <option key={l}>{l}</option>)}
         </select>
         <input name="maxPrice" type="number" min={200} step={50} placeholder={t("browse.maxPrice")} defaultValue={sp.maxPrice ?? ""} aria-label={t("browse.maxPrice")} />
+        <label className="flex items-center gap-2 text-sm sm:col-span-4">
+          <input type="checkbox" name="women" value="1" defaultChecked={sp.women === "1"} /> {t("browse.womenCompanions")}
+        </label>
         <button className="btn btn-primary">{t("browse.apply")}</button>
       </form>
+      {!viewer || viewer.verificationStatus !== "APPROVED" ? <p className="mb-4 text-sm muted">{t("profile.photoBlurred")}</p> : null}
 
       {list.length === 0 && <p className="muted">{t("browse.none")}</p>}
       <ul className="grid gap-4 sm:grid-cols-2">
@@ -61,7 +69,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
             <li key={u.id}>
               <Link href={`/companions/${u.id}`} className="card block hover:border-brand" data-testid={`companion-${u.name}`}>
                 <div className="flex items-center gap-4">
-                  <Avatar name={u.name} hue={p.avatarHue} blurred />
+                  <Avatar name={u.name} hue={p.avatarHue} blurred src={photoUrl(viewer, u)} />
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold">{u.name}</h2>
                     <Stars value={avg} count={count} />

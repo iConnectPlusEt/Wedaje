@@ -40,7 +40,7 @@ describe("validateBooking", () => {
     expect(validateBooking(base({ startAt: parseAddisLocal("2027-05-11T06:00")!, hours: 2 }))).toContain("Meetings can start from 8:00 am.");
   });
   it("requires a Safe Venue", () => {
-    expect(validateBooking(base({ venue: { safeVenue: false } }))).toContain("Meetings can only happen at Safe Venue partners.");
+    expect(validateBooking(base({ venue: { safeVenue: false } }))).toContain("This place is not available for meetings.");
     expect(validateBooking(base({ venue: null }))).toContain("Choose a venue.");
   });
   it("blocks unverified or banned customers", () => {
@@ -62,5 +62,28 @@ describe("validateBooking", () => {
   });
   it("needs at least an hour's notice", () => {
     expect(validateBooking(base({ startAt: parseAddisLocal("2027-05-10T09:30")! }))).toContain("Book at least 1 hour ahead.");
+  });
+});
+
+describe("public places added on the map", () => {
+  it("are allowed unless the companion meets only at partner venues", () => {
+    expect(validateBooking(base({ venue: { safeVenue: true, partner: false } }))).toEqual([]);
+    const partnerOnly = base({ venue: { safeVenue: true, partner: false } });
+    partnerOnly.companion = { ...partnerOnly.companion, profile: { ...partnerOnly.companion.profile!, publicPlaces: false } };
+    expect(validateBooking(partnerOnly)).toContain("This companion meets only at partner venues.");
+    const atPartner = { ...partnerOnly, venue: { safeVenue: true, partner: true } };
+    expect(validateBooking(atPartner)).toEqual([]);
+  });
+});
+
+describe("places the safety team has not checked yet", () => {
+  it("allow daytime meetings only", () => {
+    const req = base({ venue: { safeVenue: true, partner: false, checked: false } });
+    const errs = validateBooking(req);
+    // base() books in the afternoon; move it into the evening
+    const evening = { ...req, startAt: new Date(req.startAt.getTime() + 3 * 3600_000) };
+    expect(errs.filter((e) => e.includes("6:00 pm"))).toEqual([]);
+    expect(validateBooking(evening).some((e) => e.includes("6:00 pm"))).toBe(true);
+    expect(validateBooking({ ...evening, venue: { safeVenue: true, partner: false, checked: true } }).some((e) => e.includes("6:00 pm"))).toBe(false);
   });
 });

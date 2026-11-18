@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { createVenueAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { checkPlaceAction, createVenueAction, reviewPhotoAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { MapPicker } from "@/components/MapPicker";
 import { Notice } from "@/components/Notice";
+import { googleMapsLink } from "@/lib/geo";
 import { StatusBadge } from "@/components/StatusBadge";
 import { requireAdmin } from "@/lib/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
@@ -15,15 +17,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [alerts, verifications, reports, payments, users, flagged, venues] = await Promise.all([
+  const [alerts, verifications, reports, payments, users, flagged, venues, photos] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
     db.payment.findMany({ where: { status: { in: ["HELD", "FROZEN"] } }, orderBy: { updatedAt: "desc" }, include: { booking: { include: { customer: true, companion: true } } } }),
     db.user.findMany({ where: { role: { not: "ADMIN" } }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.message.findMany({ where: { OR: [{ flagged: true }, { blocked: true }] }, orderBy: { createdAt: "desc" }, take: 15, include: { sender: true } }),
-    db.venue.findMany({ orderBy: { name: "asc" } }),
+    db.venue.findMany({ orderBy: [{ safeVenue: "desc" }, { createdAt: "desc" }] }),
+    db.user.findMany({ where: { pendingPhoto: { not: null } }, orderBy: { createdAt: "asc" }, take: 30 }),
   ]);
+  const pendingPhoto = (u: { id: string; pendingPhoto: string | null }) => `/api/photos/${u.id}?pending=1&v=${u.pendingPhoto?.slice(0, 8)}`;
 
   return (
     <div className="space-y-8">
@@ -62,11 +66,41 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <div className="my-2 flex gap-3">
                   {v.idImage && <a className="underline" href={`/api/admin/verification-image/${v.idImage}`} target="_blank" rel="noreferrer">ID photo</a>}
                   {v.selfie && <a className="underline" href={`/api/admin/verification-image/${v.selfie}`} target="_blank" rel="noreferrer">Selfie</a>}
+                  {v.user.pendingPhoto && <a className="underline" href={pendingPhoto(v.user)} target="_blank" rel="noreferrer">Profile photo</a>}
                 </div>
+                {v.user.pendingPhoto && <p className="text-sm muted">Check the profile photo shows the same person as the selfie, then approve it in &quot;Profile photos to check&quot; below before deciding the ID (the selfie is deleted once you decide).</p>}
                 <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="verificationId" value={v.id} />
                   <input name="note" placeholder="Note (optional)" className="flex-1" />
                   <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve</button>
+                  <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="admin-photos">
+        <h2 className="mb-2 text-xl font-bold">Profile photos to check ({photos.length})</h2>
+        <p className="muted mb-2">Approve only a clear photo of the same person as their ID selfie or current photo. No sunglasses, groups, children or suggestive photos.</p>
+        {photos.length === 0 ? <p className="muted">Nothing waiting.</p> : (
+          <ul className="space-y-3">
+            {photos.map((u) => (
+              <li key={u.id} className="card flex flex-wrap items-center gap-3" data-testid="photo-row">
+                {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
+                <img src={pendingPhoto(u)} alt={`New photo of ${u.name}`} className="h-24 w-24 rounded-xl object-cover" />
+                {u.photo && (
+                  // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
+                  <img src={`/api/photos/${u.id}?v=${u.photo.slice(0, 8)}`} alt={`Current photo of ${u.name}`} className="h-24 w-24 rounded-xl object-cover opacity-80" />
+                )}
+                <div className="flex-1">
+                  <p className="font-bold">{u.name} · {u.role.toLowerCase()} · ID {u.verificationStatus.toLowerCase()}</p>
+                  <p className="text-sm muted">{u.photo ? "Replacing their current photo (right)." : "First photo."}</p>
+                </div>
+                <form action={reviewPhotoAction} className="flex gap-2">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve photo</button>
                   <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
                 </form>
               </li>
@@ -139,10 +173,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section data-testid="admin-venues">
-        <h2 className="mb-2 text-xl font-bold">Safe Venues ({venues.filter((v) => v.safeVenue).length} listed)</h2>
+        <h2 className="mb-2 text-xl font-bold">Meeting places ({venues.filter((v) => v.safeVenue).length} listed, {venues.filter((v) => !v.checked && v.safeVenue).length} new to check)</h2>
         {venues.filter((v) => v.safeVenue).length === 0 && (
           <p className="mb-2 rounded-xl bg-amber-50 p-3 font-semibold" data-testid="no-listed-venues">
-            No Safe Venue is listed yet, so nobody can book. Add your first one below and tick &quot;Owner agreed and staff briefed&quot;.
+            No meeting place is listed yet. Members can add public places on the map from any booking form, or add a partner venue below and tick &quot;Owner agreed and staff briefed&quot;.
           </p>
         )}
         <p className="muted mb-2">Only list a venue after the owner agreed and the staff were briefed. Print the check-in link as a QR code for the venue.</p>
@@ -154,19 +188,36 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <option value="CAFE">Cafe</option><option value="MALL">Mall</option><option value="GYM">Gym</option><option value="MUSEUM">Museum</option><option value="PARK">Park</option>
           </select>
           <label className="flex items-center gap-2"><input type="checkbox" name="confirmed" /> Owner agreed and staff briefed (list it now)</label>
+          <div className="sm:col-span-2">
+            <p className="label">Location (optional, lets people check in with their phone&apos;s location too)</p>
+            <MapPicker
+              places={venues.filter((v) => v.lat != null && v.lng != null).map((v) => ({ id: v.id, name: v.name, lat: v.lat!, lng: v.lng!, partner: v.partner }))}
+              labels={{ search: "Search for a place", searchButton: "Search", noResults: "Nothing found. Tap the map instead.", tapHint: "Tap the map to mark the venue.", picked: "Location marked", googleLink: "Or paste its Google Maps link", useLink: "Use link", badLink: "That doesn't look like a Google Maps link with a location.", myLocation: "Use my current location" }}
+            />
+          </div>
           <button className="btn btn-primary sm:col-span-2" data-testid="venue-submit">Add venue</button>
         </form>
         <ul className="space-y-2">
           {venues.map((v) => (
             <li key={v.id} className="card flex flex-wrap items-center justify-between gap-2" data-testid="venue-row">
               <span>
-                <strong>{v.name}</strong> · {v.area} · code <code>{v.checkinCode}</code> · <Link href={`/checkin/${v.checkinCode}`} className="underline">check-in link</Link>
+                <strong>{v.name}</strong> · {v.area} · {v.partner ? <>partner · code <code>{v.checkinCode}</code> · <Link href={`/checkin/${v.checkinCode}`} className="underline">check-in link</Link></> : <>public place added by a member</>}
+                {v.lat != null && v.lng != null && <> · <a href={googleMapsLink({ lat: v.lat, lng: v.lng })} target="_blank" rel="noreferrer" className="underline">map</a></>}
                 {!v.safeVenue && <span className="ml-2 font-bold text-danger">NOT LISTED</span>}
+                {!v.checked && v.safeVenue && <span className="ml-2 font-bold text-amber-700" data-testid="unchecked-place">NEW: daytime only until checked</span>}
               </span>
-              <form action={toggleVenueAction}>
-                <input type="hidden" name="venueId" value={v.id} />
-                <button className="btn btn-ghost !min-h-0 !py-2">{v.safeVenue ? "Unlist" : "List"}</button>
-              </form>
+              <div className="flex gap-2">
+                {!v.checked && (
+                  <form action={checkPlaceAction}>
+                    <input type="hidden" name="venueId" value={v.id} />
+                    <button className="btn btn-primary !min-h-0 !py-2">Checked: busy public place</button>
+                  </form>
+                )}
+                <form action={toggleVenueAction}>
+                  <input type="hidden" name="venueId" value={v.id} />
+                  <button className="btn btn-ghost !min-h-0 !py-2">{v.safeVenue ? "Unlist" : "List"}</button>
+                </form>
+              </div>
             </li>
           ))}
         </ul>

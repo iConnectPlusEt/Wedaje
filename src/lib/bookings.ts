@@ -6,6 +6,7 @@ import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow"
 import { addHours } from "./time";
 import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
 import { paymentsMode } from "./config";
+import { checkinProblem } from "./geo";
 import type { CurrentUser } from "./auth";
 
 export class BookingError extends Error {}
@@ -126,13 +127,14 @@ export async function markPaid(bookingId: string, provider: "MOCK" | "CHAPA", re
   ]);
 }
 
-export async function checkIn(user: CurrentUser, bookingId: string, code: string, now = new Date()) {
+export async function checkIn(user: CurrentUser, bookingId: string, proof: string | { code?: string; lat?: number; lng?: number }, now = new Date()) {
   const b = await loadBookingFor(user, bookingId);
   const isCustomer = b.customerId === user.id;
   const isCompanion = b.companionId === user.id;
   if (!isCustomer && !isCompanion) throw new BookingError("Only the people in this booking can check in.");
   if (b.status !== "PAID" && b.status !== "IN_PROGRESS") throw new BookingError("Check-in opens once the booking is paid.");
-  if (code.trim().toUpperCase() !== b.venue.checkinCode) throw new BookingError("That venue code doesn't match this booking's venue.");
+  const problem = checkinProblem(b.venue, typeof proof === "string" ? { code: proof } : proof);
+  if (problem) throw new BookingError(problem);
   const opens = addHours(b.startAt, -0.5);
   if (now < opens) throw new BookingError("Check-in opens 30 minutes before the start time.");
   if (now > bookingEnd(b)) throw new BookingError("This booking's time has passed.");

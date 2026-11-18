@@ -26,3 +26,19 @@ export const MISSED_CHECKIN_GRACE_MINUTES = 15;
 export function isCategory(v: string): v is CategoryKey {
   return v in CATEGORIES;
 }
+
+/** Kinds of public place people may add on the map. Homes, hotel rooms and private offices are never allowed. */
+export const PLACE_KINDS = {
+  CAFE: { label: "Café", labelAm: "ካፌ" },
+  RESTAURANT: { label: "Restaurant", labelAm: "ምግብ ቤት" },
+  MALL: { label: "Shopping mall", labelAm: "የገበያ ማዕከል" },
+  HOTEL_LOBBY: { label: "Hotel lobby or café (public area only)", labelAm: "የሆቴል ሎቢ (ለሕዝብ ክፍት ቦታ ብቻ)" },
+  PARK: { label: "Park", labelAm: "መናፈሻ" },
+  MUSEUM: { label: "Museum or gallery", labelAm: "ሙዚየም" },
+  GYM: { label: "Gym or sports centre", labelAm: "ጂም" },
+  CINEMA: { label: "Cinema or theatre", labelAm: "ሲኒማ" },
+} as const;
+export type PlaceKind = keyof typeof PLACE_KINDS;
+export const isPlaceKind = (k: string): k is PlaceKind => k in PLACE_KINDS;
+/** How many public places one person may add per day (stops spam). */
+export const MAX_PLACES_PER_DAY = 5;

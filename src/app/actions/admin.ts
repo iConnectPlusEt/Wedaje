@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
 import { adminPaymentAction } from "@/lib/bookings";
-import { deleteVerificationImage } from "@/lib/adapters/id-check";
+import { deleteProfilePhoto, deleteVerificationImage } from "@/lib/adapters/id-check";
 import { EscrowError } from "@/lib/escrow";
 import { makeVenueCode } from "@/lib/admin-setup";
+import { validLatLng } from "@/lib/geo";
+import { coordinatesFromMapsLink } from "@/lib/maps-link";
 import { backWith, str } from "./helpers";
 
 export async function reviewVerificationAction(form: FormData) {
@@ -89,10 +91,12 @@ export async function createVenueAction(form: FormData) {
   if (name.length < 2 || area.length < 2 || address.length < 2) backWith("/admin", "error", "Fill in the venue name, area and address.");
   // Only mark a venue as a Safe Venue once the partner has confirmed and the staff were briefed.
   const confirmed = form.get("confirmed") === "on";
+  let point = validLatLng(str(form, "lat"), str(form, "lng"));
+  if (!point && str(form, "mapsLink")) point = await coordinatesFromMapsLink(str(form, "mapsLink"));
   let venue;
   for (let attempt = 0; attempt < 5 && !venue; attempt++) {
     try {
-      venue = await db.venue.create({ data: { name, area, address, kind, checkinCode: makeVenueCode(), safeVenue: confirmed, staffBriefed: confirmed } });
+      venue = await db.venue.create({ data: { name, area, address, kind, checkinCode: makeVenueCode(), safeVenue: confirmed, staffBriefed: confirmed, partner: true, checked: true, lat: point?.lat, lng: point?.lng } });
     } catch (e) {
       if (attempt === 4) throw e; // check-in code collision: try another
     }
@@ -106,7 +110,33 @@ export async function toggleVenueAction(form: FormData) {
   const id = str(form, "venueId");
   const venue = await db.venue.findUniqueOrThrow({ where: { id } });
   const listed = !venue.safeVenue;
-  await db.venue.update({ where: { id }, data: { safeVenue: listed, staffBriefed: listed } });
+  // Partner venues: listing means the staff are briefed. Public places keep their own flags.
+  await db.venue.update({ where: { id }, data: venue.partner ? { safeVenue: listed, staffBriefed: listed } : { safeVenue: listed } });
   await audit(admin.id, listed ? "venue.list" : "venue.unlist", id);
+  redirect("/admin");
+}
+
+export async function reviewPhotoAction(form: FormData) {
+  const admin = await requireAdmin();
+  const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
+  if (!user?.pendingPhoto) backWith("/admin", "error", "That photo was already reviewed.");
+  const approve = str(form, "decision") === "approve";
+  if (approve) {
+    await db.user.update({ where: { id: user.id }, data: { photo: user.pendingPhoto, pendingPhoto: null, photoStatus: "APPROVED" } });
+    await deleteProfilePhoto(user.photo).catch(() => {});
+  } else {
+    await db.user.update({ where: { id: user.id }, data: { pendingPhoto: null, photoStatus: "REJECTED" } });
+    await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
+  }
+  await audit(admin.id, approve ? "photo.approve" : "photo.reject", user.id);
+  redirect("/admin");
+}
+
+/** The safety team looked at a member-added public place (busy, public, correctly pinned): lift the daytime-only limit. */
+export async function checkPlaceAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = str(form, "venueId");
+  await db.venue.update({ where: { id }, data: { checked: true } });
+  await audit(admin.id, "place.check", id);
   redirect("/admin");
 }

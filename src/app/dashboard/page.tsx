@@ -46,6 +46,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Link href="/verify" className="underline">ID check</Link>
         </p>
       )}
+      <Link href="/photo" className="card mb-4 flex items-center justify-between gap-3 hover:border-brand" data-testid="photo-card">
+        <span>
+          {user.photo
+            ? user.pendingPhoto ? "Your new photo is waiting for review." : "Your profile photo is approved."
+            : user.pendingPhoto ? "Your photo is waiting for the safety team." : user.photoStatus === "REJECTED" ? "Your photo wasn't approved. Please upload a clear photo of your face." : "Add a profile photo so people know who they're meeting."}
+        </span>
+        <span className="btn btn-secondary !min-h-0 !py-2">Your photo</span>
+      </Link>
       {user.profile && (
         <form action={toggleAvailability} className="card mb-4 flex items-center justify-between gap-3">
           <span>{user.profile.available ? "You are visible and taking bookings." : "You are hidden and not taking bookings."}</span>

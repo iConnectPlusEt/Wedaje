@@ -56,6 +56,10 @@ export default async function BecomeCompanionPage({ searchParams }: { searchPara
           <input type="checkbox" name="womenOnly" defaultChecked={p?.womenOnly ?? false} className="h-6 w-6" />
           <span>{t("companion.womenOnly")}</span>
         </label>
+        <label className="field flex items-center gap-3">
+          <input type="checkbox" name="publicPlaces" defaultChecked={p?.publicPlaces ?? true} className="h-6 w-6" />
+          <span>{t("companion.publicPlaces")}</span>
+        </label>
         <button className="btn btn-primary w-full">{t("companion.submit")}</button>
       </form>
     </div>

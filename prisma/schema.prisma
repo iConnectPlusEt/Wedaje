@@ -25,6 +25,9 @@ model User {
   banned             Boolean  @default(false)
   strikes            Int      @default(0)
   trustedContact     String?
+  photo              String?  // APPROVED profile photo (file name in private storage); the only photo others can see
+  pendingPhoto       String?  // new photo waiting for the safety team to compare it with the ID selfie / current photo
+  photoStatus        String   @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
   createdAt          DateTime @default(now())
 
   profile          CompanionProfile?
@@ -64,6 +67,7 @@ model CompanionProfile {
   womenOnly   Boolean @default(false)
   available   Boolean @default(true)
   avatarHue   Int     @default(200) // placeholder illustration colour
+  publicPlaces Boolean @default(true) // also meets at public places people add on the map (not only partner venues)
 }
 
 model Venue {
@@ -73,13 +77,20 @@ model Venue {
   address     String
   kind        String    // CAFE | MALL | GYM | MUSEUM | PARK
   checkinCode String    @unique
-  safeVenue   Boolean   @default(true)
+  safeVenue   Boolean   @default(true)  // listed: people can book it
   staffBriefed Boolean  @default(true)
+  partner     Boolean   @default(true)  // partner venue (staff briefed, check-in code at the counter); false = public place added on the map
+  lat         Float?
+  lng         Float?
+  checked     Boolean   @default(true)  // public places start unchecked: daytime meetings only until the safety team checks them
+  createdById String?   // who added it (public places)
+  createdAt   DateTime  @default(now())
   bookings    Booking[]
 }
 
 model Booking {
   id                 String    @id @default(cuid())
+  shareToken         String?   @unique // private link for a trusted person (share my meeting)
   customerId         String
   customer           User      @relation("CustomerBookings", fields: [customerId], references: [id])
   companionId        String

@@ -37,6 +37,7 @@ async function bookHanna(customer: Page) {
   await customer.getByLabel("Safe Venue").selectOption({ label: `${venue.name} (${venue.area})` });
   await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
   await customer.getByLabel("Hours").fill("2");
+  await customer.getByTestId("platonic-agree").locator("input").check();
   await customer.getByRole("button", { name: "Send request" }).click();
   await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 30000 });
   return customer.url().split("/bookings/")[1].split("?")[0];
@@ -51,6 +52,7 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     bookingId = await bookHanna(customer);
     created.bookingIds.push(bookingId);
     await companion.goto(`/bookings/${bookingId}`);
+    await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
     await expect(companion.getByText("Accepted: pay to confirm")).toBeVisible({ timeout: 60000 });
     await customer.goto(`/bookings/${bookingId}`);

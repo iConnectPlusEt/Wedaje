@@ -107,6 +107,7 @@ test.describe.serial("Public site, open to the public", () => {
     await customer.getByLabel("Safe Venue").selectOption({ label: `${venueName} (Bole)` });
     await customer.getByLabel(/date and start time/i).fill(addisSlot(3, 14));
     await customer.getByLabel("Hours").fill("2");
+    await customer.getByTestId("platonic-agree").locator("input").check();
     await customer.getByRole("button", { name: "Send request" }).click();
     await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 45000 });
     bookingId = customer.url().split("/bookings/")[1].split("?")[0];
@@ -114,6 +115,7 @@ test.describe.serial("Public site, open to the public", () => {
     await expect(customer.getByTestId("booking-summary")).toContainText("1,200 ETB");
     await expect(customer.getByTestId("booking-summary")).not.toContainText("service");
     await comp.goto(`/bookings/${bookingId}`);
+    await comp.getByLabel(/strictly platonic/).check();
     await comp.getByRole("button", { name: "Accept" }).click();
     await customer.goto(`/bookings/${bookingId}`);
     await expect(customer.getByText("Confirmed").first()).toBeVisible({ timeout: 45000 });

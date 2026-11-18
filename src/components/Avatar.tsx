@@ -1,5 +1,9 @@
-// Placeholder illustration: a coloured circle with the first letter. No real photos in the demo.
-export function Avatar({ name, hue, size = 64, blurred = false }: { name: string; hue: number; size?: number; blurred?: boolean }) {
+// A real profile photo when the viewer may see it (see src/lib/photos.ts), otherwise a coloured circle with the first letter.
+export function Avatar({ name, hue, size = 64, blurred = false, src }: { name: string; hue: number; size?: number; blurred?: boolean; src?: string | null }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image; next/image would cache it publicly
+    return <img src={src} alt={`Photo of ${name}`} width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} data-testid="avatar-photo" />;
+  }
   return (
     <div
       aria-hidden="true"

@@ -1,8 +1,10 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   cancelAction,
   checkInAction,
+  shareMeetingAction,
   endMeetingAction,
   payAction,
   reportAction,
@@ -16,7 +18,12 @@ import { SosButton } from "@/components/SosButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { paymentsMode } from "@/lib/config";
+import { photoUrl } from "@/lib/photos";
+import { Avatar } from "@/components/Avatar";
+import { LocationCheckin } from "@/components/LocationCheckin";
+import { googleMapsLink } from "@/lib/geo";
 import { BookingError, bookingEnd, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { CATEGORIES, REPORT_CATEGORIES, isCategory } from "@/lib/constants";
 import { formatEtb } from "@/lib/pricing";
@@ -54,6 +61,13 @@ export default async function BookingPage({
   const isCompanion = b.companionId === user.id;
   const isParty = isCustomer || isCompanion;
   const other = isCustomer ? b.companion : b.customer;
+  // What a companion sees about the customer before accepting (two-way safety).
+  const customerHistory = isCompanion && b.status === "REQUESTED"
+    ? {
+        completed: await db.booking.count({ where: { customerId: b.customerId, status: "COMPLETED" } }),
+        reportsAgainst: await db.report.count({ where: { booking: { customerId: b.customerId }, reporterId: { not: b.customerId }, status: { not: "RESOLVED" } } }),
+      }
+    : { completed: 0, reportsAgainst: 0 };
   const ended = b.status === "COMPLETED" || b.status === "ENDED_EARLY";
   const live = b.status === "PAID" || b.status === "IN_PROGRESS";
   const myCheckin = isCustomer ? b.customerCheckinAt : b.companionCheckinAt;
@@ -61,20 +75,37 @@ export default async function BookingPage({
   const now = new Date();
   const halfwayDue = b.status === "IN_PROGRESS" && !b.safetyCheckinAt && now >= halfwayTime(b);
   const hid = <input type="hidden" name="bookingId" value={b.id} />;
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">
-          {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {other.name}
-        </h1>
+        <div className="flex items-center gap-3">
+          <Avatar name={other.name} hue={b.companion.profile?.avatarHue ?? 200} size={56} src={photoUrl(user, other, true)} />
+          <h1 className="text-2xl font-bold">
+            {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {other.name}
+          </h1>
+        </div>
         <StatusBadge status={b.status} />
       </div>
       <Notice error={sp.error} notice={sp.notice} />
 
       <section className="card space-y-1" data-testid="booking-summary">
         <p><strong>When:</strong> {formatAddis(b.startAt)} to {formatAddis(bookingEnd(b))} ({b.hours} h)</p>
-        <p><strong>Where:</strong> {b.venue.name}, {b.venue.address}</p>
+        <p>
+          <strong>Where:</strong> {b.venue.name}, {b.venue.address}{" "}
+          <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${b.venue.partner ? "bg-green-100 text-green-900" : "bg-amber-100 text-amber-900"}`}>
+            {b.venue.partner ? t("booking.partnerVenue") : b.venue.checked ? t("booking.publicPlace") : t("booking.newPlace")}
+          </span>
+        </p>
+        {b.venue.lat != null && b.venue.lng != null && (
+          <p>
+            <a href={googleMapsLink({ lat: b.venue.lat, lng: b.venue.lng })} target="_blank" rel="noreferrer" className="underline" data-testid="maps-link">
+              🗺️ {t("booking.openInMaps")}
+            </a>
+          </p>
+        )}
         {b.note && <p><strong>Note:</strong> {b.note}</p>}
         {paymentsMode() === "off"
           ? <p><strong>Companion&apos;s rate for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({b.hours} h). Wedaj charges no fee during the pilot.</p>
@@ -89,8 +120,16 @@ export default async function BookingPage({
 
       {isCompanion && b.status === "REQUESTED" && (
         <section className="card">
-          <p className="mb-3">{b.customer.name} (ID verified{b.customer.gender === "FEMALE" ? ", woman" : ""}) wants to meet. You can say no without giving a reason.</p>
-          <form action={respondAction} className="flex gap-3">
+          <p className="mb-2">{b.customer.name} ({t("browse.verified")}{b.customer.gender === "FEMALE" ? ", woman" : ""}) wants to meet. You can say no without giving a reason.</p>
+          <p className="mb-3 text-sm muted" data-testid="customer-history">
+            Member since {b.customer.createdAt.toISOString().slice(0, 10)} · {customerHistory.completed} completed meeting(s) on Wedaj
+            {customerHistory.reportsAgainst > 0 ? ` · ${customerHistory.reportsAgainst} report(s) by companions under review` : ""}
+          </p>
+          <label className="mb-3 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="platonic" form={`respond-${b.id}`} className="mt-1 h-5 w-5" />
+            <span>{t("rules.platonicAgree")}</span>
+          </label>
+          <form action={respondAction} className="flex gap-3" id={`respond-${b.id}`}>
             {hid}
             <button name="answer" value="accept" className="btn btn-primary flex-1">{t("booking.accept")}</button>
             <button name="answer" value="decline" className="btn btn-ghost flex-1">{t("booking.decline")}</button>
@@ -108,20 +147,59 @@ export default async function BookingPage({
         </section>
       )}
 
+      {isParty && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
+        <section className="card space-y-2" id="share" data-testid="share-section">
+          <h2 className="text-lg font-bold">{t("share.title")}</h2>
+          <p className="text-sm muted">{t("share.text")}</p>
+          {b.shareToken ? (
+            (() => {
+              const url = `${origin}/share/${b.shareToken}`;
+              const msg = encodeURIComponent(`${t("share.message")} ${url}`);
+              return (
+                <div className="space-y-2">
+                  <input readOnly value={url} aria-label={t("share.title")} data-testid="share-url" className="w-full" />
+                  <div className="flex flex-wrap gap-2">
+                    <a className="btn btn-secondary !min-h-0 !py-2" href={`sms:?&body=${msg}`}>SMS</a>
+                    <a className="btn btn-secondary !min-h-0 !py-2" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t("share.message"))}`} target="_blank" rel="noreferrer">Telegram</a>
+                    <a className="btn btn-secondary !min-h-0 !py-2" href={`https://wa.me/?text=${msg}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                  </div>
+                </div>
+              );
+            })()
+          ) : (
+            <form action={shareMeetingAction}>
+              {hid}
+              <button className="btn btn-secondary w-full" data-testid="share-button">{t("share.button")}</button>
+            </form>
+          )}
+        </section>
+      )}
+
       {isParty && live && (
         <section className="card space-y-3">
           <h2 className="text-lg font-bold">{t("booking.checkin")}</h2>
           {myCheckin ? (
             <p className="font-bold text-brand" data-testid="checked-in">✓ {t("booking.checkedIn")}</p>
           ) : (
-            <form action={checkInAction} className="flex flex-wrap gap-2">
-              {hid}
-              <input name="code" defaultValue={sp.code ?? ""} placeholder={t("booking.checkinCode")} aria-label={t("booking.checkinCode")} className="flex-1" required />
-              <button className="btn btn-primary">{t("booking.checkin")}</button>
-            </form>
+            <div className="space-y-3">
+              {b.venue.lat != null && b.venue.lng != null && (
+                <LocationCheckin
+                  action={checkInAction}
+                  bookingId={b.id}
+                  labels={{ button: t("booking.checkinHere"), locating: t("booking.locating"), denied: t("booking.locationDenied") }}
+                />
+              )}
+              {b.venue.partner && (
+                <form action={checkInAction} className="flex flex-wrap gap-2">
+                  {hid}
+                  <input name="code" defaultValue={sp.code ?? ""} placeholder={t("booking.checkinCode")} aria-label={t("booking.checkinCode")} className="flex-1" required />
+                  <button className="btn btn-primary">{t("booking.checkin")}</button>
+                </form>
+              )}
+            </div>
           )}
           {myCheckin && b.status === "PAID" && <p className="muted">{t("booking.waiting")}</p>}
-          <p className="text-sm muted">{t("booking.codePhrase")}</p>
+          {b.venue.partner && <p className="text-sm muted">{t("booking.codePhrase")}</p>}
         </section>
       )}
 

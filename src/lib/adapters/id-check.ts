@@ -54,7 +54,7 @@ function client(): S3Client {
 
 const contentType = (name: string) => (name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg");
 
-export async function storeVerificationImage(file: File): Promise<string> {
+export async function storeVerificationImage(file: File, prefix = PREFIX): Promise<string> {
   const ext = ALLOWED.get(file.type);
   if (!ext) throw new Error("Upload a JPG, PNG or WebP photo.");
   if (file.size === 0) throw new Error("The photo is empty.");
@@ -62,33 +62,40 @@ export async function storeVerificationImage(file: File): Promise<string> {
   const name = `${randomUUID()}${ext}`;
   const body = Buffer.from(await file.arrayBuffer());
   if (storageMode() === "neon-object-storage") {
-    await client().send(new PutObjectCommand({ Bucket: BUCKET, Key: PREFIX + name, Body: body, ContentType: file.type }));
+    await client().send(new PutObjectCommand({ Bucket: BUCKET, Key: prefix + name, Body: body, ContentType: file.type }));
   } else {
-    await fs.mkdir(UPLOAD_DIR, { recursive: true });
-    await fs.writeFile(path.join(UPLOAD_DIR, name), body);
+    await fs.mkdir(path.join(UPLOAD_DIR, prefix), { recursive: true });
+    await fs.writeFile(path.join(UPLOAD_DIR, prefix, name), body);
   }
   return name;
 }
 
-export async function readVerificationImage(name: string): Promise<{ data: Buffer; type: string } | null> {
+export async function readVerificationImage(name: string, prefix = PREFIX): Promise<{ data: Buffer; type: string } | null> {
   if (!NAME.test(name)) return null;
   try {
     if (storageMode() === "neon-object-storage") {
-      const res = await client().send(new GetObjectCommand({ Bucket: BUCKET, Key: PREFIX + name }));
+      const res = await client().send(new GetObjectCommand({ Bucket: BUCKET, Key: prefix + name }));
       const bytes = await res.Body?.transformToByteArray();
       return bytes ? { data: Buffer.from(bytes), type: contentType(name) } : null;
     }
-    return { data: await fs.readFile(path.join(UPLOAD_DIR, name)), type: contentType(name) };
+    return { data: await fs.readFile(path.join(UPLOAD_DIR, prefix, name)), type: contentType(name) };
   } catch {
     return null;
   }
 }
 
-export async function deleteVerificationImage(name: string | null | undefined) {
+export async function deleteVerificationImage(name: string | null | undefined, prefix = PREFIX) {
   if (!name || !NAME.test(name)) return;
   if (storageMode() === "neon-object-storage") {
-    await client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: PREFIX + name }));
+    await client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: prefix + name }));
   } else {
-    await fs.rm(path.join(UPLOAD_DIR, name), { force: true });
+    await fs.rm(path.join(UPLOAD_DIR, prefix, name), { force: true });
   }
 }
+
+// Profile photos live in the same private bucket under photos/. They are only ever served through
+// /api/photos/[userId], which checks who is asking.
+const PHOTO_PREFIX = "photos/";
+export const storeProfilePhoto = (file: File) => storeVerificationImage(file, PHOTO_PREFIX);
+export const readProfilePhoto = (name: string) => readVerificationImage(name, PHOTO_PREFIX);
+export const deleteProfilePhoto = (name: string | null | undefined) => deleteVerificationImage(name, PHOTO_PREFIX);
