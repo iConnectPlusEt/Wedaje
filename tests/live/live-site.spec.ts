@@ -117,6 +117,7 @@ test.describe.serial("Public site, open to the public", () => {
     await comp.goto(`/bookings/${bookingId}`);
     await comp.getByLabel(/strictly platonic/).check();
     await comp.getByRole("button", { name: "Accept" }).click();
+    await expect(comp.getByRole("button", { name: "Accept" })).toHaveCount(0, { timeout: 45000 });
     await customer.goto(`/bookings/${bookingId}`);
     await expect(customer.getByText("Confirmed").first()).toBeVisible({ timeout: 45000 });
     await expect(customer.getByRole("button", { name: /Pay now/ })).toHaveCount(0);

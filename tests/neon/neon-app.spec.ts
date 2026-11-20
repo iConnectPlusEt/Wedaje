@@ -48,6 +48,7 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     await companion.goto(`/bookings/${bookingId}`);
     await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
+    await expect(companion.getByRole("button", { name: "Accept" })).toHaveCount(0, { timeout: 45000 });
     await expect(companion.getByText("Accepted: pay to confirm")).toBeVisible({ timeout: 60000 });
     await customer.goto(`/bookings/${bookingId}`);
     await customer.getByRole("button", { name: /Pay now/ }).click();
