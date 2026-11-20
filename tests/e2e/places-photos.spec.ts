@@ -52,31 +52,28 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto(`/companions/${hannaId}`);
+    // They agreed on a place in messages: type it, with an optional Google Maps link. No admin check needed.
     const stepper = sara.getByTestId("booking-stepper");
-    for (let i = 0; i < 3; i++) await stepper.getByTestId("step-next").click(); // to step 4: place
-    await stepper.getByTestId("add-place").click();
-    await expect(sara).toHaveURL(/\/places\/new/);
-    await sara.getByLabel("Name of the place").fill(PLACE);
-    await sara.getByLabel("Kind of place").selectOption("CAFE");
-    await sara.getByLabel("Area").selectOption("Bole");
-    await sara.getByTestId("map").click();
-    await expect(sara.getByTestId("map-picked")).toBeVisible();
-    await sara.getByLabel(/public place open to everyone/).check();
-    await sara.getByTestId("place-submit").click();
+    await stepper.getByRole("button", { name: /Coffee and conversation/ }).click();
+    await stepper.getByTestId("step-next").click();
+    const slot = addisSlot(4, 10);
+    await stepper.locator(`[data-testid="day-options"] button[data-day="${slot.slice(0, 10)}"]`).click();
+    await stepper.locator(`button[data-value="${slot}"]`).click();
+    await stepper.getByTestId("step-next").click();
+    await stepper.getByTestId("step-next").click();
+    await stepper.getByTestId("place-name").fill("my house");
+    await stepper.getByTestId("place-area").selectOption("Bole");
+    await stepper.getByTestId("step-next").click();
+    await stepper.getByTestId("platonic-agree").locator("input").check();
+    await stepper.getByRole("button", { name: "Send request" }).click();
+    await expect(sara.getByText(/public places only/)).toBeVisible();
 
-    // Back on the booking form with the new place selected.
-    await expect(sara).toHaveURL(new RegExp(`/companions/${hannaId}\\?venue=`));
+    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot, hours: 2, place: "", typed: { name: PLACE, area: "Bole", map: "https://www.google.com/maps/@9.0047,38.7860,17z" } });
+    await expect(sara.getByText(/Request sent/)).toBeVisible();
     const place = await db.venue.findFirstOrThrow({ where: { name: PLACE } });
     expect(place.partner).toBe(false);
-    expect(place.checked).toBe(false);
-    expect(place.lat).not.toBeNull();
-    // The new place is pre-selected in the booking form.
-    // New, unchecked places are daytime only.
-    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(4, 17), hours: 2, place: PLACE });
-    await expect(sara.getByText(/must end by 6:00 pm/)).toBeVisible();
-
-    await sara.goto(`/companions/${hannaId}?venue=${place.id}`);
-    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(4, 10), hours: 2, place: PLACE });
+    expect(place.checked).toBe(true);
+    expect(place.lat).toBeCloseTo(9.0047, 3);
     await expect(sara.getByText(/Request sent/)).toBeVisible();
     const bookingId = sara.url().split("/bookings/")[1].split("?")[0];
     await expect(sara.getByTestId("maps-link")).toHaveAttribute("href", /google\.com\/maps\/search/);
@@ -117,14 +114,5 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     await mum.reload();
     await expect(mum.getByTestId("shared-meeting")).toContainText(/Checked in at the place:.*Sara/);
 
-    // The safety team sees the new place and can lift the daytime-only limit.
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
-    await admin.goto("/admin");
-    const vrow = admin.getByTestId("venue-row").filter({ hasText: PLACE });
-    await expect(vrow.getByTestId("unchecked-place")).toBeVisible();
-    await vrow.getByRole("button", { name: /Checked: busy public place/ }).click();
-    await expect(admin.getByTestId("venue-row").filter({ hasText: PLACE }).getByTestId("unchecked-place")).toHaveCount(0);
-    expect((await db.venue.findUniqueOrThrow({ where: { id: place.id } })).checked).toBe(true);
   });
 });

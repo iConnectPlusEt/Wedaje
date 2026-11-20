@@ -13,44 +13,78 @@ datasource db {
 }
 
 model User {
-  id                 String   @id @default(cuid())
-  role               String   @default("CUSTOMER") // CUSTOMER | COMPANION | ADMIN
+  id                 String    @id @default(cuid())
+  role               String    @default("CUSTOMER") // CUSTOMER | COMPANION | ADMIN
   name               String
-  gender             String   @default("UNSPECIFIED") // FEMALE | MALE | UNSPECIFIED
-  phone              String?  @unique
-  email              String?  @unique
+  gender             String    @default("UNSPECIFIED") // FEMALE | MALE | UNSPECIFIED
+  phone              String?   @unique
+  email              String?   @unique
   passwordHash       String
-  language           String   @default("en") // en | am
-  verificationStatus String   @default("UNVERIFIED") // UNVERIFIED | PENDING | APPROVED | REJECTED
-  banned             Boolean  @default(false)
-  strikes            Int      @default(0)
+  language           String    @default("en") // en | am
+  verificationStatus String    @default("UNVERIFIED") // UNVERIFIED | PENDING | APPROVED | REJECTED
+  banned             Boolean   @default(false)
+  strikes            Int       @default(0)
   trustedContact     String?
-  photo              String?  // APPROVED profile photo (file name in private storage); the only photo others can see
+  photo              String? // APPROVED profile photo (file name in private storage); the only photo others can see
   lastActiveAt       DateTime?
-  pendingPhoto       String?  // new photo waiting for the safety team to compare it with the ID selfie / current photo
-  photoStatus        String   @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
-  createdAt          DateTime @default(now())
+  pendingPhoto       String? // new photo waiting for the safety team to compare it with the ID selfie / current photo
+  photoStatus        String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
+  createdAt          DateTime  @default(now())
 
-  profile          CompanionProfile?
-  verifications    Verification[]
-  bookingsAsCustomer  Booking[] @relation("CustomerBookings")
-  bookingsAsCompanion Booking[] @relation("CompanionBookings")
-  messages         Message[]
-  reviewsWritten   Review[]  @relation("ReviewAuthor")
-  reviewsReceived  Review[]  @relation("ReviewTarget")
-  reports          Report[]
-  alerts           SafetyAlert[]
-  gallery          GalleryPhoto[]
+  profile             CompanionProfile?
+  verifications       Verification[]
+  bookingsAsCustomer  Booking[]         @relation("CustomerBookings")
+  bookingsAsCompanion Booking[]         @relation("CompanionBookings")
+  messages            Message[]
+  reviewsWritten      Review[]          @relation("ReviewAuthor")
+  reviewsReceived     Review[]          @relation("ReviewTarget")
+  reports             Report[]
+  alerts              SafetyAlert[]
+  gallery             GalleryPhoto[]
+  convosAsCustomer    Conversation[]    @relation("ConvCustomer")
+  convosAsCompanion   Conversation[]    @relation("ConvCompanion")
+  directMessages      DirectMessage[]
+}
+
+/// Messages between a member and a companion before (or between) bookings, like RentAFriend.
+model Conversation {
+  id              String          @id @default(cuid())
+  customerId      String
+  customer        User            @relation("ConvCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  companionId     String
+  companion       User            @relation("ConvCompanion", fields: [companionId], references: [id], onDelete: Cascade)
+  createdAt       DateTime        @default(now())
+  lastMessageAt   DateTime        @default(now())
+  customerReadAt  DateTime?
+  companionReadAt DateTime?
+  messages        DirectMessage[]
+
+  @@unique([customerId, companionId])
+  @@index([companionId, lastMessageAt])
+}
+
+model DirectMessage {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  text           String
+  flagged        Boolean      @default(false) // risky words: shown to the safety team
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
 }
 
 /// Extra profile photos (up to 5). Each is checked by the safety team before others can see it.
 model GalleryPhoto {
-  id        String   @id @default(cuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name      String   // file name in private storage (photos/ prefix)
-  status    String   @default("PENDING") // PENDING | APPROVED (rejected photos are deleted)
-  createdAt DateTime @default(now())
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String // file name in private storage (photos/ prefix)
+  status     String    @default("APPROVED") // shown straight away; the safety team removes reported ones
+  reportedAt DateTime? // someone reported this photo
+  createdAt  DateTime  @default(now())
 
   @@index([userId])
 }
@@ -59,8 +93,8 @@ model Verification {
   id         String    @id @default(cuid())
   userId     String
   user       User      @relation(fields: [userId], references: [id])
-  idImage    String?   // file name; deleted after review
-  selfie     String?   // file name; deleted after review
+  idImage    String? // file name; deleted after review
+  selfie     String? // file name; deleted after review
   idType     String    @default("FAYDA") // FAYDA | PASSPORT
   status     String    @default("PENDING")
   reviewerId String?
@@ -70,29 +104,29 @@ model Verification {
 }
 
 model CompanionProfile {
-  id          String  @id @default(cuid())
-  userId      String  @unique
-  user        User    @relation(fields: [userId], references: [id])
-  bio         String
-  categories  String  // comma-separated category keys
-  languages   String  // comma-separated
-  areas       String  // comma-separated
-  hourlyRate  Int     // ETB
-  womenOnly   Boolean @default(false)
-  available   Boolean @default(true)
-  avatarHue   Int     @default(200) // placeholder illustration colour
-  publicPlaces Boolean @default(true) // also meets at public places people add on the map (not only partner venues)
-  personality String  @default("") // comma-separated tags, e.g. "Calm,Curious"
-  interests   String  @default("") // comma-separated tags, e.g. "Art,Football"
-  pauseRepeat Boolean @default(false) // decline repeat requests from the same customer automatically
+  id                      String         @id @default(cuid())
+  userId                  String         @unique
+  user                    User           @relation(fields: [userId], references: [id])
+  bio                     String
+  categories              String // comma-separated category keys
+  languages               String // comma-separated
+  areas                   String // comma-separated
+  hourlyRate              Int // ETB
+  womenOnly               Boolean        @default(false)
+  available               Boolean        @default(true)
+  avatarHue               Int            @default(200) // placeholder illustration colour
+  publicPlaces            Boolean        @default(true) // also meets at public places people add on the map (not only partner venues)
+  personality             String         @default("") // comma-separated tags, e.g. "Calm,Curious"
+  interests               String         @default("") // comma-separated tags, e.g. "Art,Football"
+  pauseRepeat             Boolean        @default(false) // decline repeat requests from the same customer automatically
   availabilityConfirmedAt DateTime? // last time the companion saved or confirmed their open times
-  headline    String  @default("") // one short line shown on cards, e.g. "Piassa history lover and coffee guide"
-  birthYear   Int?    // optional; shown as an age
-  occupation  String  @default("") // work or study, e.g. "Tourism student at AAU"
-  favoriteSpots String @default("") // comma-separated favourite places in Addis
-  idealMeetup String  @default("") // "A perfect meet-up with me"
-  goodToKnow  String  @default("") // comma-separated GOOD_TO_KNOW keys
-  slots       Availability[]
+  headline                String         @default("") // one short line shown on cards, e.g. "Piassa history lover and coffee guide"
+  birthYear               Int? // optional; shown as an age
+  occupation              String         @default("") // work or study, e.g. "Tourism student at AAU"
+  favoriteSpots           String         @default("") // comma-separated favourite places in Addis
+  idealMeetup             String         @default("") // "A perfect meet-up with me"
+  goodToKnow              String         @default("") // comma-separated GOOD_TO_KNOW keys
+  slots                   Availability[]
 }
 
 // A weekly open time, in Addis Ababa local time. weekday: 0 = Sunday … 6 = Saturday; minutes from midnight.
@@ -117,21 +151,21 @@ model Favorite {
 }
 
 model Venue {
-  id          String    @id @default(cuid())
-  name        String
-  area        String
-  address     String
-  kind        String    // CAFE | MALL | GYM | MUSEUM | PARK
-  checkinCode String    @unique
-  safeVenue   Boolean   @default(true)  // listed: people can book it
-  staffBriefed Boolean  @default(true)
-  partner     Boolean   @default(true)  // partner venue (staff briefed, check-in code at the counter); false = public place added on the map
-  lat         Float?
-  lng         Float?
-  checked     Boolean   @default(true)  // public places start unchecked: daytime meetings only until the safety team checks them
-  createdById String?   // who added it (public places)
-  createdAt   DateTime  @default(now())
-  bookings    Booking[]
+  id           String    @id @default(cuid())
+  name         String
+  area         String
+  address      String
+  kind         String // CAFE | MALL | GYM | MUSEUM | PARK
+  checkinCode  String    @unique
+  safeVenue    Boolean   @default(true) // listed: people can book it
+  staffBriefed Boolean   @default(true)
+  partner      Boolean   @default(true) // partner venue (staff briefed, check-in code at the counter); false = public place added on the map
+  lat          Float?
+  lng          Float?
+  checked      Boolean   @default(true) // public places start unchecked: daytime meetings only until the safety team checks them
+  createdById  String? // who added it (public places)
+  createdAt    DateTime  @default(now())
+  bookings     Booking[]
 }
 
 model Booking {
@@ -173,17 +207,17 @@ model Booking {
 }
 
 model Payment {
-  id           String    @id @default(cuid())
-  bookingId    String    @unique
-  booking      Booking   @relation(fields: [bookingId], references: [id])
-  amount       Int
-  platformFee  Int
-  payout       Int
-  provider     String    // MOCK | CHAPA
-  providerRef  String?
-  status       String    @default("HELD") // HELD | RELEASED | FROZEN | REFUNDED
-  updatedAt    DateTime  @updatedAt
-  createdAt    DateTime  @default(now())
+  id          String   @id @default(cuid())
+  bookingId   String   @unique
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  amount      Int
+  platformFee Int
+  payout      Int
+  provider    String // MOCK | CHAPA
+  providerRef String?
+  status      String   @default("HELD") // HELD | RELEASED | FROZEN | REFUNDED
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
 }
 
 model Message {
@@ -199,19 +233,19 @@ model Message {
 }
 
 model Review {
-  id        String   @id @default(cuid())
-  bookingId String
-  booking   Booking  @relation(fields: [bookingId], references: [id])
-  authorId  String
-  author    User     @relation("ReviewAuthor", fields: [authorId], references: [id])
-  targetId  String
-  target    User     @relation("ReviewTarget", fields: [targetId], references: [id])
-  stars     Int
-  comment   String?
+  id           String   @id @default(cuid())
+  bookingId    String
+  booking      Booking  @relation(fields: [bookingId], references: [id])
+  authorId     String
+  author       User     @relation("ReviewAuthor", fields: [authorId], references: [id])
+  targetId     String
+  target       User     @relation("ReviewTarget", fields: [targetId], references: [id])
+  stars        Int
+  comment      String?
   onTime       Boolean? // private to the safety team
   paidAsAgreed Boolean? // private to the safety team
   feltSafe     Boolean? // private to the safety team
-  createdAt DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   @@unique([bookingId, authorId])
 }
@@ -222,7 +256,7 @@ model Report {
   booking     Booking   @relation(fields: [bookingId], references: [id])
   reporterId  String
   reporter    User      @relation(fields: [reporterId], references: [id])
-  category    String    // SAFETY | SEXUAL_REQUEST | NO_SHOW | RUDE | PAYMENT | OTHER
+  category    String // SAFETY | SEXUAL_REQUEST | NO_SHOW | RUDE | PAYMENT | OTHER
   description String
   status      String    @default("OPEN") // OPEN | ANSWERED | RESOLVED
   answeredAt  DateTime?
@@ -235,7 +269,7 @@ model SafetyAlert {
   booking   Booking  @relation(fields: [bookingId], references: [id])
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  type      String   // SOS | MISSED_CHECKIN
+  type      String // SOS | MISSED_CHECKIN
   lat       Float?
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED

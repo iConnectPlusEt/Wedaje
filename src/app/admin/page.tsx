@@ -33,7 +33,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) }, OR: [{ onTime: false }, { paidAsAgreed: false }, { feltSafe: false }] },
       orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
     }),
-    db.galleryPhoto.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
+    db.galleryPhoto.findMany({ where: { reportedAt: { not: null } }, orderBy: { reportedAt: "asc" }, take: 40, include: { user: true } }),
     db.auditLog.findMany({ where: { action: "password.help", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "asc" } }),
     db.auditLog.findMany({ where: { action: "password.reset", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
     db.booking.findMany({
@@ -52,6 +52,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const tempRaw = (await cookies()).get("wedaj_temp_pw")?.value;
   let temp: { name: string; contact: string; temp: string } | null = null;
   try { temp = tempRaw ? JSON.parse(tempRaw) : null; } catch { temp = null; }
+  const flaggedDirect = await db.directMessage.findMany({ where: { flagged: true }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: true } });
   // SOS first, then missed safety check-ins; newest first within each.
   const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
   const queue = [
@@ -62,8 +63,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
     { label: "Fees owed", n: feeRows.length, href: "#fees", urgent: false },
     { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
-    { label: "Extra photos to check", n: gallery.length, href: "#gallery", urgent: false },
+    { label: "Reported photos", n: gallery.length, href: "#gallery", urgent: false },
     { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
+    { label: "Flagged messages", n: flaggedDirect.length + flagged.filter((m) => m.flagged).length, href: "#flagged", urgent: false },
     { label: "Late / not paid / unsafe answers", n: badAnswers.length, href: "#answers", urgent: false },
   ];
   const pendingPhoto = (u: { id: string; pendingPhoto: string | null }) => `/api/photos/${u.id}?pending=1&v=${u.pendingPhoto?.slice(0, 8)}`;
@@ -216,8 +218,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section data-testid="admin-gallery" id="gallery">
-        <h2 className="mb-2 text-xl font-bold">Extra profile photos to check ({gallery.length})</h2>
-        <p className="muted mb-2">Approve photos of the companion doing everyday things: cafés, walks, places in Addis. Reject anything suggestive, photos of children, or photos that show a phone number or social handle.</p>
+        <h2 className="mb-2 text-xl font-bold">Reported photos ({gallery.length})</h2>
+        <p className="muted mb-2">Extra photos show straight away. Members reported these. Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
         {gallery.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {gallery.map((g) => (
@@ -228,8 +230,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <p className="font-bold">{g.user.name}</p>
                   <form action={reviewGalleryPhotoAction} className="flex flex-wrap gap-2">
                     <input type="hidden" name="photoId" value={g.id} />
-                    <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve</button>
-                    <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
+                    <button name="decision" value="keep" className="btn btn-ghost !min-h-0 !py-2">Keep</button>
+                    <button name="decision" value="remove" className="btn btn-danger !min-h-0 !py-2">Remove</button>
                   </form>
                 </div>
               </li>
@@ -287,7 +289,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
-      <section>
+      <section id="flagged">
         <h2 className="mb-2 text-xl font-bold">Flagged and blocked chat messages</h2>
         {flagged.length === 0 ? <p className="muted">None.</p> : (
           <ul className="space-y-2">
@@ -295,6 +297,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <li key={m.id} className="card text-sm">
                 <strong>{m.sender.name}</strong> ({m.blocked ? "blocked" : "flagged"}): {m.text}{" "}
                 <Link href={`/bookings/${m.bookingId}`} className="underline">booking</Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <h3 className="mb-2 mt-4 font-bold">Flagged messages before booking ({flaggedDirect.length})</h3>
+        {flaggedDirect.length === 0 ? <p className="muted">None.</p> : (
+          <ul className="space-y-2" data-testid="flagged-direct">
+            {flaggedDirect.map((m) => (
+              <li key={m.id} className="card text-sm">
+                <strong>{m.sender.name}</strong> ({formatAddis(m.createdAt)}): {m.text}{" "}
+                <Link href={`/messages/${m.conversationId}`} className="underline">conversation</Link>
               </li>
             ))}
           </ul>

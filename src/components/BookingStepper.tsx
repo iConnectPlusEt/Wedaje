@@ -14,6 +14,7 @@ export type StepperProps = {
   places: { id: string; name: string; tag: string; partner: boolean }[];
   pickedPlace?: string;
   addPlaceHref: string | null;
+  areas: string[];
   rate: number;
   fees: { service: number; transport: number } | null; // null = Wedaj collects no fee (pilot)
   labels: Record<string, string>;
@@ -35,8 +36,14 @@ export function BookingStepper(p: StepperProps) {
   const maxH = Math.max(minH, chosen?.maxHours ?? minH);
   const [hours, setHours] = useState(minH);
   const h = Math.min(Math.max(hours, minH), maxH);
-  const [place, setPlace] = useState(p.pickedPlace && p.places.some((x) => x.id === p.pickedPlace) ? p.pickedPlace : p.places[0]?.id ?? "");
-  const where = p.places.find((x) => x.id === place);
+  const [place, setPlace] = useState(p.pickedPlace && p.places.some((x) => x.id === p.pickedPlace) ? p.pickedPlace : "");
+  const [placeName, setPlaceName] = useState("");
+  const [placeArea, setPlaceArea] = useState(p.areas[0] ?? "");
+  const [placeMap, setPlaceMap] = useState("");
+  const picked = p.places.find((x) => x.id === place);
+  // Either a place from the list or one they typed (agreed in messages): name and area are enough.
+  const typed = !picked && placeName.trim().length >= 3 ? { name: `${placeName.trim()} (${placeArea})` } : null;
+  const where = picked ?? typed;
   const companionFee = p.rate * h;
   const total = companionFee + (p.fees ? p.fees.service + p.fees.transport : 0);
   const names = [p.labels.stepActivity, p.labels.stepTime, p.labels.stepDuration, p.labels.stepPlace, p.labels.stepConfirm];
@@ -50,7 +57,10 @@ export function BookingStepper(p: StepperProps) {
       <input type="hidden" name="category" value={activity} />
       <input type="hidden" name="startAt" value={chosen?.value ?? ""} />
       <input type="hidden" name="hours" value={h} />
-      <input type="hidden" name="venueId" value={place} />
+      <input type="hidden" name="venueId" value={picked ? place : ""} />
+      <input type="hidden" name="placeName" value={picked ? "" : placeName} />
+      <input type="hidden" name="placeArea" value={picked ? "" : placeArea} />
+      <input type="hidden" name="placeMap" value={picked ? "" : placeMap} />
 
       <div>
         <p className="text-sm muted" data-testid="step-label">{p.labels.step} {step} / 5 · {names[step - 1]}</p>
@@ -111,16 +121,37 @@ export function BookingStepper(p: StepperProps) {
       )}
 
       {step === 4 && (
-        <div className="space-y-2">
+        <div className="space-y-3" data-testid="place-step">
           <h3 className="text-lg font-bold">{p.labels.where}</h3>
-          {p.places.length === 0 && <p className="muted">{p.labels.noPlaces}</p>}
-          {p.places.map((x) => (
-            <button key={x.id} type="button" className={choice(x.id === place)} onClick={() => setPlace(x.id)} data-testid="place-option">
-              <strong className="block">{x.name}</strong>
-              <span className={`text-sm ${x.partner ? "text-brand" : "text-accent-dark"}`}>{x.tag}</span>
-            </button>
-          ))}
-          {p.addPlaceHref && <Link href={p.addPlaceHref} className="inline-block text-sm underline" data-testid="add-place">＋ {p.labels.addPlace}</Link>}
+          <p className="text-sm text-muted">{p.labels.placeHelp}</p>
+          <label className="block text-sm font-semibold">{p.labels.placeName}
+            <input type="text" value={placeName} maxLength={80} placeholder="Tomoca, Kaldi's, National Museum…" className="mt-1"
+              onChange={(e) => { setPlaceName(e.target.value); setPlace(""); }} data-testid="place-name" />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-sm font-semibold">{p.labels.placeArea}
+              <select value={placeArea} onChange={(e) => { setPlaceArea(e.target.value); setPlace(""); }} className="mt-1" data-testid="place-area">
+                {p.areas.map((a) => <option key={a}>{a}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-semibold">{p.labels.placeMap}
+              <input type="url" value={placeMap} maxLength={300} placeholder="maps.app.goo.gl/…" className="mt-1" onChange={(e) => setPlaceMap(e.target.value)} />
+            </label>
+          </div>
+          {p.places.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">{p.labels.orPick}</p>
+              <div className="flex flex-wrap gap-2">
+                {p.places.map((x) => (
+                  <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); }} data-testid="place-option"
+                    className={`rounded-full border px-3 py-1.5 text-sm ${x.id === place ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white"}`}>
+                    {x.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="rounded-xl bg-soft p-3 text-xs">{p.labels.publicOnly}</p>
         </div>
       )}
 

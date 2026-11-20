@@ -23,6 +23,7 @@ import {
 } from "@/lib/bookings";
 import { startPayment } from "@/lib/adapters/payments";
 import { parseAddisLocal } from "@/lib/time";
+import { agreedPlace, PlaceError } from "@/lib/places";
 import { backWith, isRedirect, str } from "./helpers";
 
 async function run(path: string, fn: () => Promise<unknown>, notice?: string) {
@@ -45,10 +46,19 @@ export async function requestBookingAction(form: FormData) {
   if (form.get("platonic") !== "on") backWith(back, "error", "Please agree to the platonic-only rules to send a request.");
   const startAt = parseAddisLocal(str(form, "startAt")) ?? new Date(NaN);
   let bookingId = "";
+  let venueId = str(form, "venueId");
+  if (!venueId) {
+    try {
+      venueId = (await agreedPlace(user.id, str(form, "placeName"), str(form, "placeArea"), str(form, "placeMap"))).id;
+    } catch (e) {
+      if (e instanceof PlaceError) backWith(back, "error", e.message);
+      throw e;
+    }
+  }
   try {
     const b = await requestBooking(user, {
       companionId,
-      venueId: str(form, "venueId"),
+      venueId,
       category: str(form, "category"),
       startAt,
       hours: Number(str(form, "hours")),

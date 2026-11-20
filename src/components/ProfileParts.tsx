@@ -3,6 +3,7 @@ import { CATEGORIES, GOOD_TO_KNOW, isCategory, type CategoryKey } from "@/lib/co
 import { WEEKDAYS, WEEKDAYS_AM } from "@/lib/availability";
 import { formatEtb } from "@/lib/pricing";
 import type { T } from "@/i18n";
+import { reportGalleryPhotoAction } from "@/app/actions/profile";
 
 type P = {
   headline: string; bio: string; occupation: string; areas: string; languages: string; hourlyRate: number; avatarHue: number;
@@ -13,7 +14,7 @@ const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const Chip = ({ children }: { children: React.ReactNode }) => <span className="rounded-full border border-line bg-white px-3 py-1 text-sm">{children}</span>;
 
 /** Swipeable photos, edge to edge on phones: the main photo first, then approved extra photos. Falls back to the initial. */
-export function PhotoStrip({ name, hue, photos, t }: { name: string; hue: number; photos: string[]; t: T }) {
+export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
       <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-extrabold text-white/90 sm:mx-0 sm:mt-0 sm:rounded-3xl"
@@ -25,10 +26,17 @@ export function PhotoStrip({ name, hue, photos, t }: { name: string; hue: number
   return (
     <div className="-mx-4 -mt-6 sm:mx-0 sm:mt-0" data-testid="photo-strip">
       <ul className="flex snap-x snap-mandatory overflow-x-auto sm:gap-2">
-        {photos.map((src, i) => (
+        {photos.map(({ src, galleryId }, i) => (
           <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
             <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/5] w-full object-cover sm:rounded-3xl" />
+            {galleryId && reportBack && (
+              <form action={reportGalleryPhotoAction} className="absolute left-3 top-3">
+                <input type="hidden" name="photoId" value={galleryId} />
+                <input type="hidden" name="back" value={reportBack} />
+                <button className="pill bg-black/45 text-white" aria-label={t("pp.reportPhoto")} data-testid="report-photo">⚑ {t("pp.report")}</button>
+              </form>
+            )}
             {photos.length > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">{i + 1} / {photos.length}</span>}
           </li>
         ))}
@@ -38,13 +46,14 @@ export function PhotoStrip({ name, hue, photos, t }: { name: string; hue: number
   );
 }
 
-/** Phones: the price and Book button stay at the bottom of the screen, above the tab bar. */
-export function BookBar({ price, label }: { price: string; label: string }) {
+/** Phones: Message and Book stay at the bottom of the screen, above the tab bar. */
+export function BookBar({ price, label, message }: { price: string; label: string; message: React.ReactNode }) {
   return (
     <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
-      <div className="flex items-center justify-between gap-3">
-        <strong>{price}</strong>
-        <a href="#book" className="btn btn-primary !min-h-11 !px-6">{label}</a>
+      <div className="flex items-center gap-2">
+        <strong className="mr-auto text-sm">{price}</strong>
+        {message}
+        <a href="#book" className="btn btn-primary !min-h-11 !px-5">{label}</a>
       </div>
     </div>
   );

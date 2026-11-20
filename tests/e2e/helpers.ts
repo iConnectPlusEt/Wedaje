@@ -36,7 +36,7 @@ export function addisSlot(daysAhead: number, hour: number): string {
 }
 
 /** Books through the 5-step form: activity, day + time, hours, place, confirm. */
-export async function bookViaSteps(page: Page, o: { activity?: string | RegExp; slot: string; hours: number; place: string | RegExp; submit?: boolean }) {
+export async function bookViaSteps(page: Page, o: { activity?: string | RegExp; slot: string; hours: number; place: string | RegExp; typed?: { name: string; area: string; map?: string }; submit?: boolean }) {
   const form = page.getByTestId("booking-stepper");
   await form.waitFor();
   if (o.activity) await form.getByRole("button", { name: o.activity }).click();
@@ -50,7 +50,13 @@ export async function bookViaSteps(page: Page, o: { activity?: string | RegExp; 
     await form.getByRole("button", { name: shown < o.hours ? "Longer" : "Shorter" }).click();
   }
   await form.getByTestId("step-next").click();
-  await form.getByTestId("place-option").filter({ hasText: o.place }).click();
+  if (o.typed) {
+    await form.getByTestId("place-name").fill(o.typed.name);
+    await form.getByTestId("place-area").selectOption(o.typed.area);
+    if (o.typed.map) await form.getByLabel(/Google Maps link/).fill(o.typed.map);
+  } else {
+    await form.getByTestId("place-option").filter({ hasText: o.place }).click();
+  }
   await form.getByTestId("step-next").click();
   await form.getByTestId("platonic-agree").locator("input").check();
   if (o.submit !== false) await form.getByRole("button", { name: "Send request" }).click();

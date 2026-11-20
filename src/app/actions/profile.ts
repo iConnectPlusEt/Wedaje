@@ -224,7 +224,7 @@ export async function saveBasicProfileAction(form: FormData) {
   backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
 }
 
-/** Companions add up to 5 extra photos. Each waits for the safety team before anyone else sees it. */
+/** Companions add up to 5 extra photos. They show straight away; anyone can report one and the safety team removes it. */
 export async function addGalleryPhotoAction(form: FormData) {
   const user = await requireUser("/profile");
   if (!user.profile) backWith("/profile", "error", "Only companions have a photo gallery.");
@@ -238,8 +238,8 @@ export async function addGalleryPhotoAction(form: FormData) {
   } catch (e) {
     backWith("/profile#gallery", "error", (e as Error).message);
   }
-  await db.galleryPhoto.create({ data: { userId: user.id, name: name! } });
-  backWith("/profile#gallery", "notice", "Photo added. It shows on your profile once the safety team checks it.");
+  await db.galleryPhoto.create({ data: { userId: user.id, name: name!, status: "APPROVED" } });
+  backWith("/profile#gallery", "notice", "Photo added to your profile.");
 }
 
 export async function removeGalleryPhotoAction(form: FormData) {
@@ -250,4 +250,13 @@ export async function removeGalleryPhotoAction(form: FormData) {
     await deleteProfilePhoto(photo.name).catch(() => {});
   }
   backWith("/profile#gallery", "notice", "Photo removed.");
+}
+
+/** Anyone signed in can report an extra photo (suggestive, someone else, contact details). The safety team decides. */
+export async function reportGalleryPhotoAction(form: FormData) {
+  const photoId = str(form, "photoId");
+  const back = str(form, "back").startsWith("/companions/") ? str(form, "back") : "/companions";
+  await requireUser(back);
+  await db.galleryPhoto.updateMany({ where: { id: photoId, reportedAt: null }, data: { reportedAt: new Date() } });
+  backWith(back, "notice", "Thanks. The safety team will look at this photo.");
 }

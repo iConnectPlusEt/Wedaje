@@ -34,15 +34,8 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
       await hanna.getByRole("button", { name: "Upload photo" }).click();
       await expect(hanna.getByText(/Photo added/)).toBeVisible();
     }
-    await expect(hanna.getByTestId("gallery-manager").getByText("Checking")).toHaveCount(2);
-
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
-    await admin.goto("/admin#gallery");
-    for (const left of [1, 0]) {
-      await admin.getByTestId("gallery-row").first().getByRole("button", { name: "Approve" }).click();
-      await expect(admin.getByTestId("gallery-row")).toHaveCount(left);
-    }
+    // Extra photos show straight away (no admin queue).
+    await expect(hanna.getByTestId("gallery-manager").locator("img")).toHaveCount(2);
   });
 
   test("visitors and members see the rich profile", async ({ browser, baseURL }) => {
