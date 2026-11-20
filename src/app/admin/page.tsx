@@ -1,15 +1,17 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, resetPasswordAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, resetPasswordAction, markFeesPaidAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { MapPicker } from "@/components/MapPicker";
 import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
+import { feeSummary, wedajTelebirr } from "@/lib/fees";
 import { StatusBadge } from "@/components/StatusBadge";
 import { requireAdmin } from "@/lib/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
 import { REPORT_REPLY_MINUTES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatAddis } from "@/lib/time";
+import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs] = await Promise.all([
+  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs, unpaidFees, paidThisMonth] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
@@ -34,7 +36,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     db.galleryPhoto.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
     db.auditLog.findMany({ where: { action: "password.help", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "asc" } }),
     db.auditLog.findMany({ where: { action: "password.reset", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
+    db.booking.findMany({
+      where: { status: { in: ["COMPLETED", "ENDED_EARLY"] }, wedajFee: { gt: 0 }, feePaidAt: null },
+      select: { companionId: true, wedajFee: true, status: true, feePaidAt: true, endedAt: true, startAt: true, hours: true, companion: { select: { name: true, phone: true, email: true } } },
+    }),
+    db.booking.aggregate({ where: { feePaidAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } }, _sum: { wedajFee: true } }),
   ]);
+  const feeRows = [...new Set(unpaidFees.map((b) => b.companionId))].map((id) => {
+    const rows = unpaidFees.filter((b) => b.companionId === id);
+    return { id, who: rows[0].companion, ...feeSummary(rows) };
+  }).sort((a, b) => Number(b.overdue) - Number(a.overdue) || b.owed - a.owed);
   // Requests not yet answered with a reset made after them.
   const openHelp = helpLogs.filter((h) => !resetLogs.some((r) => r.target === h.target && r.createdAt > h.createdAt));
   const helpUsers = openHelp.length ? await db.user.findMany({ where: { id: { in: [...new Set(openHelp.map((h) => h.target))] } } }) : [];
@@ -49,6 +60,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
     { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
     { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
+    { label: "Fees owed", n: feeRows.length, href: "#fees", urgent: false },
     { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
     { label: "Extra photos to check", n: gallery.length, href: "#gallery", urgent: false },
     { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
@@ -99,12 +111,22 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <li key={v.id} className="card" data-testid="verification-row">
                 <p className="font-bold">{v.user.name} · {v.user.role.toLowerCase()} · {v.idType}</p>
                 <p className="text-sm muted">Submitted {formatAddis(v.createdAt)}. Images are deleted when you decide. Opening them is logged.</p>
-                <div className="my-2 flex gap-3">
-                  {v.idImage && <a className="underline" href={`/api/admin/verification-image/${v.idImage}`} target="_blank" rel="noreferrer">ID photo</a>}
-                  {v.selfie && <a className="underline" href={`/api/admin/verification-image/${v.selfie}`} target="_blank" rel="noreferrer">Selfie</a>}
-                  {v.user.pendingPhoto && <a className="underline" href={pendingPhoto(v.user)} target="_blank" rel="noreferrer">Profile photo</a>}
+                <div className="my-3 grid grid-cols-3 gap-2" data-testid="id-compare">
+                  {[
+                    { label: "Selfie", src: v.selfie ? `/api/admin/verification-image/${v.selfie}` : null },
+                    { label: "Profile photo", src: v.user.pendingPhoto ? pendingPhoto(v.user) : v.user.photo ? `/api/photos/${v.user.id}?v=${v.user.photo.slice(0, 8)}` : null },
+                    { label: "ID", src: v.idImage ? `/api/admin/verification-image/${v.idImage}` : null },
+                  ].map((i) => (
+                    <a key={i.label} href={i.src ?? undefined} target="_blank" rel="noreferrer" className="block text-center text-xs">
+                      {i.src ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
+                        <img src={i.src} alt={`${i.label} of ${v.user.name}`} className="aspect-square w-full rounded-xl bg-soft object-cover" />
+                      ) : <span className="flex aspect-square w-full items-center justify-center rounded-xl bg-soft muted">None</span>}
+                      <span className="mt-1 block font-semibold">{i.label}</span>
+                    </a>
+                  ))}
                 </div>
-                {v.user.pendingPhoto && <p className="text-sm muted">Check the profile photo shows the same person as the selfie, then approve it in &quot;Profile photos to check&quot; below before deciding the ID (the selfie is deleted once you decide).</p>}
+                <p className="mb-2 text-sm">Approve only if all three show the same person. Approving also approves their profile photo.</p>
                 <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="verificationId" value={v.id} />
                   <input name="note" placeholder="Note (optional)" className="flex-1" />
@@ -145,10 +167,34 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
+      <section data-testid="admin-fees" id="fees">
+        <h2 className="mb-1 text-xl font-bold">Wedaj fees owed ({feeRows.length})</h2>
+        <p className="muted mb-2">
+          Companions send 10% of each completed meeting by Telebirr to {wedajTelebirr()}, with their phone number as the reason. When it arrives, press Mark paid.
+          Collected this month: <strong>{formatEtb(paidThisMonth._sum.wedajFee ?? 0)}</strong>.
+        </p>
+        {feeRows.length === 0 ? <p className="muted">Nothing owed.</p> : (
+          <ul className="space-y-2">
+            {feeRows.map((f) => (
+              <li key={f.id} className={`card flex flex-wrap items-center justify-between gap-2 ${f.overdue ? "border-2 border-danger" : ""}`} data-testid="fee-row">
+                <span>
+                  <strong>{f.who.name}</strong> · {f.who.phone ? <a className="underline" href={`tel:${f.who.phone}`}>{f.who.phone}</a> : f.who.email}<br />
+                  <span className="text-sm">{formatEtb(f.owed)} for {f.count} meeting(s) · oldest {f.oldest ? formatAddis(f.oldest) : ""}{f.overdue ? " · paused for late payment" : ""}</span>
+                </span>
+                <form action={markFeesPaidAction}>
+                  <input type="hidden" name="companionId" value={f.id} />
+                  <button className="btn btn-primary !min-h-0 !py-2">Mark paid</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section data-testid="password-help" id="password-help">
         <h2 className="mb-2 text-xl font-bold">Password help ({helpUsers.length})</h2>
         {temp && (
-          <p className="mb-3 rounded-xl border-2 border-brand bg-green-50 p-3" data-testid="temp-password">
+          <p className="mb-3 rounded-xl border-2 border-brand bg-brand-soft p-3" data-testid="temp-password">
             Temporary password for <strong>{temp.name}</strong> ({temp.contact}): <strong className="font-mono text-lg">{temp.temp}</strong><br />
             <span className="text-sm">Read it out on the phone, then ask them to change it on their Profile page. It disappears from here in 2 minutes.</span>
           </p>
@@ -273,7 +319,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <section data-testid="admin-venues" id="venues">
         <h2 className="mb-2 text-xl font-bold">Meeting places ({venues.filter((v) => v.safeVenue).length} listed, {venues.filter((v) => !v.checked && v.safeVenue).length} new to check)</h2>
         {venues.filter((v) => v.safeVenue).length === 0 && (
-          <p className="mb-2 rounded-xl bg-amber-50 p-3 font-semibold" data-testid="no-listed-venues">
+          <p className="mb-2 rounded-xl bg-accent-soft p-3 font-semibold" data-testid="no-listed-venues">
             No meeting place is listed yet. Members can add public places on the map from any booking form, or add a partner venue below and tick &quot;Owner agreed and staff briefed&quot;.
           </p>
         )}
@@ -302,7 +348,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <strong>{v.name}</strong> · {v.area} · {v.partner ? <>partner · code <code>{v.checkinCode}</code> · <Link href={`/checkin/${v.checkinCode}`} className="underline">check-in link</Link></> : <>public place added by a member</>}
                 {v.lat != null && v.lng != null && <> · <a href={googleMapsLink({ lat: v.lat, lng: v.lng })} target="_blank" rel="noreferrer" className="underline">map</a></>}
                 {!v.safeVenue && <span className="ml-2 font-bold text-danger">NOT LISTED</span>}
-                {!v.checked && v.safeVenue && <span className="ml-2 font-bold text-amber-700" data-testid="unchecked-place">NEW: daytime only until checked</span>}
+                {!v.checked && v.safeVenue && <span className="ml-2 font-bold text-accent-dark" data-testid="unchecked-place">NEW: daytime only until checked</span>}
               </span>
               <div className="flex gap-2">
                 {!v.checked && (

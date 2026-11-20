@@ -34,7 +34,7 @@ export function MapPicker({ places = [], initial, labels }: {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(m);
       for (const p of places) {
-        L.circleMarker([p.lat, p.lng], { radius: 7, color: p.partner ? "#1f6f4a" : "#e0a526", weight: 2, fillOpacity: 0.7 })
+        L.circleMarker([p.lat, p.lng], { radius: 7, color: p.partner ? "#0f766e" : "#f97360", weight: 2, fillOpacity: 0.7 })
           .addTo(m)
           .bindTooltip(p.name);
       }

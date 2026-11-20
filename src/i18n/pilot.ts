@@ -8,7 +8,7 @@ export const pilotEn: Partial<Record<DictKey, string>> = {
   "home.step5": "Rate each other. Report any problem to the safety team.",
   "booking.leaveNote": "You can leave at any time.",
   "booking.reportNote": "A person on the safety team reads every report and replies as soon as possible. You will be believed.",
-  "companion.promise": "You never pay to join. No brokers. You choose every customer and can leave any meeting at any moment.",
+  "companion.promise": "No fee to join and no brokers. You keep 90% of every meeting. You choose every customer and can leave any meeting at any moment.",
 };
 
 export const pilotAm: Partial<Record<DictKey, string>> = {
@@ -17,5 +17,5 @@ export const pilotAm: Partial<Record<DictKey, string>> = {
   "home.step5": "እርስ በርሳችሁ ደረጃ ስጡ። ማንኛውንም ችግር ለደህንነት ቡድኑ ሪፖርት ያድርጉ።",
   "booking.leaveNote": "በማንኛውም ጊዜ መውጣት ይችላሉ።",
   "booking.reportNote": "የደህንነት ቡድኑ እያንዳንዱን ሪፖርት ያነባል፣ በተቻለ ፍጥነትም ይመልሳል። እናምንዎታለን።",
-  "companion.promise": "ለመቀላቀል በፍጹም አይከፍሉም። ደላላ የለም። እያንዳንዱን ደንበኛ እርስዎ ይመርጣሉ፤ ከማንኛውም ቀጠሮ በማንኛውም ጊዜ መውጣት ይችላሉ።",
+  "companion.promise": "ለመቀላቀል ክፍያ የለም፣ ደላላ የለም። ከእያንዳንዱ ቀጠሮ 90% የእርስዎ ነው። እያንዳንዱን ደንበኛ እርስዎ ይመርጣሉ፤ ከማንኛውም ቀጠሮ በማንኛውም ጊዜ መውጣት ይችላሉ።",
 };

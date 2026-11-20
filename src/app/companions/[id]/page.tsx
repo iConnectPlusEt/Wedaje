@@ -15,7 +15,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, ageFrom, isCategory } from "@/lib/constants";
 import { paymentsMode } from "@/lib/config";
 import { canSeePhoto, photoUrl } from "@/lib/photos";
-import { PhotoStrip, ProfileDetails, ProfileHeader, TrustStats, WhatWeCanDo } from "@/components/ProfileParts";
+import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, TrustStats, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 
@@ -72,7 +72,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     ...gallery.filter((g) => canSeePhoto(me, { id: u.id, role: u.role, photo: g.name })).map((g) => `/api/gallery/${g.id}`),
   ];
   const age = ageFrom(p.birthYear, now);
-  const newBadge = count === 0 ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">{t("trust.new")}</span> : null;
+  const newBadge = count === 0 ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-dark">{t("trust.new")}</span> : null;
   const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("browse.verified")} perHour={t("browse.perHour")} />;
   const memberSince = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(u.createdAt);
 
@@ -90,7 +90,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             <p>{t("lock.times")}</p>
             <p>{t("lock.reviews")}</p>
           </div>
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[rgba(251,248,243,0.75)] p-4 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 p-4 text-center">
             <strong className="text-lg">{t("lock.title")}</strong>
             <span className="text-sm">{t("lock.why")}</span>
             <Link href={`/signup?next=/companions/${u.id}`} className="btn btn-primary">{t("lock.signup")}</Link>
@@ -103,7 +103,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6 pb-16 sm:pb-0">
       <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} />
       <div className="flex items-start justify-between gap-3">
         {header}
@@ -120,7 +120,8 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         { label: t("pp.since"), value: memberSince },
       ]} />
       {active && <p className="text-sm muted">{active}</p>}
-      <a href="#book" className="btn btn-primary w-full">{t("pp.book")} {u.name}</a>
+      <a href="#book" className="btn btn-primary hidden w-full sm:flex">{t("pp.book")} {u.name}</a>
+      <BookBar price={`${formatEtb(p.hourlyRate)} / ${t("browse.perHour")}`} label={`${t("pp.book")} ${u.name}`} />
       <WhatWeCanDo p={p} lang={lang} t={t} />
       <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
 

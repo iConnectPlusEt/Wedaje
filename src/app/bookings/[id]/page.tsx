@@ -6,6 +6,7 @@ import {
   checkInAction,
   shareMeetingAction,
   endMeetingAction,
+  notHappenedAction,
   payAction,
   reportAction,
   respondAction,
@@ -22,6 +23,7 @@ import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { paymentsMode } from "@/lib/config";
+import { canReportNotHappened } from "@/lib/fees";
 import { photoUrl } from "@/lib/photos";
 import { Avatar } from "@/components/Avatar";
 import { LocationCheckin } from "@/components/LocationCheckin";
@@ -104,7 +106,7 @@ export default async function BookingPage({
         <p><strong>When:</strong> {formatAddis(b.startAt)} to {formatAddis(bookingEnd(b))} ({b.hours} h)</p>
         <p>
           <strong>Where:</strong> {b.venue.name}, {b.venue.address}{" "}
-          <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${b.venue.partner ? "bg-green-100 text-green-900" : "bg-amber-100 text-amber-900"}`}>
+          <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${b.venue.partner ? "bg-brand-soft text-brand-dark" : "bg-accent-soft text-accent-dark"}`}>
             {b.venue.partner ? t("booking.partnerVenue") : b.venue.checked ? t("booking.publicPlace") : t("booking.newPlace")}
           </span>
         </p>
@@ -117,14 +119,19 @@ export default async function BookingPage({
         )}
         {b.note && <p><strong>Note:</strong> {b.note}</p>}
         {paymentsMode() === "off"
-          ? <p><strong>Companion&apos;s rate for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({b.hours} h). Wedaj charges no fee during the pilot.</p>
+          ? <>
+              <p><strong>Price for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({b.hours} h), paid to {isCustomer ? b.companion.name : "you"} in person.</p>
+              {isCompanion && b.wedajFee > 0 && (
+                <p className="text-sm" data-testid="fee-split">You keep <strong>{formatEtb(b.companionFee - b.wedajFee)}</strong> · Wedaj fee {formatEtb(b.wedajFee)} (10%), owed once the meeting is completed.</p>
+              )}
+            </>
           : <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>}
         {b.payment && <p><strong>Payment:</strong> <StatusBadge status={b.payment.status} /></p>}
         {isCompanion && b.payment && <p><strong>Your payout:</strong> {formatEtb(b.payment.payout)}</p>}
       </section>
 
       {paymentsMode() === "off" && ["REQUESTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
-        <p className="rounded-xl bg-amber-50 p-3" data-testid="direct-pay-note">{t("booking.directPay")}</p>
+        <p className="rounded-xl bg-accent-soft p-3" data-testid="direct-pay-note">{t("booking.directPay")}</p>
       )}
 
       {isCompanion && b.status === "REQUESTED" && (
@@ -156,7 +163,7 @@ export default async function BookingPage({
               <button className="btn btn-secondary !min-h-0 !py-2">Suggest</button>
             </form>
           )}
-          {minsLeft != null && <p className="mt-3 text-sm text-amber-800" data-testid="answer-within">Answer within {leftText}, or the request expires. Declining never hurts your ranking; not answering lowers your response rate.</p>}
+          {minsLeft != null && <p className="mt-3 text-sm text-accent-dark" data-testid="answer-within">Answer within {leftText}, or the request expires. Declining never hurts your ranking; not answering lowers your response rate.</p>}
         </section>
       )}
 
@@ -171,12 +178,12 @@ export default async function BookingPage({
             </form>
           </section>
         ) : minsLeft != null && (
-          <p className="rounded-xl bg-amber-50 p-3 text-sm" data-testid="waiting-for">{b.companion.name} has {leftText} to answer. If not, the request ends and nothing is owed.</p>
+          <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="waiting-for">{b.companion.name} has {leftText} to answer. If not, the request ends and nothing is owed.</p>
         )
       )}
 
       {b.status === "EXPIRED" && (
-        <p className="rounded-xl bg-stone-100 p-3 text-sm" data-testid="expired-note">
+        <p className="rounded-xl bg-soft p-3 text-sm" data-testid="expired-note">
           {isCustomer ? <>{b.companion.name} didn&apos;t answer in time, so this request ended. Nothing is owed. <Link href="/companions" className="underline">See who else is free</Link></> : "This request expired because it wasn't answered in time."}
         </p>
       )}
@@ -254,7 +261,7 @@ export default async function BookingPage({
       {isParty && b.status === "IN_PROGRESS" && (
         <section className="card space-y-3">
           {halfwayDue && (
-            <form action={safetyOkAction} className="rounded-xl bg-amber-50 p-3">
+            <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
               {hid}
               <p className="mb-2">{t("booking.safetyPrompt")}</p>
               <button className="btn btn-primary">{t("booking.imOk")}</button>
@@ -269,6 +276,23 @@ export default async function BookingPage({
       )}
 
       {isParty && live && <SosButton bookingId={b.id} label={t("booking.sos")} note={t("booking.sosNote")} sentText={t("booking.sosSent")} />}
+
+      {isParty && canReportNotHappened(b, now) && (
+        <details className="card" data-testid="not-happened">
+          <summary className="cursor-pointer font-semibold">The meeting didn&apos;t happen?</summary>
+          <form action={notHappenedAction} className="mt-3 space-y-2">
+            {hid}
+            <p className="text-sm muted">Tell us within 12 hours after the meeting time. Otherwise it counts as completed.</p>
+            <select name="reason" defaultValue="The other person didn't come" aria-label="What happened">
+              <option>The other person didn&apos;t come</option>
+              <option>We agreed to cancel on the day</option>
+              <option>I didn&apos;t feel safe and left before meeting</option>
+              <option>Something else</option>
+            </select>
+            <button className="btn btn-ghost w-full">Report that it didn&apos;t happen</button>
+          </form>
+        </details>
+      )}
 
       {isParty && ["REQUESTED", "ACCEPTED", "PAID"].includes(b.status) && now < b.startAt && (
         <form action={cancelAction} className="flex flex-wrap items-end gap-2">
@@ -291,7 +315,7 @@ export default async function BookingPage({
           <h2 className="mb-2 text-lg font-bold">{t("booking.rate")}</h2>
           <form action={reviewAction}>
             {hid}
-            <fieldset className="field space-y-2 rounded-2xl bg-stone-50 p-3" data-testid="private-questions">
+            <fieldset className="field space-y-2 rounded-2xl bg-soft p-3" data-testid="private-questions">
               <legend className="label">Quick facts, private to the Wedaj safety team</legend>
               {[["onTime", `Did ${other.name} arrive on time?`], ["paidAsAgreed", isCustomer ? "Did you pay the agreed price, no more?" : "Were you paid the agreed price?"], ["feltSafe", "Did you feel safe and respected?"]].map(([k, q]) => (
                 <div key={k} className="flex flex-wrap items-center justify-between gap-2 text-sm">

@@ -3,87 +3,117 @@ import { CompanionCard } from "@/components/CompanionCard";
 import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS } from "@/lib/constants";
 import { photoUrl } from "@/lib/photos";
-import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-
 
 export default async function Home() {
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
   const all = await listCompanions();
   const shown = all.slice(0, 12);
-  // Categories people actually offer come first, so the first taps find someone.
+  // Activities people actually offer come first, so the first taps find someone.
   const topCategories = CATEGORY_KEYS.map((k) => ({ k, n: all.filter((c) => c.profile.categories.split(",").includes(k)).length }))
     .sort((a, b) => b.n - a.n).slice(0, 6);
-  const HOW = [["1", t("simple.how1"), t("simple.how1t")], ["2", t("simple.how2"), t("simple.how2t")], ["3", t("simple.how3"), t("simple.how3t")]];
+  const HOW = [["🔎", t("simple.how1"), t("simple.how1t")], ["☕", t("simple.how2"), t("simple.how2t")], ["🤝", t("simple.how3"), t("simple.how3t")]];
   const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today"), photos: t("card.photos") };
+  const chip = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-7">
+    <div className="mx-auto max-w-5xl space-y-8">
       <section className="space-y-3">
-        <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{t("simple.h1")}</h1>
-        <p className="text-lg">{t("simple.lead")}</p>
-        {!viewer && (
-          <div className="flex flex-wrap gap-2">
-            <Link href="/signup" className="btn btn-primary">{t("simple.signup")}</Link>
-            <Link href="/signup?as=companion" className="btn btn-ghost">{t("simple.earn")}</Link>
-          </div>
+        {viewer ? (
+          <>
+            <p className="text-lg text-muted">{t("home2.hi").replace("{name}", viewer.name)}</p>
+            <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{t("home2.who")}</h1>
+          </>
+        ) : (
+          <>
+            <span className="pill bg-brand-soft text-brand-dark">✓ {t("home2.trust")}</span>
+            <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t("simple.h1")}</h1>
+            <p className="max-w-2xl text-lg text-muted">{t("simple.lead")}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link href="/signup" className="btn btn-primary">{t("simple.signup")}</Link>
+              <Link href="/earn" className="btn btn-ghost">{t("simple.earn")}</Link>
+            </div>
+          </>
         )}
       </section>
 
-      <ol className="grid gap-2 sm:grid-cols-3" data-testid="how-it-works">
-        {HOW.map(([n, title, text]) => (
-          <li key={n} className="card flex items-start gap-3 sm:block sm:space-y-1">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand font-bold text-white">{n}</span>
-            <span><strong className="block">{title}</strong><span className="text-sm muted">{text}</span></span>
-          </li>
-        ))}
-      </ol>
-
       <section className="space-y-3" data-testid="home-search">
-        <form action="/companions" method="get" className="flex gap-2" role="search">
+        <form action="/companions" method="get" className="relative" role="search">
+          <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input name="q" type="search" placeholder={t("simple.searchPh")} aria-label={t("search.go")}
-            className="min-h-12 w-full flex-1 rounded-full border border-line bg-white px-4" />
-          <button className="btn btn-primary !px-5">{t("search.go")}</button>
+            className="w-full !min-h-14 !rounded-full !border-line !bg-soft !pl-12 !pr-28 shadow-inner" />
+          <button className="btn btn-primary absolute right-1.5 top-1/2 !min-h-11 -translate-y-1/2 !px-5">{t("search.go")}</button>
         </form>
+        <nav aria-label="Activity groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="home-groups">
+          {CATEGORY_GROUPS.map((g) => (
+            <Link key={g.key} href={`/companions?group=${g.key}`} className={chip} data-testid={`group-${g.key}`}>
+              <span aria-hidden="true">{g.icon}</span> {lang === "am" ? g.labelAm : g.label}
+            </Link>
+          ))}
+          <Link href="/experiences" className={chip}>{t("home2.allActivities")} →</Link>
+        </nav>
+      </section>
+
+      <section className="space-y-4" data-testid="home-companions">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-2xl font-bold">{t("home2.companions")}</h2>
+          {all.length > 0 && <Link href="/companions" className="text-sm font-semibold text-brand">{t("simple.seeAll")} ({all.length})</Link>}
+        </div>
+        {shown.length === 0 ? (
+          <p className="card muted" data-testid="no-companions">{t("simple.empty")}</p>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+          </ul>
+        )}
+        {all.length > shown.length && <Link href="/companions" className="btn btn-ghost w-full">{t("simple.search")}</Link>}
       </section>
 
       <section className="space-y-3" data-testid="home-categories">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-bold">{t("simple.categories")}</h2>
-          <Link href="/experiences" className="text-sm underline">{t("simple.allCategories")} ({CATEGORY_KEYS.length})</Link>
+          <h2 className="text-2xl font-bold">{t("simple.categories")}</h2>
+          <Link href="/experiences" className="text-sm font-semibold text-brand">{t("simple.allCategories")} ({CATEGORY_KEYS.length})</Link>
         </div>
-        <ul className="grid grid-cols-3 gap-2">
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {topCategories.map(({ k, n }) => (
             <li key={k}>
-              <Link href={`/companions?category=${k}`} className="card flex h-full flex-col items-center gap-1 !p-2 text-center hover:border-brand" data-testid={`home-cat-${k}`}>
-                <span className="text-2xl" aria-hidden="true">{CATEGORIES[k].icon}</span>
+              <Link href={`/companions?category=${k}`} className="flex h-full flex-col items-center gap-1 rounded-2xl bg-soft p-3 text-center hover:bg-brand-soft" data-testid={`home-cat-${k}`}>
+                <span className="text-3xl" aria-hidden="true">{CATEGORIES[k].icon}</span>
                 <span className="text-xs font-semibold leading-tight">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
-                {n > 0 && <span className="text-[11px] text-brand">{n}</span>}
+                {n > 0 && <span className="text-[11px] font-semibold text-brand">{n}</span>}
               </Link>
             </li>
           ))}
         </ul>
       </section>
 
-      <section className="space-y-3" data-testid="home-companions">
-        <div className="flex items-baseline justify-between">
-          <h2 className="text-xl font-bold">{t("simple.companions")}</h2>
-          {all.length > shown.length && <Link href="/companions" className="text-sm underline">{t("simple.seeAll")} ({all.length})</Link>}
-        </div>
-        {shown.length === 0 ? (
-          <p className="card muted" data-testid="no-companions">{t("simple.empty")}</p>
-        ) : (
-          <ul className="space-y-3">
-            {shown.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
-          </ul>
-        )}
-        {all.length > 0 && <Link href="/companions" className="btn btn-ghost w-full">{t("simple.search")}</Link>}
+      <section className="space-y-3">
+        <h2 className="text-2xl font-bold">{t("home.howTitle")}</h2>
+        <ol className="grid gap-3 sm:grid-cols-3" data-testid="how-it-works">
+          {HOW.map(([icon, title, text], i) => (
+            <li key={title} className="flex items-start gap-3 sm:block sm:space-y-2">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-2xl" aria-hidden="true">{icon}</span>
+              <span><strong className="block">{i + 1}. {title}</strong><span className="text-sm text-muted">{text}</span></span>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <p className="text-sm muted">
+      {viewer?.role !== "COMPANION" && (
+        <Link href="/earn" className="flex items-center justify-between gap-3 rounded-3xl bg-brand p-5 text-white" data-testid="home-earn">
+          <span>
+            <strong className="block text-lg">{t("home2.earnTitle")}</strong>
+            <span className="text-sm text-white/85">{t("home2.earnText")}</span>
+          </span>
+          <span className="shrink-0 rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand">{t("home2.earnCta")}</span>
+        </Link>
+      )}
+
+      <p className="text-sm text-muted">
         {t("simple.platonic")} <Link href="/verification" className="underline">{t("simple.safe")}</Link>
       </p>
     </div>

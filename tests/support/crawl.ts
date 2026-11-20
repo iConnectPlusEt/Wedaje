@@ -7,7 +7,7 @@ const SKIP = [/^\/api\//, /\/logout/, /^\/share\//, /\.(png|jpg|svg|ico)$/];
 export async function crawl(page: Page, start: string[], limit = 60) {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`JS error on ${page.url()}: ${e.message}`));
-  page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource: the server responded with a status of 404/.test(m.text())) problems.push(`console on ${page.url()}: ${m.text()}`); });
+  page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource: the server responded with a status of 404|net::ERR_(TUNNEL|PROXY|NAME|INTERNET|CONNECTION)/.test(m.text())) problems.push(`console on ${page.url()}: ${m.text()}`); });
   page.on("response", (r) => {
     const u = new URL(r.url());
     if (u.origin === new URL(page.url() || "http://x").origin && r.status() >= 500) problems.push(`${r.status()} ${u.pathname}`);

@@ -15,7 +15,7 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
       <h1 className="mb-4 text-2xl font-bold">{t("auth.code")}</h1>
       <Notice error={error} />
       {DEMO_MODE && (
-        <p className="mb-4 rounded-xl bg-amber-50 p-3" data-testid="demo-code">
+        <p className="mb-4 rounded-xl bg-accent-soft p-3" data-testid="demo-code">
           {t("auth.demoCode")} <strong>{session.pending.code}</strong>
         </p>
       )}

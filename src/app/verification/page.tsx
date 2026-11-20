@@ -21,8 +21,8 @@ export default async function VerificationPage() {
       <h1 className="text-2xl font-bold">How we verify</h1>
       <ol className="space-y-3" data-testid="levels">
         {levels.map((l, i) => (
-          <li key={l.name} className={`card flex items-start gap-3 ${l.done ? "border-green-300" : ""}`}>
-            <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold ${l.done ? "bg-brand text-white" : "bg-stone-100"}`}>{l.done ? "✓" : i + 1}</span>
+          <li key={l.name} className={`card flex items-start gap-3 ${l.done ? "border-brand" : ""}`}>
+            <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold ${l.done ? "bg-brand text-white" : "bg-soft"}`}>{l.done ? "✓" : i + 1}</span>
             <span className="flex-1 space-y-1">
               <strong className="block">{l.name}</strong>
               <span className="block text-sm">{l.what}</span>
@@ -32,7 +32,7 @@ export default async function VerificationPage() {
           </li>
         ))}
       </ol>
-      <p className="rounded-xl bg-amber-50 p-3 text-sm"><strong>What we check, honestly:</strong> identity and face, by a person on our team. This is not a criminal background check, and nobody can promise a stranger is safe. That is why every meeting is in a public place, with check-in, a share link and SOS.</p>
+      <p className="rounded-xl bg-accent-soft p-3 text-sm"><strong>What we check, honestly:</strong> identity and face, by a person on our team. This is not a criminal background check, and nobody can promise a stranger is safe. That is why every meeting is in a public place, with check-in, a share link and SOS.</p>
     </div>
   );
 }

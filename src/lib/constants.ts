@@ -9,15 +9,31 @@ export const CATEGORIES = {
   EVENT: { minHours: 3, icon: "🎉", label: "Event plus-one", labelAm: "የዝግጅት አጋር", detail: "Weddings, work events, concerts", detailAm: "ሠርግ፣ የሥራ ዝግጅት፣ ኮንሰርት" },
   FESTIVAL: { minHours: 3, icon: "✨", label: "Holidays and festivals", labelAm: "በዓላት", detail: "Meskel, Timket, Christmas and Eid in the city", detailAm: "መስቀል፣ ጥምቀት፣ ገና እና ኢድ በከተማው" },
   CINEMA: { minHours: 2, icon: "🎬", label: "Cinema and shows", labelAm: "ሲኒማ እና ትርኢቶች", detail: "Films, theatre, comedy and live music", detailAm: "ፊልም፣ ቲያትር፣ ኮሜዲ እና ሙዚቃ" },
-  ACTIVITY: { minHours: 2, icon: "🥾", label: "Walks and sport", labelAm: "የእግር ጉዞ እና ስፖርት", detail: "Entoto mornings, gym, football, running", detailAm: "እንጦጦ፣ ጂም፣ ኳስ፣ ሩጫ" },
+  ACTIVITY: { minHours: 2, icon: "🥾", label: "Walks and hikes", labelAm: "የእግር ጉዞ", detail: "Entoto mornings, parks and city walks", detailAm: "እንጦጦ፣ መናፈሻዎች እና የከተማ የእግር ጉዞ" },
+  FITNESS: { minHours: 1, icon: "🏃", label: "Gym and running buddy", labelAm: "የጂም እና የሩጫ ጓደኛ", detail: "Train together, football, table tennis", detailAm: "አብሮ ስፖርት፣ ኳስ፣ ፒንግፖንግ" },
   GAMES: { minHours: 1, icon: "♟️", label: "Games", labelAm: "ጨዋታዎች", detail: "Chess, cards, board games and table tennis", detailAm: "ቼዝ፣ ካርታ፣ የሰሌዳ ጨዋታዎች እና ፒንግፖንግ" },
   PHOTO: { minHours: 2, icon: "📷", label: "Photo walk", labelAm: "የፎቶ ጉዞ", detail: "Explore and take great photos of Addis", detailAm: "አዲስ አበባን እየጎበኙ ምርጥ ፎቶ ማንሳት" },
   CONVERSATION: { minHours: 1, icon: "🗣️", label: "Language practice", labelAm: "የቋንቋ ልምምድ", detail: "Practise Amharic, English or another language", detailAm: "አማርኛ፣ እንግሊዝኛ ወይም ሌላ ቋንቋ ልምምድ" },
   STUDY: { minHours: 1, icon: "📚", label: "Study buddy", labelAm: "የጥናት ጓደኛ", detail: "Study together at a library or café", detailAm: "በቤተ መጻሕፍት ወይም ካፌ አብሮ ማጥናት" },
+  SKILL: { minHours: 2, icon: "🎨", label: "Learn a skill", labelAm: "ክህሎት ይማሩ", detail: "Music, art, dance or a cooking class together", detailAm: "ሙዚቃ፣ ሥዕል፣ ዳንስ ወይም የምግብ ማብሰል ትምህርት" },
+  TECH: { minHours: 1, icon: "📱", label: "Phone and tech help", labelAm: "የስልክ እና የቴክኖሎጂ እገዛ", detail: "Set up a phone, Telebirr, apps, at a café", detailAm: "ስልክ፣ ቴሌብር፣ መተግበሪያዎች ማዘጋጀት፣ በካፌ" },
   NEWCOMER: { minHours: 2, icon: "🧭", label: "New in Addis help", labelAm: "ለአዲስ መጪዎች እገዛ", detail: "SIM card, taxis, neighbourhoods, first days", detailAm: "ሲም ካርድ፣ ታክሲ፣ ሰፈሮች፣ የመጀመሪያ ቀናት" },
+  AIRPORT: { minHours: 1, icon: "✈️", label: "Airport welcome", labelAm: "የአውሮፕላን ማረፊያ አቀባበል", detail: "A friendly face in the arrivals hall", detailAm: "በመድረሻ አዳራሽ ደስ የሚል አቀባበል" },
+  CLINIC: { minHours: 2, icon: "🏥", label: "Clinic or hospital visit", labelAm: "የክሊኒክ ወይም የሆስፒታል ጉብኝት", detail: "Someone to go with you and wait with you", detailAm: "አብሮዎት የሚሄድ እና የሚጠብቅ ሰው" },
+  ERRANDS: { minHours: 2, icon: "📋", label: "Errands and offices", labelAm: "ጉዳዮች እና ቢሮዎች", detail: "Company in queues at banks and offices", detailAm: "በባንክ እና በቢሮ ሰልፍ አብሮ መሆን" },
+  ELDER: { minHours: 2, icon: "🤝", label: "Company for older parents", labelAm: "ለአረጋውያን ወላጆች ጓደኝነት", detail: "Coffee or a park walk with your parents, for families abroad", detailAm: "ከወላጆችዎ ጋር ቡና ወይም የእግር ጉዞ፣ ለውጭ ላሉ ቤተሰቦች" },
 } as const;
 
 export type CategoryKey = keyof typeof CATEGORIES;
+
+/** Activities grouped for browsing. Every activity takes place in public places. */
+export const CATEGORY_GROUPS: { key: string; label: string; labelAm: string; icon: string; items: CategoryKey[] }[] = [
+  { key: "social", label: "Social", labelAm: "ማኅበራዊ", icon: "☕", items: ["COFFEE", "FOOD", "CINEMA", "GAMES", "EVENT", "FESTIVAL"] },
+  { key: "explore", label: "Explore Addis", labelAm: "አዲስ አበባን ያስሱ", icon: "🗺️", items: ["GUIDE", "MUSEUM", "PHOTO", "SHOPPING"] },
+  { key: "learn", label: "Learn", labelAm: "ይማሩ", icon: "📚", items: ["CONVERSATION", "STUDY", "SKILL", "TECH"] },
+  { key: "active", label: "Active", labelAm: "ንቁ", icon: "🥾", items: ["ACTIVITY", "FITNESS"] },
+  { key: "care", label: "Help and care", labelAm: "እገዛ እና እንክብካቤ", icon: "🤝", items: ["NEWCOMER", "AIRPORT", "CLINIC", "ERRANDS", "ELDER"] },
+];
 export const CATEGORY_KEYS = Object.keys(CATEGORIES) as CategoryKey[];
 
 export const AREAS = ["Bole", "Kazanchis", "Piassa", "Sarbet", "CMC", "Megenagna", "Arat Kilo", "Old Airport"] as const;

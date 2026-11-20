@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   description: "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#1f6f4a" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { t, lang } = await getT();
@@ -21,12 +21,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} className={geist.variable}>
       <body className="min-h-screen antialiased">
         {DEMO_MODE ? (
-          <div className="bg-accent/30 px-4 py-2 text-center text-sm" role="note">
+          <div className="bg-brand-soft px-4 py-2 text-center text-xs text-brand-dark" role="note">
             {t("demo.banner")}
           </div>
         ) : (
           paymentsMode() === "off" && (
-            <div className="bg-accent/30 px-4 py-2 text-center text-sm" role="note">
+            <div className="bg-brand-soft px-4 py-2 text-center text-xs text-brand-dark" role="note">
               {t("pilot.banner")}
             </div>
           )

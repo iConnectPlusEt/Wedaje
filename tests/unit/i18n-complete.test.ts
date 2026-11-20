@@ -19,3 +19,12 @@ describe("Amharic is complete", () => {
     }
   });
 });
+
+import { CATEGORY_GROUPS, CATEGORY_KEYS } from "@/lib/constants";
+describe("activity groups", () => {
+  it("every activity is in exactly one group", () => {
+    const grouped = CATEGORY_GROUPS.flatMap((g) => g.items);
+    expect([...grouped].sort()).toEqual([...CATEGORY_KEYS].sort());
+    expect(new Set(grouped).size).toBe(grouped.length);
+  });
+});

@@ -1,15 +1,15 @@
 const STYLES: Record<string, string> = {
-  REQUESTED: "bg-amber-100 text-amber-900",
+  REQUESTED: "bg-accent-soft text-accent-dark",
   ACCEPTED: "bg-blue-100 text-blue-900",
-  PAID: "bg-green-100 text-green-900",
-  IN_PROGRESS: "bg-emerald-200 text-emerald-950",
-  COMPLETED: "bg-stone-200 text-stone-800",
-  ENDED_EARLY: "bg-stone-200 text-stone-800",
-  CANCELLED: "bg-stone-100 text-stone-500",
-  DECLINED: "bg-stone-100 text-stone-500",
-  EXPIRED: "bg-stone-100 text-stone-600",
-  HELD: "bg-green-100 text-green-900",
-  RELEASED: "bg-stone-200 text-stone-800",
+  PAID: "bg-brand-soft text-brand-dark",
+  IN_PROGRESS: "bg-brand-soft text-brand-dark",
+  COMPLETED: "bg-line text-ink",
+  ENDED_EARLY: "bg-line text-ink",
+  CANCELLED: "bg-soft text-muted",
+  DECLINED: "bg-soft text-muted",
+  EXPIRED: "bg-soft text-ink",
+  HELD: "bg-brand-soft text-brand-dark",
+  RELEASED: "bg-line text-ink",
   FROZEN: "bg-red-100 text-red-900",
   REFUNDED: "bg-purple-100 text-purple-900",
 };
@@ -32,7 +32,7 @@ const LABELS: Record<string, string> = {
 
 export function StatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${STYLES[status] ?? "bg-stone-100"}`}>
+    <span className={`inline-block rounded-full px-3 py-1 text-sm font-semibold ${STYLES[status] ?? "bg-soft"}`}>
       {LABELS[status] ?? status}
     </span>
   );

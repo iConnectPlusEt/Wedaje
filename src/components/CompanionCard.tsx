@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { Avatar } from "@/components/Avatar";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { formatEtb } from "@/lib/pricing";
 
-/** Public companion card: photo, first name, badge, area, languages, rate, tags, reply time and last active. */
+/** Full-width photo card: big photo with badges, then name and age, area, headline, activities and price. */
 export function CompanionCard({ c, photo, lang, labels }: {
   c: ListedCompanion;
   photo: string | null;
@@ -12,37 +11,43 @@ export function CompanionCard({ c, photo, lang, labels }: {
   labels: { verified: string; perHour: string; isNew: string; today: string; photos?: string };
 }) {
   const p = c.profile;
-  const tags = [...p.categories.split(",").filter(isCategory).map((k) => (lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label)).slice(0, 2), ...p.interests.split(",").filter(Boolean).slice(0, 2), ...p.languages.split(",").filter(Boolean).slice(0, 2)].slice(0, 5);
+  const cats = p.categories.split(",").filter(isCategory);
+  const hue = p.avatarHue;
   return (
-    <Link href={`/companions/${c.user.id}`} className="card block space-y-3 hover:border-brand" data-testid={`companion-${c.user.name}`}>
-      <div className="flex items-start gap-3">
-        <Avatar name={c.user.name} hue={p.avatarHue} size={56} src={photo} />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="flex flex-wrap items-center gap-2">
-            <strong className="text-lg [overflow-wrap:normal]">{c.user.name}{c.age ? `, ${c.age}` : ""}</strong>
-            {c.reviewCount === 0 ? (
-              <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">{labels.isNew}</span>
-            ) : (
-              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">★ {c.rating!.toFixed(1)} · {c.completed}</span>
-            )}
-            {c.today && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-white">{labels.today}</span>}
-          </p>
-          <p className="font-bold" data-testid="card-price">{formatEtb(p.hourlyRate)} <span className="text-sm font-normal muted">/ {labels.perHour}</span></p>
-          {p.headline && <p className="text-sm font-medium" data-testid="card-headline">{p.headline}</p>}
-          <p className="text-sm text-brand">✓ {labels.verified}{c.photos > 1 ? <span className="muted"> · {c.photos} {labels.photos ?? "photos"}</span> : null}</p>
-          <p className="text-sm muted">{[p.occupation, p.areas.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</p>
+    <Link href={`/companions/${c.user.id}`} className="group block overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition hover:shadow-md" data-testid={`companion-${c.user.name}`}>
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-soft">
+        {photo ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image; next/image would cache it publicly
+          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" data-testid="avatar-photo" loading="lazy" />
+        ) : (
+          <div aria-hidden="true" className="flex h-full w-full items-center justify-center text-7xl font-extrabold text-white/90"
+            style={{ background: `linear-gradient(135deg, #0f766e, hsl(${hue} 55% 45%))` }}>
+            {c.user.name.slice(0, 1).toUpperCase()}
+          </div>
+        )}
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {c.reviewCount === 0
+            ? <span className="pill bg-white text-accent-dark shadow-sm">{labels.isNew}</span>
+            : <span className="pill bg-white text-ink shadow-sm">★ {c.rating!.toFixed(1)} · {c.completed}</span>}
+          {c.today && <span className="pill bg-brand text-white shadow-sm">{labels.today}</span>}
         </div>
+        {c.photos > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">📷 {c.photos} {labels.photos ?? "photos"}</span>}
       </div>
-      {tags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {tags.map((t) => <span key={t} className="rounded-full bg-stone-100 px-2.5 py-1 text-xs">{t}</span>)}
+      <div className="space-y-1 p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <strong className="text-lg [overflow-wrap:normal]">{c.user.name}{c.age ? `, ${c.age}` : ""}</strong>
+          <span className="shrink-0 font-bold" data-testid="card-price">{formatEtb(p.hourlyRate)} <span className="text-sm font-normal text-muted">/ {labels.perHour}</span></span>
         </div>
-      )}
-      {(c.reply || c.active) && (
-        <p className="flex justify-between gap-2 border-t border-line pt-2 text-xs muted">
-          <span>{c.reply ?? ""}</span><span>{c.active ?? ""}</span>
-        </p>
-      )}
+        <p className="text-sm text-muted">{[p.occupation, p.areas.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</p>
+        {p.headline && <p className="text-sm font-medium" data-testid="card-headline">{p.headline}</p>}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {cats.slice(0, 3).map((k) => (
+            <span key={k} className="rounded-full bg-soft px-2.5 py-1 text-xs">{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
+          ))}
+          {cats.length > 3 && <span className="text-xs text-muted">+{cats.length - 3}</span>}
+        </div>
+        <p className="pt-1 text-xs text-brand">✓ {labels.verified}{c.active ? <span className="text-muted"> · {c.active}</span> : null}</p>
+      </div>
     </Link>
   );
 }

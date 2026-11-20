@@ -1,7 +1,7 @@
 import { saveCompanionProfile } from "@/app/actions/profile";
 import type { T } from "@/i18n";
 import { PhotoInput } from "@/components/PhotoInput";
-import { AREAS, CATEGORIES, CATEGORY_KEYS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, MIN_AGE } from "@/lib/constants";
+import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, MIN_AGE } from "@/lib/constants";
 
 type Profile = {
   bio: string; categories: string; areas: string; languages: string; hourlyRate: number; personality: string; interests: string;
@@ -19,7 +19,7 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
   return (
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
-        <label key={o.value} className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 has-[:checked]:border-brand has-[:checked]:bg-green-50">
+        <label key={o.value} className="flex min-h-11 items-center gap-2 rounded-full border-2 border-line bg-white px-4 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
           <input type="checkbox" name={name} value={o.value} defaultChecked={selected.includes(o.value)} className="h-4 w-4" />
           {o.label}
         </label>
@@ -31,11 +31,19 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
 export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T }) {
   const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const picked = p?.categories.split(",") ?? [];
   const offer = (
-    <div className="field">
+    <div className="field" data-testid="offer-groups">
       <span className="label">{t("cf.offer")}</span>
-      <Chips name="categories" selected={p?.categories.split(",") ?? []}
-        options={CATEGORY_KEYS.map((k) => ({ value: k, label: lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label }))} />
+      <div className="space-y-3">
+        {CATEGORY_GROUPS.map((g) => (
+          <div key={g.key}>
+            <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{g.icon} {lang === "am" ? g.labelAm : g.label}</p>
+            <Chips name="categories" selected={picked}
+              options={g.items.map((k) => ({ value: k, label: `${CATEGORIES[k].icon} ${lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}` }))} />
+          </div>
+        ))}
+      </div>
     </div>
   );
   const area = (

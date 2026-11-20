@@ -149,6 +149,8 @@ model Booking {
   companionFee       Int
   serviceFee         Int
   transportFee       Int
+  wedajFee           Int       @default(0) // 10% of the companion's price; the companion owes it once the meeting is completed
+  feePaidAt          DateTime? // when the safety team confirmed the companion paid the fee (Telebirr)
   total              Int
   note               String?
   status             String    @default("REQUESTED")

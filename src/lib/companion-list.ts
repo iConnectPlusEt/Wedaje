@@ -2,13 +2,14 @@
 // New companions get default open times (10 am - 8 pm daily), so approval alone makes them visible.
 import { db } from "./db";
 import { availableToday } from "./availability";
-import { ageFrom, isCategory } from "./constants";
+import { CATEGORY_GROUPS, ageFrom, isCategory } from "./constants";
 import { isSort, matchesSearch, sortCompanions } from "./search";
+import { feeSummary } from "./fees";
 import { isReviewPublic, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "./trust";
 
 export type ListFilters = {
   category?: string; area?: string; language?: string; maxPrice?: number; women?: boolean; today?: boolean;
-  q?: string; age?: string; sort?: string;
+  q?: string; age?: string; sort?: string; group?: string;
 };
 
 /** Age bands for the filter, e.g. "18-25". */
@@ -33,12 +34,21 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
   });
   const completed = await db.booking.groupBy({ by: ["companionId"], where: { status: { in: ["COMPLETED", "ENDED_EARLY"] } }, _count: true });
   const completedBy = new Map(completed.map((c) => [c.companionId, c._count]));
+  // Companions more than 7 days late with their Wedaj fee are paused until they pay.
+  const unpaid = await db.booking.findMany({
+    where: { companionId: { in: users.map((u) => u.id) }, status: { in: ["COMPLETED", "ENDED_EARLY"] }, wedajFee: { gt: 0 }, feePaidAt: null },
+    select: { companionId: true, wedajFee: true, status: true, feePaidAt: true, endedAt: true, startAt: true, hours: true },
+  });
+  const paused = new Set(users.map((u) => u.id).filter((id) => feeSummary(unpaid.filter((b) => b.companionId === id), now).overdue));
 
   const [ageMin, ageMax] = (AGE_BANDS as readonly string[]).includes(f.age ?? "") ? f.age!.split("-").map(Number) : [0, 999];
   const list = users
     .filter((u) => {
+      if (paused.has(u.id)) return false;
       const p = u.profile!;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
+      const group = CATEGORY_GROUPS.find((g) => g.key === f.group);
+      if (group && !p.categories.split(",").some((c) => (group.items as string[]).includes(c))) return false;
       if (f.area && !p.areas.split(",").includes(f.area)) return false;
       if (f.language && !p.languages.split(",").includes(f.language)) return false;
       if (f.today && !availableToday(p.slots, now)) return false;

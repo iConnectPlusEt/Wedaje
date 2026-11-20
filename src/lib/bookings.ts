@@ -7,6 +7,7 @@ import { addHours } from "./time";
 import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
 import { paymentsMode } from "./config";
 import { checkinProblem } from "./geo";
+import { feeFor, feeSummary, meetingEnd, shouldAutoComplete, canReportNotHappened } from "./fees";
 import type { CurrentUser } from "./auth";
 
 export class BookingError extends Error {}
@@ -84,8 +85,19 @@ export async function requestBooking(
       serviceFee: price.serviceFee,
       transportFee: price.transportFee,
       total: price.total,
+      // Paid in person (pilot): the companion owes Wedaj 10%. With online payment the commission is taken automatically.
+      wedajFee: paymentsMode() === "off" ? feeFor(price.companionFee) : 0,
     },
   });
+}
+
+/** A companion's Wedaj fees: what they owe and whether they are paused for not paying. */
+export async function companionFees(companionId: string, now = new Date()) {
+  const rows = await db.booking.findMany({
+    where: { companionId, status: { in: ["COMPLETED", "ENDED_EARLY"] }, wedajFee: { gt: 0 }, feePaidAt: null },
+    select: { wedajFee: true, status: true, feePaidAt: true, endedAt: true, startAt: true, hours: true },
+  });
+  return feeSummary(rows, now);
 }
 
 function confirmedStatus() {
@@ -99,6 +111,9 @@ export async function respondToBooking(user: CurrentUser, bookingId: string, acc
   if (b.companionId !== user.id) throw new BookingError("Only the companion can respond.");
   if (b.status === "EXPIRED") throw new BookingError("This request expired before it was answered.");
   if (b.status !== "REQUESTED" || b.proposedStartAt) throw new BookingError("This request was already answered.");
+  if (accept && (await companionFees(user.id, now)).overdue) {
+    throw new BookingError("Please pay your Wedaj fee first (see your dashboard). You can accept requests again as soon as it is confirmed.");
+  }
   await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmedStatus() : "DECLINED", respondedAt: now } });
 }
 
@@ -238,6 +253,7 @@ export async function reportBooking(user: CurrentUser, bookingId: string, catego
 /** Creates an alert when a companion misses the halfway safety check-in. Safe to call often. */
 export async function sweepMissedCheckins(now = new Date()) {
   await expireStaleRequests(now);
+  await autoCompleteMeetings(now);
   const live = await db.booking.findMany({
     where: { status: "IN_PROGRESS", safetyCheckinAt: null },
     include: { alerts: { where: { type: "MISSED_CHECKIN" } } },
@@ -248,6 +264,30 @@ export async function sweepMissedCheckins(now = new Date()) {
       await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
     }
   }
+}
+
+/** Meetings nobody ended or reported count as completed 12 hours after they were due to end (so the fee is owed). */
+export async function autoCompleteMeetings(now = new Date()) {
+  const open = await db.booking.findMany({
+    where: { status: { in: ["PAID", "IN_PROGRESS"] }, startAt: { lt: now } },
+    include: { payment: true },
+  });
+  for (const b of open.filter((x) => shouldAutoComplete(x, now))) {
+    await db.booking.update({ where: { id: b.id }, data: { status: "COMPLETED", endedAt: meetingEnd(b) } });
+    if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+  }
+}
+
+/** Either person says the meeting didn't happen (no-show, cancelled on the day). No fee is owed; the safety team can see why. */
+export async function reportNotHappened(user: CurrentUser, bookingId: string, reason: string, now = new Date()) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Not your booking.");
+  if (!canReportNotHappened(b, now)) throw new BookingError("This can be reported from the start time until 12 hours after the meeting.");
+  if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "REPORT_FILED");
+  await db.booking.update({
+    where: { id: b.id },
+    data: { status: "CANCELLED", endedAt: now, endedById: user.id, cancelReason: `Didn't happen: ${reason.slice(0, 180) || "no reason given"}` },
+  });
 }
 
 export async function adminPaymentAction(paymentId: string, event: "ADMIN_RELEASE" | "ADMIN_REFUND" | "REPORT_FILED") {

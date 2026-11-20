@@ -117,7 +117,7 @@ export function BookingStepper(p: StepperProps) {
           {p.places.map((x) => (
             <button key={x.id} type="button" className={choice(x.id === place)} onClick={() => setPlace(x.id)} data-testid="place-option">
               <strong className="block">{x.name}</strong>
-              <span className={`text-sm ${x.partner ? "text-brand" : "text-amber-800"}`}>{x.tag}</span>
+              <span className={`text-sm ${x.partner ? "text-brand" : "text-accent-dark"}`}>{x.tag}</span>
             </button>
           ))}
           {p.addPlaceHref && <Link href={p.addPlaceHref} className="inline-block text-sm underline" data-testid="add-place">＋ {p.labels.addPlace}</Link>}
@@ -127,7 +127,7 @@ export function BookingStepper(p: StepperProps) {
       {step === 5 && chosen && where && (
         <div className="space-y-3">
           <h3 className="text-lg font-bold">{p.labels.check}</h3>
-          <div className="space-y-1 rounded-2xl bg-stone-50 p-3 text-sm" data-testid="booking-review">
+          <div className="space-y-1 rounded-2xl bg-soft p-3 text-sm" data-testid="booking-review">
             <p><strong>{act?.label}</strong> · {p.companionName}</p>
             <p>{chosen.label} ({chosen.ethiopian}) · {h} h</p>
             <p>{where.name}</p>

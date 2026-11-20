@@ -1,43 +1,39 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
-import { getT } from "@/i18n";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { getT } from "@/i18n";
+import { getCurrentUser } from "@/lib/auth";
 
-/** Top bar. On phones it is one short row (logo, language, sign in); the tab bar at the bottom does the rest. */
+/** Top bar: one clean row. On phones the tab bar at the bottom does the navigation; on bigger screens the links sit here. */
 export async function NavBar() {
   const user = await getCurrentUser();
   const { t, lang } = await getT();
-  const link = "whitespace-nowrap rounded-full px-3 py-2 hover:bg-stone-100";
+  const link = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink hover:bg-soft";
   return (
-    <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5">
-        <Link href="/" className="mr-auto whitespace-nowrap text-xl font-bold text-brand">
-          ወዳጅ <span className={`text-base font-semibold text-ink ${user ? "" : "hidden min-[400px]:inline"}`}>Wedaj</span>
+    <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 py-2.5">
+        <Link href="/" className="mr-auto flex items-baseline gap-1.5 whitespace-nowrap" aria-label="Wedaj home">
+          <span className="text-2xl font-extrabold tracking-tight text-brand">Wedaj</span>
+          <span className="hidden text-xs font-semibold text-muted min-[420px]:inline">ወዳጅ</span>
         </Link>
+        <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
+          <Link className={link} href="/companions">{t("nav.browse")}</Link>
+          <Link className={link} href="/earn">{t("earn.nav")}</Link>
+          {user && <Link className={link} href="/dashboard">{t("nav.dashboard")}</Link>}
+          {user?.role === "ADMIN" && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
+          <Link className={link} href="/safety">{t("nav.safety")}</Link>
+          {user && <Link className={link} href="/profile">{t("tab.profile")}</Link>}
+          {user && <form action={logout}><button className={link}>{t("nav.logout")}</button></form>}
+        </nav>
         <Suspense fallback={<span className="w-20" />}><LanguageSwitch lang={lang} /></Suspense>
         {!user && (
           <>
-            <Link className="whitespace-nowrap px-2 py-2 text-sm" href="/login">{t("nav.login")}</Link>
-            <Link className="btn btn-primary shrink-0 whitespace-nowrap !min-h-0 !px-4 !py-2 text-sm" href="/signup">{t("nav.signup")}</Link>
+            <Link className="whitespace-nowrap px-1.5 py-2 text-sm font-medium" href="/login">{t("nav.login")}</Link>
+            <Link className="btn btn-primary shrink-0 whitespace-nowrap !min-h-0 !px-3.5 !py-2 text-sm" href="/signup">{t("nav.signup")}</Link>
           </>
         )}
       </div>
-      <nav className="mx-auto hidden max-w-5xl flex-wrap items-center gap-1 px-3 pb-2 text-sm sm:flex" aria-label="Main">
-        <Link className={link} href="/companions">{t("nav.browse")}</Link>
-        {user && <Link className={link} href="/dashboard">{t("nav.dashboard")}</Link>}
-        {!user && <Link className={link} href="/signup?as=companion">{t("nav.becomeCompanion")}</Link>}
-        {user?.role === "ADMIN" && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
-        <Link className={link} href="/safety">{t("nav.safety")}</Link>
-        <span className="flex-1" />
-        {user && (
-          <>
-            <Link className={link} href="/profile">{t("tab.profile")} ({user.name})</Link>
-            <form action={logout}><button className={link}>{t("nav.logout")}</button></form>
-          </>
-        )}
-      </nav>
     </header>
   );
 }

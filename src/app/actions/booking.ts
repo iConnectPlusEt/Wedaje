@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import {
   BookingError,
   cancelBooking,
+  reportNotHappened,
   checkIn,
   endMeeting,
   loadBookingFor,
@@ -73,6 +74,12 @@ export async function cancelAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
   await run(`/bookings/${id}`, () => cancelBooking(user, id, new Date(), str(form, "reason")), "Booking cancelled.");
+}
+
+export async function notHappenedAction(form: FormData) {
+  const id = str(form, "bookingId");
+  const user = await requireUser(`/bookings/${id}`);
+  await run(`/bookings/${id}`, () => reportNotHappened(user, id, str(form, "reason")), "Thanks. We noted that the meeting didn't happen. No fee is owed.");
 }
 
 export async function suggestTimeAction(form: FormData) {

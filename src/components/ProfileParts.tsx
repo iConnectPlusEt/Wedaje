@@ -1,5 +1,4 @@
 // Building blocks of a companion's public profile: photo strip, header, facts and the "about" sections.
-import { Avatar } from "@/components/Avatar";
 import { CATEGORIES, GOOD_TO_KNOW, isCategory, type CategoryKey } from "@/lib/constants";
 import { WEEKDAYS, WEEKDAYS_AM } from "@/lib/availability";
 import { formatEtb } from "@/lib/pricing";
@@ -13,22 +12,40 @@ type P = {
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const Chip = ({ children }: { children: React.ReactNode }) => <span className="rounded-full border border-line bg-white px-3 py-1 text-sm">{children}</span>;
 
-/** Swipeable photos: the main photo first, then approved extra photos. Falls back to the initial. */
+/** Swipeable photos, edge to edge on phones: the main photo first, then approved extra photos. Falls back to the initial. */
 export function PhotoStrip({ name, hue, photos, t }: { name: string; hue: number; photos: string[]; t: T }) {
   if (!photos.length) {
-    return <div className="flex justify-center rounded-3xl bg-stone-100 py-6"><Avatar name={name} hue={hue} size={128} /></div>;
+    return (
+      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-extrabold text-white/90 sm:mx-0 sm:mt-0 sm:rounded-3xl"
+        style={{ background: `linear-gradient(135deg, #0f766e, hsl(${hue} 55% 45%))` }}>
+        {name.slice(0, 1).toUpperCase()}
+      </div>
+    );
   }
   return (
-    <div className="-mx-4 sm:mx-0" data-testid="photo-strip">
-      <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-2 sm:px-0">
+    <div className="-mx-4 -mt-6 sm:mx-0 sm:mt-0" data-testid="photo-strip">
+      <ul className="flex snap-x snap-mandatory overflow-x-auto sm:gap-2">
         {photos.map((src, i) => (
-          <li key={src} className={`shrink-0 snap-center ${photos.length === 1 ? "w-full" : "w-[82%] sm:w-[48%]"}`}>
+          <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
-            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/5] w-full rounded-3xl object-cover" />
+            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/5] w-full object-cover sm:rounded-3xl" />
+            {photos.length > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">{i + 1} / {photos.length}</span>}
           </li>
         ))}
       </ul>
-      {photos.length > 1 && <p className="px-4 text-xs muted sm:px-0">{photos.length} {t("pp.swipe")}</p>}
+      {photos.length > 1 && <p className="px-4 pt-2 text-xs text-muted sm:px-0">{t("pp.swipe")}</p>}
+    </div>
+  );
+}
+
+/** Phones: the price and Book button stay at the bottom of the screen, above the tab bar. */
+export function BookBar({ price, label }: { price: string; label: string }) {
+  return (
+    <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
+      <div className="flex items-center justify-between gap-3">
+        <strong>{price}</strong>
+        <a href="#book" className="btn btn-primary !min-h-11 !px-6">{label}</a>
+      </div>
     </div>
   );
 }
@@ -50,14 +67,14 @@ export function ProfileHeader({ name, age, p, badge, verified, perHour }: { name
 /** The four numbers people look at first. */
 export function TrustStats({ items }: { items: { label: string; value: string }[] }) {
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="trust-stats">
+    <dl className="grid grid-cols-4 divide-x divide-line rounded-2xl bg-soft py-3 text-center" data-testid="trust-stats">
       {items.map((i) => (
-        <div key={i.label} className="card !p-3 text-center">
-          <strong className="block">{i.value}</strong>
-          <span className="text-xs muted">{i.label}</span>
+        <div key={i.label} className="px-1">
+          <dd className="text-sm font-bold [overflow-wrap:normal]">{i.value}</dd>
+          <dt className="text-[11px] leading-tight text-muted">{i.label}</dt>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -94,7 +111,7 @@ export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slot
       </section>
 
       {p.idealMeetup && (
-        <section className="rounded-3xl bg-green-50 p-4" data-testid="ideal-meetup">
+        <section className="rounded-3xl bg-brand-soft p-4" data-testid="ideal-meetup">
           <h2 className="mb-1 font-bold text-brand-dark">{t("pp.meetup")}</h2>
           <p>“{p.idealMeetup}”</p>
         </section>

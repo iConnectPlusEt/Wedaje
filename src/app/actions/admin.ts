@@ -28,6 +28,15 @@ export async function reviewVerificationAction(form: FormData) {
     }),
     db.user.update({ where: { id: v.userId }, data: { verificationStatus: approve ? "APPROVED" : "REJECTED" } }),
   ]);
+  // One check: the safety team compared the profile photo with the selfie and ID, so approving the ID approves the photo too.
+  if (approve) {
+    const u = await db.user.findUnique({ where: { id: v.userId }, select: { photo: true, pendingPhoto: true } });
+    if (u?.pendingPhoto) {
+      await db.user.update({ where: { id: v.userId }, data: { photo: u.pendingPhoto, pendingPhoto: null, photoStatus: "APPROVED" } });
+      if (u.photo) await deleteProfilePhoto(u.photo).catch(() => {});
+      await audit(admin.id, "photo.approve", v.userId);
+    }
+  }
   await audit(admin.id, approve ? "verification.approve" : "verification.reject", v.userId);
   redirect("/admin");
 }
@@ -175,4 +184,16 @@ export async function resetPasswordAction(form: FormData) {
     httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/admin", maxAge: 120,
   });
   redirect("/admin#password-help");
+}
+
+/** The companion sent their Wedaj fee by Telebirr: mark all their completed, unpaid meetings as paid. */
+export async function markFeesPaidAction(form: FormData) {
+  const admin = await requireAdmin();
+  const companionId = str(form, "companionId");
+  const { count } = await db.booking.updateMany({
+    where: { companionId, status: { in: ["COMPLETED", "ENDED_EARLY"] }, wedajFee: { gt: 0 }, feePaidAt: null },
+    data: { feePaidAt: new Date() },
+  });
+  await audit(admin.id, `fees.paid:${count}`, companionId);
+  redirect("/admin#fees");
 }

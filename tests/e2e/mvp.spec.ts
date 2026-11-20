@@ -22,6 +22,8 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     const companion = await newPage(browser, baseURL!);
     await companion.goto("/");
     await companion.getByRole("link", { name: "Earn as a companion" }).first().click();
+    await expect(companion.getByTestId("earn-page")).toBeVisible();
+    await companion.getByTestId("earn-start").click();
     await expect(companion.getByTestId("signup-steps")).toContainText("Step 1 of 4");
     await companion.getByLabel("First name").fill(NEW_COMPANION.name);
     await companion.getByLabel(/phone number/i).fill(NEW_COMPANION.phone);
@@ -80,7 +82,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
 
     // Visible on the home page straight away, with no extra steps.
     await customer.goto("/");
-    await expect(customer.getByTestId("home-companions").getByTestId(`companion-${NEW_COMPANION.name}`)).toBeVisible();
+    const card = customer.getByTestId("home-companions").getByTestId(`companion-${NEW_COMPANION.name}`);
+    await expect(card).toBeVisible();
+    // Approving the ID also approved the profile photo, so the card shows it straight away.
+    await expect(card.getByTestId("avatar-photo")).toBeVisible();
+    expect((await db.user.findFirstOrThrow({ where: { phone: NEW_COMPANION.phone } })).photoStatus).toBe("APPROVED");
     const me = await newPage(browser, baseURL!);
     await login(me, NEW_COMPANION.phone);
     await me.goto("/dashboard");
@@ -235,7 +241,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await customer.goto("/companions");
     await customer.getByTestId("companion-Abel").click();
     const form = customer.getByTestId("booking-stepper");
-    await form.getByRole("button", { name: /Walks and sport/ }).click();
+    await form.getByRole("button", { name: /Walks and hikes/ }).click();
     await form.getByTestId("step-next").click();
     const day = addisSlot(3, 20).slice(0, 10);
     await form.locator(`[data-testid="day-options"] button[data-day="${day}"]`).click();

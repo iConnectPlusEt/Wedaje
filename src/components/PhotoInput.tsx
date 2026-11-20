@@ -69,7 +69,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   return (
     <div className="field">
       <label htmlFor={name} className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-3">
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-stone-100 text-2xl" aria-hidden="true">
+        <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft text-2xl" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : "📷"}
         </span>

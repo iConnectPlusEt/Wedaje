@@ -153,7 +153,7 @@ export function Chat({
       <p className="mb-2 text-sm muted">{labels.note}</p>
       <div className="mb-3 max-h-72 space-y-2 overflow-y-auto" aria-live="polite">
         {messages.map((m) => (
-          <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? "ml-auto bg-brand text-white" : "bg-stone-100"} ${m.blocked ? "italic opacity-70" : ""}`}>
+          <div key={m.id} className={`max-w-[85%] rounded-2xl px-3 py-2 ${m.mine ? "ml-auto bg-brand text-white" : "bg-soft"} ${m.blocked ? "italic opacity-70" : ""}`}>
             {!m.mine && <p className="text-xs font-bold">{m.name}</p>}
             <p className="whitespace-pre-wrap break-words">{m.text}</p>
           </div>

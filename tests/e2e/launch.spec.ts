@@ -74,12 +74,12 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     await expect(person).toHaveURL(new RegExp(`/companions/${hanna.id}`));
   });
 
-  test("14 activities: browse by activity, and an activity nobody offers yet still shows people", async ({ browser, baseURL }) => {
+  test("21 activities: browse by activity, and an activity nobody offers yet still shows people", async ({ browser, baseURL }) => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
     await expect(visitor.getByTestId("home-categories").locator("a[data-testid^=home-cat-]")).toHaveCount(6);
     await visitor.getByTestId("home-categories").getByRole("link", { name: /^All/ }).click();
-    await expect(visitor.locator("[data-testid^=exp-]")).toHaveCount(14);
+    await expect(visitor.locator("a[data-testid^=exp-]")).toHaveCount(21);
     await visitor.getByTestId("exp-MUSEUM").click();
     await expect(visitor.getByTestId("companion-Selam")).toBeVisible();
     await expect(visitor.getByTestId("result-count")).toContainText("1");

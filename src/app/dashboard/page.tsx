@@ -5,7 +5,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 import { WEEKDAYS, shortAddis } from "@/lib/availability";
-import { expireStaleRequests } from "@/lib/bookings";
+import { autoCompleteMeetings, companionFees, expireStaleRequests } from "@/lib/bookings";
+import { wedajTelebirr } from "@/lib/fees";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
@@ -25,6 +26,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const { t } = await getT();
   const now = new Date();
   await expireStaleRequests(now);
+  await autoCompleteMeetings(now);
+  const fees = user.profile ? await companionFees(user.id, now) : null;
+  const paidFees = user.profile
+    ? await db.booking.aggregate({ where: { companionId: user.id, feePaidAt: { not: null } }, _sum: { wedajFee: true } })
+    : null;
   const bookings = await db.booking.findMany({
     where: { OR: [{ customerId: user.id }, { companionId: user.id }] },
     include: { customer: true, companion: true, venue: true },
@@ -48,7 +54,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <StatusBadge status={b.status} />
         </Link>
         {waiting && (
-          <p className="text-sm text-amber-800" data-testid="expires-in">
+          <p className="text-sm text-accent-dark" data-testid="expires-in">
             {iAmCustomer ? `${other.name} has ${timeLeft(b.expiresAt!, now)} to answer. If not, the request ends and nothing is owed.` : `Answer within ${timeLeft(b.expiresAt!, now)}, or the request expires.`}
           </p>
         )}
@@ -122,6 +128,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
           {companion.reply && <p className="text-sm muted">{companion.reply}. Declining is fine; not answering lowers your response rate.</p>}
 
+          {fees && (
+            <section className={`card space-y-2 ${fees.overdue ? "border-2 border-danger" : fees.warn ? "border-2 border-accent" : ""}`} data-testid="fees-card">
+              <h2 className="flex justify-between text-lg font-bold"><span>{t("fee.title")}</span><span>{formatEtb(fees.owed)}</span></h2>
+              {fees.owed === 0 ? (
+                <p className="text-sm muted">{t("fee.none")}</p>
+              ) : (
+                <>
+                  <p className="text-sm">{t("fee.owed").replace("{n}", String(fees.count))}</p>
+                  <p className="rounded-xl bg-soft p-3 text-sm">
+                    {t("fee.how")} <strong className="whitespace-nowrap text-base">{wedajTelebirr()}</strong>. {t("fee.reason")} <strong>{user.phone ?? user.email}</strong>.
+                  </p>
+                  {fees.overdue
+                    ? <p className="text-sm font-semibold text-danger" data-testid="fee-overdue">{t("fee.overdue")}</p>
+                    : <p className={`text-sm ${fees.warn ? "font-semibold text-accent-dark" : "muted"}`}>{t("fee.dueBy")} {shortAddis(fees.dueBy!)}.</p>}
+                </>
+              )}
+              {!!paidFees?._sum.wedajFee && <p className="text-xs muted">{t("fee.paidSoFar")} {formatEtb(paidFees._sum.wedajFee)}</p>}
+            </section>
+          )}
+
           <form action={toggleAvailability} className="card flex items-center justify-between gap-3">
             <span>{user.profile.available ? "You are visible and taking bookings." : "You are paused and hidden."}</span>
             <button className="btn btn-secondary">{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
@@ -130,7 +156,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <form action={saveAvailabilityAction} id="free-times" className="card scroll-mt-4 space-y-3" data-testid="availability-form">
             <h2 className="text-lg font-bold">When you&apos;re free (Addis time)</h2>
             {!companion.slots.length && (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t book you. Add at least one day below.</p>
+              <p className="rounded-xl bg-accent-soft p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t book you. Add at least one day below.</p>
             )}
             {WEEKDAYS.map((day, d) => {
               const s = companion!.slots.find((x) => x.weekday === d);
