@@ -1,4 +1,5 @@
 import { saveCompanionProfile } from "@/app/actions/profile";
+import type { T } from "@/i18n";
 import { PhotoInput } from "@/components/PhotoInput";
 import { AREAS, CATEGORIES, CATEGORY_KEYS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, MIN_AGE } from "@/lib/constants";
 
@@ -28,37 +29,38 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 }
 
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
-export function CompanionForm({ p, name, lang, needsPhoto, editing }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean }) {
+export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T }) {
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
   const offer = (
     <div className="field">
-      <span className="label">What you offer</span>
+      <span className="label">{t("cf.offer")}</span>
       <Chips name="categories" selected={p?.categories.split(",") ?? []}
         options={CATEGORY_KEYS.map((k) => ({ value: k, label: lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label }))} />
     </div>
   );
   const area = (
     <div className="field">
-      <span className="label">Areas you meet in</span>
+      <span className="label">{t("cf.areas")}</span>
       <Chips name="areas" options={AREAS.map((a) => ({ value: a, label: a }))} selected={p?.areas.split(",") ?? []} />
     </div>
   );
   const price = (
     <div className="field">
-      <label className="label" htmlFor="hourlyRate">Your price per hour (ETB)</label>
+      <label className="label" htmlFor="hourlyRate">{t("cf.price")}</label>
       <input id="hourlyRate" name="hourlyRate" type="number" inputMode="numeric" min={200} max={3000} step={50} required defaultValue={p?.hourlyRate ?? 500} />
     </div>
   );
   const bio = (rows: number) => (
     <div className="field">
-      <label className="label" htmlFor="bio">{editing ? "About you" : "A few words about you"}</label>
+      <label className="label" htmlFor="bio">{editing ? t("cf.about") : t("cf.fewWords")}</label>
       <textarea id="bio" name="bio" required minLength={10} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
-        placeholder="I love coffee, history and showing people around Addis." />
-      {editing && <p className="mt-1 text-xs muted">What you enjoy, what people love doing with you. No phone numbers or social media.</p>}
+        placeholder={t("cf.bioPlaceholder")} />
+      {editing && <p className="mt-1 text-xs muted">{t("cf.aboutHelp")}</p>}
     </div>
   );
   const languages = (
     <div className="field">
-      <span className="label">Languages you speak</span>
+      <span className="label">{t("cf.languages")}</span>
       <Chips name="languages" options={LANGUAGES.map((l) => ({ value: l, label: l }))} selected={p?.languages.split(",") ?? ["Amharic", "English"]} />
     </div>
   );
@@ -72,20 +74,20 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing }: { p: Profi
   if (!editing) {
     return (
       <form action={saveCompanionProfile} className="card">
-        <PhotoInput name="photo" label="Photo of your face" hint="Clear and recent. No sunglasses." capture="user" required={needsPhoto} testId="companion-photo" />
+        <PhotoInput name="photo" label={t("ph.face")} hint={t("ph.faceHint")} capture="user" required={needsPhoto} testId="companion-photo" texts={texts} />
         {bio(3)}
         {offer}
         {area}
         {price}
         <details className="field">
-          <summary className="cursor-pointer text-sm text-brand">More (optional): languages, personality, interests</summary>
+          <summary className="cursor-pointer text-sm text-brand">{t("cf.more")}</summary>
           <div className="mt-3 space-y-3">
             {languages}
-            {text("personality", "Personality (e.g. Calm, Funny)", p?.personality, "Calm, Curious")}
-            {text("interests", "Interests (e.g. Art, Football)", p?.interests, "Art, Football")}
+            {text("personality", t("cf.personality"), p?.personality, "Calm, Curious")}
+            {text("interests", t("cf.interests"), p?.interests, "Art, Football")}
           </div>
         </details>
-        <button className="btn btn-primary w-full">Next: ID check</button>
+        <button className="btn btn-primary w-full">{t("cf.next")}</button>
       </form>
     );
   }
@@ -94,46 +96,46 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing }: { p: Profi
   return (
     <form action={saveCompanionProfile} className="card" data-testid="companion-edit">
       <input type="hidden" name="from" value="profile" />
-      <Section title="Basics">
-        <PhotoInput name="photo" label="Change your main photo" hint="Clear and recent. No sunglasses." capture="user" required={false} testId="companion-photo" />
+      <Section title={t("cf.basics")}>
+        <PhotoInput name="photo" label={t("cf.changeMain")} hint={t("ph.faceHint")} capture="user" required={false} testId="companion-photo" texts={texts} />
         <div className="field">
-          <label className="label" htmlFor="name">First name</label>
+          <label className="label" htmlFor="name">{t("su.name")}</label>
           <input id="name" name="name" type="text" required minLength={2} maxLength={40} defaultValue={name} />
         </div>
-        {text("headline", "Headline (shown on your card)", p?.headline, "Piassa history lover and coffee guide", 70)}
+        {text("headline", t("cf.headline"), p?.headline, t("cf.headlinePh"), 70)}
         <div className="grid grid-cols-2 gap-3">
           <div className="field">
-            <label className="label" htmlFor="birthYear">Year born</label>
+            <label className="label" htmlFor="birthYear">{t("cf.born")}</label>
             <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={thisYear - 90} max={thisYear - MIN_AGE} defaultValue={p?.birthYear ?? ""} placeholder="1999" />
           </div>
-          {text("occupation", "Work or study", p?.occupation, "Tourism student", 60)}
+          {text("occupation", t("cf.work"), p?.occupation, t("cf.workPh"), 60)}
         </div>
       </Section>
-      <Section title="About you">
+      <Section title={t("cf.title")}>
         {bio(5)}
         {offer}
         {area}
         {price}
       </Section>
-      <Section title="Personality">
+      <Section title={t("cf.personalitySection")}>
         {languages}
-        {text("personality", "Personality, up to 4 words", p?.personality, "Calm, Curious, Funny")}
-        {text("interests", "Interests, up to 4", p?.interests, "Art, Football, Books")}
+        {text("personality", t("cf.personality"), p?.personality, "Calm, Curious, Funny")}
+        {text("interests", t("cf.interests"), p?.interests, "Art, Football, Books")}
         <div className="field">
-          <span className="label">Good to know</span>
+          <span className="label">{t("cf.good")}</span>
           <Chips name="goodToKnow" selected={p?.goodToKnow?.split(",") ?? []}
             options={GOOD_TO_KNOW_KEYS.map((k) => ({ value: k, label: lang === "am" ? GOOD_TO_KNOW[k].labelAm : GOOD_TO_KNOW[k].label }))} />
         </div>
       </Section>
-      <Section title="Your Addis">
-        {text("favoriteSpots", "Favourite spots, up to 5", p?.favoriteSpots, "Tomoca, National Museum, Entoto Park", 160)}
+      <Section title={t("cf.yourAddis")}>
+        {text("favoriteSpots", t("cf.spots"), p?.favoriteSpots, "Tomoca, National Museum, Entoto Park", 160)}
         <div className="field">
-          <label className="label" htmlFor="idealMeetup">A perfect meet-up with me</label>
+          <label className="label" htmlFor="idealMeetup">{t("cf.meetup")}</label>
           <textarea id="idealMeetup" name="idealMeetup" maxLength={300} rows={3} className="!min-h-0" defaultValue={p?.idealMeetup ?? ""}
-            placeholder="A slow coffee ceremony in Piassa, then a walk to the old cinema and the best ambasha in town." />
+            placeholder={t("cf.meetupPh")} />
         </div>
       </Section>
-      <button className="btn btn-primary w-full">Save changes</button>
+      <button className="btn btn-primary w-full">{t("cf.save")}</button>
     </form>
   );
 }

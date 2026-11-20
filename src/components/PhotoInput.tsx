@@ -31,13 +31,16 @@ async function shrink(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
-export function PhotoInput({ name, label, hint, capture, required = true, testId }: {
+const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo" };
+
+export function PhotoInput({ name, label, hint, capture, required = true, testId, texts = DEFAULT_TEXTS }: {
   name: string;
   label: string;
   hint?: string;
   capture?: "user" | "environment";
   required?: boolean;
   testId?: string;
+  texts?: { ready: string; done: string; tap: string };
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
     const file = el?.files?.[0];
     if (!el || !file) return setPreview(null);
     setBusy(true);
+    el.setCustomValidity(texts.ready); // the form can't be sent until the photo is ready
     try {
       const small = await shrink(file);
       const dt = new DataTransfer();
@@ -57,6 +61,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
     } catch {
       setPreview(null); // keep the original file; the server checks type and size
     } finally {
+      el.setCustomValidity("");
       setBusy(false);
     }
   }
@@ -70,7 +75,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
         </span>
         <span>
           <strong className="block">{label}</strong>
-          <span className="text-sm muted">{busy ? "Getting your photo ready…" : preview ? "Done. Tap to change." : hint ?? "Tap to take or choose a photo"}</span>
+          <span className="text-sm muted">{busy ? texts.ready : preview ? texts.done : hint ?? texts.tap}</span>
         </span>
       </label>
       <input ref={input} id={name} name={name} type="file" accept="image/*" capture={capture} required={required}

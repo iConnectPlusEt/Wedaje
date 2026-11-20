@@ -10,6 +10,7 @@ export type PendingSignup = {
   code: string;
   expiresAt: number;
   wantsCompanion: boolean;
+  next?: string; // where to send them after the ID check (e.g. the profile they were looking at)
 };
 
 export type SessionData = {

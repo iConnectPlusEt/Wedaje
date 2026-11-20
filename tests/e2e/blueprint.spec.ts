@@ -21,7 +21,7 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     await expect(visitor.getByTestId("browse-free")).toBeVisible();
     await visitor.getByTestId("companion-Hanna").click();
     await expect(visitor.getByTestId("public-profile")).toBeVisible();
-    await expect(visitor.getByTestId("profile-lock")).toContainText(/Sign up free/);
+    await expect(visitor.getByTestId("profile-lock")).toContainText(/Create free account/);
     await expect(visitor.getByTestId("booking-stepper")).toHaveCount(0);
 
     const sara = await newPage(browser, baseURL!);
@@ -37,14 +37,14 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto(`/companions/${await hannaId()}`);
-    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(5, 11), hours: 2, place: "Buna Bet Bole" });
+    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(5, 11), hours: 2, place: "Buna Bet Bole" });
     await expect(sara.getByText(/Request sent/)).toBeVisible();
     const bookingId = sara.url().split("/bookings/")[1].split("?")[0];
     await expect(sara.getByTestId("waiting-for")).toContainText(/to answer/);
 
     // Only one open request per companion at a time.
     await sara.goto(`/companions/${await hannaId()}`);
-    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(5, 15), hours: 2, place: "Buna Bet Bole" });
+    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(5, 15), hours: 2, place: "Buna Bet Bole" });
     await expect(sara.getByText(/already have a request waiting/)).toBeVisible();
 
     const hanna = await newPage(browser, baseURL!);

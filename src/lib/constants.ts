@@ -1,11 +1,20 @@
 // Shared constants for categories, areas and languages.
 
 export const CATEGORIES = {
-  GUIDE: { minHours: 3, label: "City and culture guide", labelAm: "የከተማ እና የባህል አስጎብኚ", detail: "Piassa, Merkato, museums and old cafés", detailAm: "ፒያሳ፣ መርካቶ፣ ሙዚየሞች" },
-  EVENT: { minHours: 3, label: "Event plus-one", labelAm: "የዝግጅት አጋር", detail: "Weddings, work events, concerts", detailAm: "ሠርግ፣ የሥራ ዝግጅት፣ ኮንሰርት" },
-  COFFEE: { minHours: 2, label: "Coffee or meal companion", labelAm: "የቡና ወይም የምግብ አጋር", detail: "A coffee ceremony or a meal and easy conversation", detailAm: "ቡና ወይም ምግብ እና ወሬ" },
-  ACTIVITY: { minHours: 2, label: "Activity partner", labelAm: "የእንቅስቃሴ አጋር", detail: "Walks, Entoto mornings, gym, football", detailAm: "የእግር ጉዞ፣ እንጦጦ፣ ጂም፣ ኳስ" },
-  CONVERSATION: { minHours: 1, label: "Conversation practice", labelAm: "የንግግር ልምምድ", detail: "Practise Amharic or English", detailAm: "አማርኛ ወይም እንግሊዝኛ ልምምድ" },
+  COFFEE: { minHours: 1, icon: "☕", label: "Coffee and conversation", labelAm: "ቡና እና ወሬ", detail: "A coffee ceremony and easy conversation", detailAm: "የቡና ሥነ ሥርዓት እና ቀላል ወሬ" },
+  FOOD: { minHours: 2, icon: "🍲", label: "Food and restaurants", labelAm: "ምግብ እና ምግብ ቤቶች", detail: "Try injera, kitfo and the best local spots", detailAm: "እንጀራ፣ ክትፎ እና ምርጥ የአካባቢ ቦታዎች" },
+  GUIDE: { minHours: 3, icon: "🗺️", label: "City and culture guide", labelAm: "የከተማ እና የባህል አስጎብኚ", detail: "Piassa, Merkato, museums and old cafés", detailAm: "ፒያሳ፣ መርካቶ፣ ሙዚየሞች እና የድሮ ካፌዎች" },
+  MUSEUM: { minHours: 2, icon: "🏛️", label: "Museums and art", labelAm: "ሙዚየሞች እና ጥበብ", detail: "National Museum, galleries and exhibitions", detailAm: "ብሔራዊ ሙዚየም፣ ጋለሪዎች እና ኤግዚቢሽኖች" },
+  SHOPPING: { minHours: 2, icon: "🛍️", label: "Shopping help", labelAm: "የገበያ እገዛ", detail: "Merkato, Shiro Meda, fair prices", detailAm: "መርካቶ፣ ሽሮ ሜዳ፣ ትክክለኛ ዋጋ" },
+  EVENT: { minHours: 3, icon: "🎉", label: "Event plus-one", labelAm: "የዝግጅት አጋር", detail: "Weddings, work events, concerts", detailAm: "ሠርግ፣ የሥራ ዝግጅት፣ ኮንሰርት" },
+  FESTIVAL: { minHours: 3, icon: "✨", label: "Holidays and festivals", labelAm: "በዓላት", detail: "Meskel, Timket, Christmas and Eid in the city", detailAm: "መስቀል፣ ጥምቀት፣ ገና እና ኢድ በከተማው" },
+  CINEMA: { minHours: 2, icon: "🎬", label: "Cinema and shows", labelAm: "ሲኒማ እና ትርኢቶች", detail: "Films, theatre, comedy and live music", detailAm: "ፊልም፣ ቲያትር፣ ኮሜዲ እና ሙዚቃ" },
+  ACTIVITY: { minHours: 2, icon: "🥾", label: "Walks and sport", labelAm: "የእግር ጉዞ እና ስፖርት", detail: "Entoto mornings, gym, football, running", detailAm: "እንጦጦ፣ ጂም፣ ኳስ፣ ሩጫ" },
+  GAMES: { minHours: 1, icon: "♟️", label: "Games", labelAm: "ጨዋታዎች", detail: "Chess, cards, board games and table tennis", detailAm: "ቼዝ፣ ካርታ፣ የሰሌዳ ጨዋታዎች እና ፒንግፖንግ" },
+  PHOTO: { minHours: 2, icon: "📷", label: "Photo walk", labelAm: "የፎቶ ጉዞ", detail: "Explore and take great photos of Addis", detailAm: "አዲስ አበባን እየጎበኙ ምርጥ ፎቶ ማንሳት" },
+  CONVERSATION: { minHours: 1, icon: "🗣️", label: "Language practice", labelAm: "የቋንቋ ልምምድ", detail: "Practise Amharic, English or another language", detailAm: "አማርኛ፣ እንግሊዝኛ ወይም ሌላ ቋንቋ ልምምድ" },
+  STUDY: { minHours: 1, icon: "📚", label: "Study buddy", labelAm: "የጥናት ጓደኛ", detail: "Study together at a library or café", detailAm: "በቤተ መጻሕፍት ወይም ካፌ አብሮ ማጥናት" },
+  NEWCOMER: { minHours: 2, icon: "🧭", label: "New in Addis help", labelAm: "ለአዲስ መጪዎች እገዛ", detail: "SIM card, taxis, neighbourhoods, first days", detailAm: "ሲም ካርድ፣ ታክሲ፣ ሰፈሮች፣ የመጀመሪያ ቀናት" },
 } as const;
 
 export type CategoryKey = keyof typeof CATEGORIES;

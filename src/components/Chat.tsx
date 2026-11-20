@@ -67,7 +67,9 @@ export function Chat({
 
     const fetchSealed = async (): Promise<{ sealed: SealedLiveQuery<LiveRow>; url: string } | null> => {
       const res = await fetch(`/api/bookings/${bookingId}/live`, { method: "POST", cache: "no-store" });
-      return res.ok ? res.json() : null;
+      if (!res.ok) return null;
+      const body = await res.json();
+      return body?.sealed && body?.url ? body : null; // { enabled: false } when live updates are off
     };
 
     (async () => {

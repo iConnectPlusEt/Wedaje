@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/i18n";
-import { logout, setLanguage } from "@/app/actions/auth";
+import { Suspense } from "react";
+import { logout } from "@/app/actions/auth";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 
 /** Top bar. On phones it is one short row (logo, language, sign in); the tab bar at the bottom does the rest. */
 export async function NavBar() {
@@ -14,11 +16,7 @@ export async function NavBar() {
         <Link href="/" className="mr-auto whitespace-nowrap text-xl font-bold text-brand">
           ወዳጅ <span className={`text-base font-semibold text-ink ${user ? "" : "hidden min-[400px]:inline"}`}>Wedaj</span>
         </Link>
-        <form action={setLanguage} className="flex shrink-0 items-center">
-          <input type="hidden" name="back" value="/" />
-          <button name="lang" value="en" className={`whitespace-nowrap rounded-full px-2.5 py-1 text-sm ${lang === "en" ? "bg-brand text-white" : "text-muted"}`} aria-label="English">EN</button>
-          <button name="lang" value="am" className={`whitespace-nowrap rounded-full px-2.5 py-1 text-sm ${lang === "am" ? "bg-brand text-white" : "text-muted"}`} aria-label="አማርኛ">አማ</button>
-        </form>
+        <Suspense fallback={<span className="w-20" />}><LanguageSwitch lang={lang} /></Suspense>
         {!user && (
           <>
             <Link className="whitespace-nowrap px-2 py-2 text-sm" href="/login">{t("nav.login")}</Link>

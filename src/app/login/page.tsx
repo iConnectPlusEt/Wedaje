@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { login } from "@/app/actions/auth";
 import { Notice } from "@/components/Notice";
+import { PasswordInput } from "@/components/PasswordInput";
 import { getT } from "@/i18n";
 import { DEMO_MODE } from "@/lib/config";
 
@@ -17,13 +18,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label className="label" htmlFor="contact">{t("auth.phoneOrEmail")}</label>
           <input id="contact" name="contact" type="text" required autoComplete="username" />
         </div>
-        <div className="field">
-          <label className="label" htmlFor="password">{t("auth.password")}</label>
-          <input id="password" name="password" type="password" required autoComplete="current-password" />
-        </div>
+        <PasswordInput id="password" name="password" label={t("auth.password")} show={t("su.show")} autoComplete="current-password" minLength={1} />
+        <p className="-mt-2 mb-4 text-right text-sm"><Link href="/forgot" className="text-brand underline">{t("fp.link")}</Link></p>
         <button className="btn btn-primary w-full">{t("auth.loginTitle")}</button>
       </form>
-      <p className="mt-4 text-center"><Link href="/signup" className="text-brand underline">{t("auth.noAccount")}</Link></p>
+      <p className="mt-4 text-center"><Link href={next && next !== "/dashboard" ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="text-brand underline">{t("auth.noAccount")}</Link></p>
       {DEMO_MODE && (
         <div className="card mt-6 text-sm">
           <p className="mb-2 font-bold">Demo logins (password <code>wedaj-demo-2026</code>)</p>

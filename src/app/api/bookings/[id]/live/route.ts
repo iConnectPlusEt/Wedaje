@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 export async function POST(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  if (!realtimeEnabled()) return NextResponse.json({ error: "Live updates are not configured" }, { status: 501 });
+  // Not an error: without Neon Realtime the chat simply refreshes every few seconds instead.
+  if (!realtimeEnabled()) return NextResponse.json({ enabled: false });
   const { id } = await ctx.params;
   try {
     const booking = await loadBookingFor(user, id);

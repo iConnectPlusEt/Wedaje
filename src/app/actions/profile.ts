@@ -7,15 +7,17 @@ import { deleteProfilePhoto, storeProfilePhoto, storeVerificationImage } from "@
 import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS, MIN_AGE } from "@/lib/constants";
 import { checkMessage } from "@/lib/contact-filter";
 import { DEFAULT_SLOTS } from "@/lib/availability";
-import { backWith, str } from "./helpers";
+import { backWith, safeNext, str } from "./helpers";
 
 export async function submitVerification(form: FormData) {
   const user = await requireUser("/verify");
+  const next = safeNext(str(form, "next"), "");
+  const here = next ? `/verify?next=${encodeURIComponent(next)}` : "/verify";
   if (user.verificationStatus === "APPROVED") redirect("/dashboard");
   const idFile = form.get("idImage");
   const selfieFile = form.get("selfie");
   if (!(idFile instanceof File) || !(selfieFile instanceof File) || idFile.size === 0 || selfieFile.size === 0) {
-    backWith("/verify", "error", "Add both a photo of your ID and a selfie.");
+    backWith(here, "error", "Add both a photo of your ID and a selfie.");
   }
   const idType = str(form, "idType") === "PASSPORT" ? "PASSPORT" : "FAYDA";
   const trustedContact = str(form, "trustedContact").replace(/[^\d+]/g, "").slice(0, 15) || null;
@@ -25,13 +27,13 @@ export async function submitVerification(form: FormData) {
     idImage = await storeVerificationImage(idFile as File);
     selfie = await storeVerificationImage(selfieFile as File);
   } catch (e) {
-    backWith("/verify", "error", (e as Error).message);
+    backWith(here, "error", (e as Error).message);
   }
   await db.$transaction([
     db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType } }),
     db.user.update({ where: { id: user.id }, data: { verificationStatus: "PENDING", gender, ...(trustedContact ? { trustedContact } : {}) } }),
   ]);
-  redirect("/verify");
+  redirect(here);
 }
 
 function picks(form: FormData, key: string, allowed: readonly string[]): string[] {

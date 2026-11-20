@@ -38,7 +38,10 @@ export async function signupStart(form: FormData) {
   const password = str(form, "password");
   const gender = ["FEMALE", "MALE", "UNSPECIFIED"].includes(str(form, "gender")) ? str(form, "gender") : "UNSPECIFIED";
   const wantsCompanion = form.get("wantsCompanion") === "on" || str(form, "as") === "companion";
-  const back = wantsCompanion ? "/signup?as=companion" : "/signup";
+  const next = safeNext(str(form, "next"), "");
+  const keep = new URLSearchParams({ ...(wantsCompanion ? { as: "companion" } : {}), ...(next ? { next } : {}), ...(name ? { name: name.slice(0, 40) } : {}) }).toString();
+  const back = `/signup${keep ? `?${keep}` : ""}`;
+  const after = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
   if (name.length < 2) backWith(back, "error", "Enter your first name.");
   if (!contact) backWith(back, "error", "Enter an Ethiopian mobile number (09… or 07…) or an email address.");
   if (password.length < 8) backWith(back, "error", "Use a password with at least 8 characters.");
@@ -54,7 +57,7 @@ export async function signupStart(form: FormData) {
     });
     session.userId = user.id;
     await session.save();
-    redirect(wantsCompanion ? "/become-companion" : "/verify");
+    redirect(wantsCompanion ? "/become-companion" : after("/verify"));
   }
 
   const code = generateCode();
@@ -66,6 +69,7 @@ export async function signupStart(form: FormData) {
     code,
     expiresAt: Date.now() + 10 * 60_000,
     wantsCompanion,
+    ...(next ? { next } : {}),
   };
   await session.save();
   await sendCode(contact.phone ?? contact.email!, code);
@@ -81,11 +85,12 @@ export async function signupVerify(form: FormData) {
     backWith("/signup", "error", "That code expired. Please start again.");
   }
   if (str(form, "code") !== pending.code) backWith("/signup/code", "error", "That code is not right. Check it and try again.");
-  const user = await createUser(pending);
+  const { next, ...data } = pending;
+  const user = await createUser(data);
   session.pending = undefined;
   session.userId = user.id;
   await session.save();
-  redirect(pending.wantsCompanion ? "/become-companion" : "/verify");
+  redirect(pending.wantsCompanion ? "/become-companion" : next ? `/verify?next=${encodeURIComponent(next)}` : "/verify");
 }
 
 export async function login(form: FormData) {
@@ -113,4 +118,33 @@ export async function setLanguage(form: FormData) {
   const lang = str(form, "lang") === "am" ? "am" : "en";
   (await cookies()).set("lang", lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   redirect(safeNext(str(form, "back"), "/"));
+}
+
+/**
+ * "Forgot password": there is no SMS provider yet, so the safety team calls the number, confirms it is the owner,
+ * and sets a temporary password from the admin dashboard. The reply is the same whether or not the number has an
+ * account, so nobody can use this page to find out who is on Wedaj.
+ */
+export async function requestPasswordHelp(form: FormData) {
+  const contact = parseContact(str(form, "contact"));
+  if (!contact) backWith("/forgot", "error", "Enter the Ethiopian mobile number (09… or 07…) or email you signed up with.");
+  const user = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });
+  if (user && !user.banned) {
+    const recent = await db.auditLog.count({ where: { action: "password.help", target: user.id, createdAt: { gte: new Date(Date.now() - 3600_000) } } });
+    if (!recent) await db.auditLog.create({ data: { actorId: user.id, action: "password.help", target: user.id } });
+  }
+  redirect("/forgot?sent=1");
+}
+
+/** Signed-in people change their own password (for example after the safety team gave them a temporary one). */
+export async function changePasswordAction(form: FormData) {
+  const session = await getSession();
+  const user = session.userId ? await db.user.findUnique({ where: { id: session.userId } }) : null;
+  if (!user) redirect("/login?next=/profile");
+  const current = str(form, "current");
+  const next = str(form, "password");
+  if (!(await bcrypt.compare(current, user.passwordHash))) backWith("/profile#password", "error", "Your current password is not right.");
+  if (next.length < 8) backWith("/profile#password", "error", "Use a new password with at least 8 characters.");
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } });
+  backWith("/profile#password", "notice", "Password changed.");
 }

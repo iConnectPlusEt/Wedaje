@@ -72,11 +72,11 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     expect(place.lat).not.toBeNull();
     // The new place is pre-selected in the booking form.
     // New, unchecked places are daytime only.
-    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(4, 17), hours: 2, place: PLACE });
+    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(4, 17), hours: 2, place: PLACE });
     await expect(sara.getByText(/must end by 6:00 pm/)).toBeVisible();
 
     await sara.goto(`/companions/${hannaId}?venue=${place.id}`);
-    await bookViaSteps(sara, { activity: /Coffee or meal companion/, slot: addisSlot(4, 10), hours: 2, place: PLACE });
+    await bookViaSteps(sara, { activity: /Coffee and conversation/, slot: addisSlot(4, 10), hours: 2, place: PLACE });
     await expect(sara.getByText(/Request sent/)).toBeVisible();
     const bookingId = sara.url().split("/bookings/")[1].split("?")[0];
     await expect(sara.getByTestId("maps-link")).toHaveAttribute("href", /google\.com\/maps\/search/);

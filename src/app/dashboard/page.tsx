@@ -86,15 +86,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const v = user.verificationStatus;
   const isCompanion = !!user.profile;
-  const photoLabel = user.photo ? "Profile photo approved" : user.pendingPhoto ? "Profile photo being checked" : user.photoStatus === "REJECTED" ? "Photo not approved, add a clearer one" : "Add a profile photo";
+  const photoLabel = user.photo ? t("ck.photoOk") : user.pendingPhoto ? t("ck.photoWait") : user.photoStatus === "REJECTED" ? t("ck.photoBad") : t("ck.photoAdd");
   const checklist: { label: string; state: "done" | "wait" | "todo"; href?: string; action?: string }[] = [
-    { label: "Account created", state: "done" },
-    ...(isCompanion ? [{ label: "Profile", state: "done" as const, href: "/profile", action: "Edit" }] : []),
-    { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/profile", action: user.photo || user.pendingPhoto ? "Change" : "Add" },
-    v === "APPROVED" ? { label: "ID verified", state: "done" } : v === "PENDING" ? { label: "ID being checked (usually a few hours)", state: "wait" } : { label: v === "REJECTED" ? "ID not approved, try again" : "Verify your ID", state: "todo", href: "/verify", action: "Verify" },
+    { label: t("ck.created"), state: "done" },
+    ...(isCompanion ? [{ label: t("ck.profile"), state: "done" as const, href: "/profile", action: t("ck.edit") }] : []),
+    { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/profile", action: user.photo || user.pendingPhoto ? t("ck.change") : t("ck.add") },
+    v === "APPROVED" ? { label: t("ck.idOk"), state: "done" } : v === "PENDING" ? { label: t("ck.idWait"), state: "wait" } : { label: v === "REJECTED" ? t("ck.idBad") : t("ck.idDo"), state: "todo", href: "/verify", action: t("ck.verify") },
     isCompanion
-      ? v === "APPROVED" && user.profile!.available ? { label: "Customers can see you", state: "done", href: `/companions/${user.id}`, action: "View" } : { label: "Customers see you once your ID is approved", state: "wait" }
-      : v === "APPROVED" ? { label: "Book someone", state: "todo", href: "/", action: "Find company" } : { label: "Book once your ID is approved", state: "wait", href: "/", action: "Look around" },
+      ? v === "APPROVED" && user.profile!.available ? { label: t("ck.visible"), state: "done", href: `/companions/${user.id}`, action: t("ck.view") } : { label: t("ck.visibleSoon"), state: "wait" }
+      : v === "APPROVED" ? { label: t("ck.book"), state: "todo", href: "/", action: t("ck.find") } : { label: t("ck.bookSoon"), state: "wait", href: "/", action: t("ck.look") },
   ];
 
   return (
@@ -102,7 +102,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <h1 className="mb-4 text-2xl font-bold">{t("dash.title")}</h1>
       <Notice notice={notice} error={error} />
       <section className="card mb-5 space-y-2" data-testid="account-checklist">
-        <h2 className="text-lg font-bold">Your account</h2>
+        <h2 className="text-lg font-bold">{t("ck.title")}</h2>
         <ul className="space-y-2">
           {checklist.map((c) => (
             <li key={c.label} className="flex items-center justify-between gap-3">

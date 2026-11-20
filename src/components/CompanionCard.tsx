@@ -9,7 +9,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
   c: ListedCompanion;
   photo: string | null;
   lang: string;
-  labels: { verified: string; perHour: string; isNew: string; today: string };
+  labels: { verified: string; perHour: string; isNew: string; today: string; photos?: string };
 }) {
   const p = c.profile;
   const tags = [...p.categories.split(",").filter(isCategory).map((k) => (lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label)).slice(0, 2), ...p.interests.split(",").filter(Boolean).slice(0, 2), ...p.languages.split(",").filter(Boolean).slice(0, 2)].slice(0, 5);
@@ -29,7 +29,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
           </p>
           <p className="font-bold" data-testid="card-price">{formatEtb(p.hourlyRate)} <span className="text-sm font-normal muted">/ {labels.perHour}</span></p>
           {p.headline && <p className="text-sm font-medium" data-testid="card-headline">{p.headline}</p>}
-          <p className="text-sm text-brand">✓ {labels.verified}{c.photos > 1 ? <span className="muted"> · {c.photos} photos</span> : null}</p>
+          <p className="text-sm text-brand">✓ {labels.verified}{c.photos > 1 ? <span className="muted"> · {c.photos} {labels.photos ?? "photos"}</span> : null}</p>
           <p className="text-sm muted">{[p.occupation, p.areas.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</p>
         </div>
       </div>

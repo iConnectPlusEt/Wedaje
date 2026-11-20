@@ -32,7 +32,7 @@ async function bookHanna(customer: Page) {
   await customer.goto("/companions");
   await customer.getByTestId("companion-Fixture Hanna").click();
   await customer.waitForURL(/\/companions\/[^/?]+$/);
-  await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot: addisSlot(3, 14), hours: 2, place: venue.name });
+  await bookViaSteps(customer, { activity: /Coffee and conversation/, slot: addisSlot(3, 14), hours: 2, place: venue.name });
   await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 30000 });
   return customer.url().split("/bookings/")[1].split("?")[0];
 }

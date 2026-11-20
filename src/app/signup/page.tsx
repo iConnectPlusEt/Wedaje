@@ -1,46 +1,56 @@
 import Link from "next/link";
 import { signupStart } from "@/app/actions/auth";
 import { Notice } from "@/components/Notice";
+import { PasswordInput } from "@/components/PasswordInput";
 import { COMPANION_STEPS, CUSTOMER_STEPS, SignupSteps } from "@/components/SignupSteps";
+import { getT } from "@/i18n";
+import { safeNext } from "@/app/actions/helpers";
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string }> }) {
-  const { error, as } = await searchParams;
+// Phone (any spacing, optional +251) or an email address. The server checks it again.
+// Browsers compile `pattern` with the `v` flag, so brackets and dashes inside a character class are escaped.
+const CONTACT_PATTERN = "^[\\s\\d+\\(\\)\\-]{9,18}$|^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
+
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string; next?: string; name?: string }> }) {
+  const { error, as, next, name } = await searchParams;
+  const { t } = await getT();
   const companion = as === "companion";
+  const back = next ? safeNext(next, "") : "";
   return (
     <div className="mx-auto max-w-md">
       <SignupSteps steps={companion ? COMPANION_STEPS : CUSTOMER_STEPS} current={0} />
-      <h1 className="mb-1 text-2xl font-bold">{companion ? "Earn as a companion" : "Create your free account"}</h1>
-      <p className="mb-4 muted">{companion ? "Meet people for coffee or a walk in Addis, and get paid." : "Takes one minute."}</p>
+      <h1 className="mb-1 text-2xl font-bold">{companion ? t("su.titleCompanion") : t("su.title")}</h1>
+      <p className="mb-4 muted">{companion ? t("su.subCompanion") : t("su.sub")}</p>
       <Notice error={error} />
       <form action={signupStart} className="card">
+        {back && <input type="hidden" name="next" value={back} />}
         <fieldset className="field">
-          <legend className="label">I want to</legend>
+          <legend className="label">{t("su.iWant")}</legend>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
               <input type="radio" name="as" value="customer" defaultChecked={!companion} className="h-5 w-5" />
-              <span>Book company</span>
+              <span>{t("su.book")}</span>
             </label>
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
               <input type="radio" name="as" value="companion" defaultChecked={companion} className="h-5 w-5" />
-              <span>Be a companion</span>
+              <span>{t("su.be")}</span>
             </label>
           </div>
         </fieldset>
         <div className="field">
-          <label className="label" htmlFor="name">First name</label>
-          <input id="name" name="name" type="text" required autoComplete="given-name" />
+          <label className="label" htmlFor="name">{t("su.name")}</label>
+          <input id="name" name="name" type="text" required minLength={2} maxLength={40} autoComplete="given-name" defaultValue={name ?? ""} />
         </div>
         <div className="field">
-          <label className="label" htmlFor="contact">Phone number (or email)</label>
-          <input id="contact" name="contact" type="text" inputMode="tel" required autoComplete="username" placeholder="09XX XXX XXX" />
+          <label className="label" htmlFor="contact">{t("su.phone")}</label>
+          <input id="contact" name="contact" type="text" inputMode="tel" required autoComplete="username" placeholder="09XX XXX XXX"
+            pattern={CONTACT_PATTERN} title={t("su.phoneHelp")} aria-describedby="contact-help" />
+          <p id="contact-help" className="mt-1 text-xs muted">{t("su.phoneHelp")}</p>
         </div>
-        <div className="field">
-          <label className="label" htmlFor="password">Password (8+ characters)</label>
-          <input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" />
-        </div>
-        <button className="btn btn-primary w-full">Continue</button>
+        <PasswordInput id="password" name="password" label={t("su.password")} show={t("su.show")} autoComplete="new-password" />
+        <button className="btn btn-primary w-full">{t("su.continue")}</button>
+        <p className="mt-3 text-center text-xs muted">{t("su.agree")}</p>
       </form>
-      <p className="mt-4 text-center"><Link href="/login" className="text-brand underline">I already have an account</Link></p>
+      <p className="mt-4 text-center"><Link href={`/login${back ? `?next=${encodeURIComponent(back)}` : ""}`} className="text-brand underline">{t("su.have")}</Link></p>
     </div>
   );
 }

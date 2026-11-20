@@ -10,14 +10,14 @@ export default async function BecomeCompanionPage({ searchParams }: { searchPara
   // Companions who already applied edit everything on their Profile page.
   if (user.profile && (user.verificationStatus === "PENDING" || user.verificationStatus === "APPROVED")) redirect("/profile");
   const { error } = await searchParams;
-  const { lang } = await getT();
+  const { t, lang } = await getT();
   return (
     <div className="mx-auto max-w-md">
       <SignupSteps steps={COMPANION_STEPS} current={1} />
-      <h1 className="mb-1 text-2xl font-bold">About you</h1>
-      <p className="mb-4 muted">This is what customers see. You can change it any time.</p>
+      <h1 className="mb-1 text-2xl font-bold">{t("cf.title")}</h1>
+      <p className="mb-4 muted">{t("cf.sub")}</p>
       <Notice error={error} />
-      <CompanionForm p={user.profile} lang={lang} needsPhoto={!user.photo && !user.pendingPhoto} editing={false} />
+      <CompanionForm p={user.profile} lang={lang} needsPhoto={!user.photo && !user.pendingPhoto} editing={false} t={t} />
     </div>
   );
 }

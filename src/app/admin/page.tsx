@@ -1,5 +1,6 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
-import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, resetPasswordAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { MapPicker } from "@/components/MapPicker";
 import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
@@ -17,7 +18,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery] = await Promise.all([
+  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
@@ -31,7 +32,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
     }),
     db.galleryPhoto.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
+    db.auditLog.findMany({ where: { action: "password.help", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "asc" } }),
+    db.auditLog.findMany({ where: { action: "password.reset", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
   ]);
+  // Requests not yet answered with a reset made after them.
+  const openHelp = helpLogs.filter((h) => !resetLogs.some((r) => r.target === h.target && r.createdAt > h.createdAt));
+  const helpUsers = openHelp.length ? await db.user.findMany({ where: { id: { in: [...new Set(openHelp.map((h) => h.target))] } } }) : [];
+  const tempRaw = (await cookies()).get("wedaj_temp_pw")?.value;
+  let temp: { name: string; contact: string; temp: string } | null = null;
+  try { temp = tempRaw ? JSON.parse(tempRaw) : null; } catch { temp = null; }
   // SOS first, then missed safety check-ins; newest first within each.
   const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
   const queue = [
@@ -39,6 +48,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "Missed check-ins", n: alerts.filter((a) => a.type !== "SOS").length, href: "#alerts", urgent: true },
     { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
     { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
+    { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
     { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
     { label: "Extra photos to check", n: gallery.length, href: "#gallery", urgent: false },
     { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
@@ -128,6 +138,30 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <input type="hidden" name="userId" value={u.id} />
                   <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve photo</button>
                   <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="password-help" id="password-help">
+        <h2 className="mb-2 text-xl font-bold">Password help ({helpUsers.length})</h2>
+        {temp && (
+          <p className="mb-3 rounded-xl border-2 border-brand bg-green-50 p-3" data-testid="temp-password">
+            Temporary password for <strong>{temp.name}</strong> ({temp.contact}): <strong className="font-mono text-lg">{temp.temp}</strong><br />
+            <span className="text-sm">Read it out on the phone, then ask them to change it on their Profile page. It disappears from here in 2 minutes.</span>
+          </p>
+        )}
+        <p className="muted mb-2">Call the number. Ask them their name and something only they know (who they booked, their area). Only then set a temporary password.</p>
+        {helpUsers.length === 0 ? <p className="muted">Nobody waiting.</p> : (
+          <ul className="space-y-2">
+            {helpUsers.map((u) => (
+              <li key={u.id} className="card flex flex-wrap items-center justify-between gap-2" data-testid="help-row">
+                <span><strong>{u.name}</strong> · {u.phone ? <a className="underline" href={`tel:${u.phone}`}>{u.phone}</a> : u.email} · {u.role.toLowerCase()}</span>
+                <form action={resetPasswordAction}>
+                  <input type="hidden" name="userId" value={u.id} />
+                  <button className="btn btn-primary !min-h-0 !py-2">Set temporary password</button>
                 </form>
               </li>
             ))}

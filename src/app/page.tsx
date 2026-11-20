@@ -14,8 +14,11 @@ export default async function Home() {
   const viewer = await getCurrentUser();
   const all = await listCompanions();
   const shown = all.slice(0, 12);
+  // Categories people actually offer come first, so the first taps find someone.
+  const topCategories = CATEGORY_KEYS.map((k) => ({ k, n: all.filter((c) => c.profile.categories.split(",").includes(k)).length }))
+    .sort((a, b) => b.n - a.n).slice(0, 6);
   const HOW = [["1", t("simple.how1"), t("simple.how1t")], ["2", t("simple.how2"), t("simple.how2t")], ["3", t("simple.how3"), t("simple.how3t")]];
-  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today") };
+  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today"), photos: t("card.photos") };
 
   return (
     <div className="mx-auto max-w-2xl space-y-7">
@@ -41,17 +44,28 @@ export default async function Home() {
 
       <section className="space-y-3" data-testid="home-search">
         <form action="/companions" method="get" className="flex gap-2" role="search">
-          <input name="q" type="search" placeholder="Search: museum, football, Bole…" aria-label="Search companions"
+          <input name="q" type="search" placeholder={t("simple.searchPh")} aria-label={t("search.go")}
             className="min-h-12 w-full flex-1 rounded-full border border-line bg-white px-4" />
-          <button className="btn btn-primary !px-5">Search</button>
+          <button className="btn btn-primary !px-5">{t("search.go")}</button>
         </form>
-        <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {CATEGORY_KEYS.map((k) => (
-            <Link key={k} href={`/companions?category=${k}`} className="shrink-0 whitespace-nowrap rounded-full border-2 border-line bg-white px-4 py-2 text-sm">
-              {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
-            </Link>
+      </section>
+
+      <section className="space-y-3" data-testid="home-categories">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-xl font-bold">{t("simple.categories")}</h2>
+          <Link href="/experiences" className="text-sm underline">{t("simple.allCategories")} ({CATEGORY_KEYS.length})</Link>
+        </div>
+        <ul className="grid grid-cols-3 gap-2">
+          {topCategories.map(({ k, n }) => (
+            <li key={k}>
+              <Link href={`/companions?category=${k}`} className="card flex h-full flex-col items-center gap-1 !p-2 text-center hover:border-brand" data-testid={`home-cat-${k}`}>
+                <span className="text-2xl" aria-hidden="true">{CATEGORIES[k].icon}</span>
+                <span className="text-xs font-semibold leading-tight">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
+                {n > 0 && <span className="text-[11px] text-brand">{n}</span>}
+              </Link>
+            </li>
           ))}
-        </nav>
+        </ul>
       </section>
 
       <section className="space-y-3" data-testid="home-companions">

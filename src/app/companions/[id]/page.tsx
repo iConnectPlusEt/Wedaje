@@ -81,9 +81,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     // so strangers can't copy companions' details or watch their open times.
     return (
       <div className="mx-auto max-w-2xl space-y-5" data-testid="public-profile">
-        <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} />
+        <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} />
         {header}
-        <WhatWeCanDo p={p} lang={lang} />
+        <WhatWeCanDo p={p} lang={lang} t={t} />
         <section className="card relative overflow-hidden" data-testid="profile-lock">
           <div aria-hidden="true" className="space-y-2 blur-sm select-none muted">
             <p>{t("lock.about")}</p>
@@ -104,25 +104,25 @@ export default async function CompanionPage({ params, searchParams }: { params: 
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} />
+      <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} />
       <div className="flex items-start justify-between gap-3">
         {header}
         <form action={toggleFavoriteAction} className="shrink-0">
           <input type="hidden" name="companionId" value={u.id} />
-          <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? "♥ Saved" : "♡ Save"}</button>
+          <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? t("pp.saved") : t("pp.save")}</button>
         </form>
       </div>
       {count > 0 && <Stars value={avg!} count={count} />}
       <TrustStats items={[
-        { label: "Meetings", value: String(completedCount) },
-        { label: "Response rate", value: rate != null ? `${rate}%` : "New" },
-        { label: "Usually replies", value: reply ? reply.replace(/^Usually replies /i, "") : "New" },
-        { label: "Member since", value: memberSince },
+        { label: t("pp.meetings"), value: String(completedCount) },
+        { label: t("pp.response"), value: rate != null ? `${rate}%` : t("pp.new") },
+        { label: t("pp.replies"), value: reply ? reply.replace(/^Usually replies /i, "") : t("pp.new") },
+        { label: t("pp.since"), value: memberSince },
       ]} />
       {active && <p className="text-sm muted">{active}</p>}
-      <a href="#book" className="btn btn-primary w-full">Book {u.name}</a>
-      <WhatWeCanDo p={p} lang={lang} />
-      <ProfileDetails p={p} lang={lang} slots={p.slots} />
+      <a href="#book" className="btn btn-primary w-full">{t("pp.book")} {u.name}</a>
+      <WhatWeCanDo p={p} lang={lang} t={t} />
+      <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
 
       <section id="book" className="scroll-mt-4">
         <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>

@@ -1,5 +1,8 @@
 "use server";
 
+import { randomInt } from "node:crypto";
+import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { audit, requireAdmin } from "@/lib/auth";
@@ -154,4 +157,22 @@ export async function reviewGalleryPhotoAction(form: FormData) {
   }
   await audit(admin.id, approve ? "gallery.approve" : "gallery.reject", photo.userId);
   redirect("/admin#gallery");
+}
+
+/**
+ * Password help: after calling the member and confirming it's them, the safety team sets a temporary password
+ * and reads it out on the phone. It is shown once to the admin (a 2-minute cookie), never stored in plain text.
+ */
+export async function resetPasswordAction(form: FormData) {
+  const admin = await requireAdmin();
+  const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
+  if (!user || user.role === "ADMIN") backWith("/admin#password-help", "error", "That account can't be reset here.");
+  const words = ["buna", "injera", "entoto", "meskel", "piassa", "abay", "tana", "lalibela"];
+  const temp = `${words[randomInt(words.length)]}-${randomInt(1000, 10000)}`;
+  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(temp, 10) } });
+  await audit(admin.id, "password.reset", user.id);
+  (await cookies()).set("wedaj_temp_pw", JSON.stringify({ name: user.name, contact: user.phone ?? user.email, temp }), {
+    httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/admin", maxAge: 120,
+  });
+  redirect("/admin#password-help");
 }

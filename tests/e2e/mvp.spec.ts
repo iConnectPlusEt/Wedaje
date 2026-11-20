@@ -10,7 +10,7 @@ const NEW_COMPANION = { name: "Tesfaye", phone: `0977${String(Math.floor(Math.ra
 async function bookWith(customer: Page, companionName: string, slot: string, hours: number) {
   await customer.goto("/companions");
   await customer.getByTestId(`companion-${companionName}`).click();
-  await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot, hours, place: "Buna Bet Bole" });
+  await bookViaSteps(customer, { activity: /Coffee and conversation/, slot, hours, place: "Buna Bet Bole" });
   await expect(customer.getByText(/Request sent/)).toBeVisible();
   return customer.url().split("/bookings/")[1].split("?")[0];
 }
@@ -38,7 +38,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await companion.getByTestId("companion-photo").setInputFiles({ name: "IMG_2041.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(companion.getByText("Done. Tap to change.")).toBeVisible();
     await companion.getByLabel("A few words about you").fill("I love coffee and showing people around Bole.");
-    await companion.getByRole("checkbox", { name: "Coffee or meal companion" }).check();
+    await companion.getByRole("checkbox", { name: "Coffee and conversation" }).check();
     await companion.getByRole("checkbox", { name: "Bole" }).check();
     await companion.getByRole("button", { name: "Next: ID check" }).click();
 
@@ -231,11 +231,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await bookViaSteps(customer, { slot: addisSlot(3, 14), hours: 2, place: "Buna Bet Bole" });
     await expect(customer.getByText(/only meets women/)).toBeVisible();
 
-    // Only open times that leave room for the activity are offered: no 2-hour coffee starting at 8 pm (meetings end by 9 pm).
+    // Only open times that leave room for the activity are offered: no 2-hour walk starting at 8 pm (meetings end by 9 pm).
     await customer.goto("/companions");
     await customer.getByTestId("companion-Abel").click();
     const form = customer.getByTestId("booking-stepper");
-    await form.getByRole("button", { name: /Coffee or meal companion/ }).click();
+    await form.getByRole("button", { name: /Walks and sport/ }).click();
     await form.getByTestId("step-next").click();
     const day = addisSlot(3, 20).slice(0, 10);
     await form.locator(`[data-testid="day-options"] button[data-day="${day}"]`).click();

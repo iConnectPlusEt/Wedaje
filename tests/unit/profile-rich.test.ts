@@ -41,7 +41,7 @@ describe("profile strength", () => {
   it("lists what is missing, photos first", () => {
     const s = profileStrength(empty, false, 0);
     expect(s.done).toBe(0);
-    expect(s.missing[0]).toMatch(/main photo/);
+    expect(s.missing[0]).toBe("ps.photo");
   });
   it("is 100% when everything is filled in", () => {
     const full = { headline: "h", bio: "x".repeat(130), birthYear: 1999, occupation: "o", interests: "i", favoriteSpots: "f", idealMeetup: "m", goodToKnow: "PHOTOS" };

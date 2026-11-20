@@ -21,11 +21,12 @@ export default async function ExperiencesPage() {
           return (
             <li key={k}>
               <Link href={`/companions?category=${k}`} className="card flex items-center gap-3 hover:border-brand" data-testid={`exp-${k}`}>
+                <span className="text-2xl" aria-hidden="true">{CATEGORIES[k].icon}</span>
                 <span className="flex-1">
                   <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
                   <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail} · {CATEGORIES[k].minHours}+ h</span>
                 </span>
-                <span className="text-sm font-semibold text-brand">{n} {t("exp.available")}</span>
+                <span className="shrink-0 text-sm font-semibold text-brand">{n > 0 ? `${n} ${t("exp.available")}` : ""}</span>
               </Link>
             </li>
           );

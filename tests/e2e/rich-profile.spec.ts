@@ -86,7 +86,7 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
 
     await visitor.goto("/companions?age=18-25");
-    await expect(visitor.getByTestId("companion-Hanna")).toHaveCount(0);
+    await expect(visitor.getByTestId("no-results")).toBeVisible(); // nobody aged 18-25; suggestions are shown instead
     await visitor.goto("/companions?q=xyzzy");
     await expect(visitor.getByTestId("no-results")).toBeVisible();
 

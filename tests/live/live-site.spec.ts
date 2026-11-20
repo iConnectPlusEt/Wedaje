@@ -108,7 +108,7 @@ test.describe.serial("Public site, open to the public", () => {
     expect(await customer.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await customer.getByTestId("companion-Fixture Companion").click();
     await customer.waitForURL(/\/companions\/[^/?]+$/);
-    await bookViaSteps(customer, { activity: /Coffee or meal companion/, slot: addisSlot(3, 14), hours: 2, place: venueName });
+    await bookViaSteps(customer, { activity: /Coffee and conversation/, slot: addisSlot(3, 14), hours: 2, place: venueName });
     await expect(customer.getByText(/Request sent/)).toBeVisible({ timeout: 45000 });
     bookingId = customer.url().split("/bookings/")[1].split("?")[0];
     await expect(customer.getByTestId("direct-pay-note")).toBeVisible();
