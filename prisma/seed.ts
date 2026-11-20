@@ -5,6 +5,16 @@ import { DEMO_PASSWORD, venues, companions, customers } from "./demo-data";
 
 const db = new PrismaClient();
 
+// Fuller demo profiles, so the profile and search screens show every section.
+const RICH: Record<string, object> = {
+  Hanna: {
+    headline: "Piassa history lover and coffee guide", birthYear: 1999, occupation: "Tourism graduate",
+    favoriteSpots: "Tomoca, National Museum, Piassa cinema", idealMeetup: "A slow coffee ceremony in Piassa, then the old cinema and the best ambasha in town.",
+    goodToKnow: "FIRST_VISIT,DIASPORA,PHOTOS", interests: "History, Books",
+  },
+  Abel: { headline: "Football and Entoto mornings", birthYear: 1994, occupation: "Sports coach", interests: "Football, Hiking", goodToKnow: "WALKS,NON_SMOKER" },
+};
+
 async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -29,6 +39,7 @@ async function main() {
         profile: {
           create: {
             bio: c.bio,
+            ...(RICH[c.name] ?? {}),
             categories: c.categories,
             languages: c.languages,
             areas: c.areas,

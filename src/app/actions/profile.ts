@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { deleteProfilePhoto, storeProfilePhoto, storeVerificationImage } from "@/lib/adapters/id-check";
-import { AREAS, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
+import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS, MIN_AGE } from "@/lib/constants";
+import { checkMessage } from "@/lib/contact-filter";
 import { DEFAULT_SLOTS } from "@/lib/availability";
 import { backWith, str } from "./helpers";
 
@@ -54,8 +55,28 @@ export async function saveCompanionProfile(form: FormData) {
   if (!categories.length) errors.push("Pick at least one thing you offer.");
   if (!areas.length) errors.push("Pick your area.");
   if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set a price between 200 and 3,000 ETB an hour.");
-  if (!hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
+  if (!editing && !hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
   if (editing && name.length < 2) errors.push("Enter your first name.");
+  // Rich profile fields (Profile page only).
+  const rich: Record<string, string | number | null> = {};
+  if (form.has("headline")) {
+    const list = (key: string, max: number, each: number) => str(form, key).split(",").map((x) => x.trim().slice(0, each)).filter(Boolean).slice(0, max).join(", ");
+    rich.headline = str(form, "headline").slice(0, 70);
+    rich.occupation = str(form, "occupation").slice(0, 60);
+    rich.favoriteSpots = list("favoriteSpots", 5, 30);
+    rich.idealMeetup = str(form, "idealMeetup").slice(0, 300);
+    rich.goodToKnow = picks(form, "goodToKnow", GOOD_TO_KNOW_KEYS).join(",");
+    const y = str(form, "birthYear");
+    const year = Number(y);
+    const age = new Date().getFullYear() - year;
+    if (y && (!Number.isInteger(year) || age < MIN_AGE || age > 90)) errors.push(`Enter the year you were born (you must be ${MIN_AGE} or older).`);
+    rich.birthYear = y ? year : null;
+  }
+  // Profiles are public: no phone numbers, handles or links (all contact stays in the app), and strictly platonic.
+  const text = [bio, name, str(form, "personality"), str(form, "interests"), ...Object.values(rich).filter((v) => typeof v === "string")].join("\n");
+  const check = checkMessage(text);
+  if (check.blocked) errors.push(`Please remove the ${check.reasons[0]}. Contact details stay private until you meet through Wedaj.`);
+  else if (check.flagged) errors.push("Please keep your profile strictly platonic.");
   if (errors.length) backWith(back, "error", errors.join(" "));
 
   let photoName: string | null = null;
@@ -79,6 +100,7 @@ export async function saveCompanionProfile(form: FormData) {
     hourlyRate,
     ...optional("personality"),
     ...optional("interests"),
+    ...rich,
   };
   const profile = await db.companionProfile.upsert({
     where: { userId: user.id },
@@ -198,4 +220,32 @@ export async function saveBasicProfileAction(form: FormData) {
   await db.user.update({ where: { id: user.id }, data: { name: name.slice(0, 40), ...(photoName ? { pendingPhoto: photoName, photoStatus: "PENDING" } : {}) } });
   if (photoName) await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
   backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
+}
+
+/** Companions add up to 5 extra photos. Each waits for the safety team before anyone else sees it. */
+export async function addGalleryPhotoAction(form: FormData) {
+  const user = await requireUser("/profile");
+  if (!user.profile) backWith("/profile", "error", "Only companions have a photo gallery.");
+  const count = await db.galleryPhoto.count({ where: { userId: user.id } });
+  if (count >= MAX_GALLERY_PHOTOS) backWith("/profile#gallery", "error", `You can have up to ${MAX_GALLERY_PHOTOS} extra photos. Remove one first.`);
+  const file = form.get("photo");
+  if (!(file instanceof File) || file.size === 0) backWith("/profile#gallery", "error", "Choose a photo.");
+  let name: string;
+  try {
+    name = await storeProfilePhoto(file as File);
+  } catch (e) {
+    backWith("/profile#gallery", "error", (e as Error).message);
+  }
+  await db.galleryPhoto.create({ data: { userId: user.id, name: name! } });
+  backWith("/profile#gallery", "notice", "Photo added. It shows on your profile once the safety team checks it.");
+}
+
+export async function removeGalleryPhotoAction(form: FormData) {
+  const user = await requireUser("/profile");
+  const photo = await db.galleryPhoto.findFirst({ where: { id: str(form, "photoId"), userId: user.id } });
+  if (photo) {
+    await db.galleryPhoto.delete({ where: { id: photo.id } });
+    await deleteProfilePhoto(photo.name).catch(() => {});
+  }
+  backWith("/profile#gallery", "notice", "Photo removed.");
 }

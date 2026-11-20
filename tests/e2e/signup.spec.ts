@@ -54,7 +54,7 @@ test("companions and customers edit their profile from the Profile tab", async (
   await login(hanna, "0911000001");
   await hanna.getByTestId("tab-profile").click();
   await expect(hanna.getByTestId("profile-page")).toContainText("ID verified");
-  await hanna.getByLabel("A few words about you").fill("Coffee lover and Piassa history fan. Happy to show you around.");
+  await hanna.getByLabel("About you", { exact: true }).fill("Coffee lover and Piassa history fan. Happy to show you around.");
   await hanna.getByLabel("Your price per hour (ETB)").fill("650");
   await hanna.getByRole("button", { name: "Save changes" }).click();
   await expect(hanna.getByText("Saved.")).toBeVisible();

@@ -12,9 +12,10 @@ import { Notice } from "@/components/Notice";
 import { Stars } from "@/components/Stars";
 import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
-import { CATEGORIES, isCategory } from "@/lib/constants";
+import { CATEGORIES, ageFrom, isCategory } from "@/lib/constants";
 import { paymentsMode } from "@/lib/config";
-import { photoUrl } from "@/lib/photos";
+import { canSeePhoto, photoUrl } from "@/lib/photos";
+import { PhotoStrip, ProfileDetails, ProfileHeader, TrustStats, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 
@@ -64,24 +65,25 @@ export default async function CompanionPage({ params, searchParams }: { params: 
       ethiopian: ethiopianTime(o.startAt), maxHours: hoursAvailableFrom(p.slots, o.startAt),
     }));
   const categories = p.categories.split(",").filter(isCategory);
+  const gallery = await db.galleryPhoto.findMany({ where: { userId: u.id, status: "APPROVED" }, orderBy: { createdAt: "asc" } });
+  const mainPhoto = photoUrl(me, u);
+  const photos = [
+    ...(mainPhoto ? [mainPhoto] : []),
+    ...gallery.filter((g) => canSeePhoto(me, { id: u.id, role: u.role, photo: g.name })).map((g) => `/api/gallery/${g.id}`),
+  ];
+  const age = ageFrom(p.birthYear, now);
+  const newBadge = count === 0 ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">{t("trust.new")}</span> : null;
+  const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("browse.verified")} perHour={t("browse.perHour")} />;
+  const memberSince = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(u.createdAt);
 
   if (!me) {
     // Visitors see enough to decide (photo, name, area, activities, rate). The rest needs a free account,
     // so strangers can't copy companions' details or watch their open times.
     return (
       <div className="mx-auto max-w-2xl space-y-5" data-testid="public-profile">
-        <div className="flex items-center gap-4">
-          <Avatar name={u.name} hue={p.avatarHue} size={88} src={photoUrl(me, u)} />
-          <div className="min-w-0 flex-1 space-y-1">
-            <h1 className="text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
-            <p className="text-brand">✓ {t("browse.verified")}</p>
-            <p className="muted">{p.areas.split(",").join(", ")} · {p.languages.split(",").join(", ")}</p>
-            <p className="text-lg font-bold">{formatEtb(p.hourlyRate)} / {t("browse.perHour")}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {categories.map((c) => <span key={c} className="rounded-full border border-line bg-white px-3 py-1 text-sm">{lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>)}
-        </div>
+        <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} />
+        {header}
+        <WhatWeCanDo p={p} lang={lang} />
         <section className="card relative overflow-hidden" data-testid="profile-lock">
           <div aria-hidden="true" className="space-y-2 blur-sm select-none muted">
             <p>{t("lock.about")}</p>
@@ -102,34 +104,27 @@ export default async function CompanionPage({ params, searchParams }: { params: 
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-start gap-4">
-        <Avatar name={u.name} hue={p.avatarHue} size={88} src={photoUrl(me, u)} />
-        <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
-          {count > 0 && <Stars value={avg} count={count} />}
-          <p className="text-brand">✓ {t("browse.verified")}</p>
-          <p className="text-sm muted" data-testid="trust-line">{[reply, active, completedCount ? `${completedCount} completed meeting${completedCount === 1 ? "" : "s"}` : null, rate != null ? `${rate}% response rate` : null].filter(Boolean).join(" · ")}</p>
-          <form action={toggleFavoriteAction}>
-            <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? "♥ Saved" : "♡ Save"}</button>
-          </form>
-        </div>
+      <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} />
+      <div className="flex items-start justify-between gap-3">
+        {header}
+        <form action={toggleFavoriteAction} className="shrink-0">
+          <input type="hidden" name="companionId" value={u.id} />
+          <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? "♥ Saved" : "♡ Save"}</button>
+        </form>
       </div>
-      {(p.personality || p.interests) && (
-        <div className="flex flex-wrap gap-2">
-          {[...p.personality.split(","), ...p.interests.split(",")].filter(Boolean).map((tag) => <span key={tag} className="rounded-full border border-line bg-white px-3 py-1 text-sm">{tag}</span>)}
-        </div>
-      )}
-      {!u.photo && <p className="muted text-sm">{t("profile.noPhotoYet")}</p>}
-      <p className="text-lg">{p.bio}</p>
-      <dl className="card grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="font-bold">Languages</dt><dd>{p.languages.split(",").join(", ")}</dd>
-        <dt className="font-bold">Areas</dt><dd>{p.areas.split(",").join(", ")}</dd>
-        <dt className="font-bold">Rate</dt><dd>{formatEtb(p.hourlyRate)} / {t("browse.perHour")}</dd>
-        {p.womenOnly && (<><dt className="font-bold">Note</dt><dd>{t("browse.womenOnly")}</dd></>)}
-      </dl>
+      {count > 0 && <Stars value={avg!} count={count} />}
+      <TrustStats items={[
+        { label: "Meetings", value: String(completedCount) },
+        { label: "Response rate", value: rate != null ? `${rate}%` : "New" },
+        { label: "Usually replies", value: reply ? reply.replace(/^Usually replies /i, "") : "New" },
+        { label: "Member since", value: memberSince },
+      ]} />
+      {active && <p className="text-sm muted">{active}</p>}
+      <a href="#book" className="btn btn-primary w-full">Book {u.name}</a>
+      <WhatWeCanDo p={p} lang={lang} />
+      <ProfileDetails p={p} lang={lang} slots={p.slots} />
 
-      <section>
+      <section id="book" className="scroll-mt-4">
         <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
         <Notice error={error} />
         {!me ? (

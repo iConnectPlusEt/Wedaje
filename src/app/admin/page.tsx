@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { checkPlaceAction, createVenueAction, reviewPhotoAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { MapPicker } from "@/components/MapPicker";
 import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
@@ -17,7 +17,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams;
   await sweepMissedCheckins();
 
-  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers] = await Promise.all([
+  const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
@@ -30,6 +30,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) }, OR: [{ onTime: false }, { paidAsAgreed: false }, { feltSafe: false }] },
       orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
     }),
+    db.galleryPhoto.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
   ]);
   // SOS first, then missed safety check-ins; newest first within each.
   const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
@@ -39,6 +40,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
     { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
     { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
+    { label: "Extra photos to check", n: gallery.length, href: "#gallery", urgent: false },
     { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
     { label: "Late / not paid / unsafe answers", n: badAnswers.length, href: "#answers", urgent: false },
   ];
@@ -127,6 +129,29 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve photo</button>
                   <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
                 </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="admin-gallery" id="gallery">
+        <h2 className="mb-2 text-xl font-bold">Extra profile photos to check ({gallery.length})</h2>
+        <p className="muted mb-2">Approve photos of the companion doing everyday things: cafés, walks, places in Addis. Reject anything suggestive, photos of children, or photos that show a phone number or social handle.</p>
+        {gallery.length === 0 ? <p className="muted">Nothing waiting.</p> : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {gallery.map((g) => (
+              <li key={g.id} className="card flex items-center gap-3" data-testid="gallery-row">
+                {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
+                <img src={`/api/gallery/${g.id}`} alt={`Extra photo from ${g.user.name}`} className="h-24 w-24 rounded-xl object-cover" />
+                <div className="flex-1 space-y-2">
+                  <p className="font-bold">{g.user.name}</p>
+                  <form action={reviewGalleryPhotoAction} className="flex flex-wrap gap-2">
+                    <input type="hidden" name="photoId" value={g.id} />
+                    <button name="decision" value="approve" className="btn btn-primary !min-h-0 !py-2">Approve</button>
+                    <button name="decision" value="reject" className="btn btn-danger !min-h-0 !py-2">Reject</button>
+                  </form>
+                </div>
               </li>
             ))}
           </ul>

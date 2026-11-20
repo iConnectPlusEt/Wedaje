@@ -42,3 +42,24 @@ export type PlaceKind = keyof typeof PLACE_KINDS;
 export const isPlaceKind = (k: string): k is PlaceKind => k in PLACE_KINDS;
 /** How many public places one person may add per day (stops spam). */
 export const MAX_PLACES_PER_DAY = 5;
+
+/** Tags companions can show on their profile under "Good to know". */
+export const GOOD_TO_KNOW = {
+  FIRST_VISIT: { label: "Great with first-time visitors", labelAm: "ለመጀመሪያ ጊዜ ጎብኚዎች ጥሩ" },
+  DIASPORA: { label: "Great with diaspora visiting home", labelAm: "ለዲያስፖራ ጎብኚዎች ጥሩ" },
+  LEARNERS: { label: "Patient with language learners", labelAm: "ለቋንቋ ተማሪዎች ታጋሽ" },
+  OLDER: { label: "Good company for older people", labelAm: "ለአረጋውያን ጥሩ ጓደኛ" },
+  PHOTOS: { label: "Happy to take your photos", labelAm: "ፎቶ ማንሳት ደስ ይለኛል" },
+  WALKS: { label: "Loves long walks", labelAm: "ረጅም የእግር ጉዞ እወዳለሁ" },
+  NON_SMOKER: { label: "Non-smoker", labelAm: "አላጨስም" },
+  NO_ALCOHOL: { label: "Doesn't drink alcohol", labelAm: "አልጠጣም" },
+} as const;
+export type GoodToKnowKey = keyof typeof GOOD_TO_KNOW;
+export const GOOD_TO_KNOW_KEYS = Object.keys(GOOD_TO_KNOW) as GoodToKnowKey[];
+export const MAX_GALLERY_PHOTOS = 5;
+export const MIN_AGE = 18;
+
+/** Age from a birth year (approximate, never more precise than a year), or null. */
+export function ageFrom(birthYear: number | null | undefined, now = new Date()): number | null {
+  return birthYear ? now.getFullYear() - birthYear : null;
+}

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { logout } from "@/app/actions/auth";
-import { saveBasicProfileAction } from "@/app/actions/profile";
+import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
+import { db } from "@/lib/db";
+import { MAX_GALLERY_PHOTOS } from "@/lib/constants";
+import { profileStrength } from "@/lib/profile-strength";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
 import { Notice } from "@/components/Notice";
@@ -25,6 +28,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { lang } = await getT();
   const p = user.profile;
   const pendingSrc = user.pendingPhoto ? `/api/photos/${user.id}?pending=1&v=${user.pendingPhoto.slice(0, 8)}` : null;
+  const gallery = p ? await db.galleryPhoto.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }) : [];
+  const strength = p ? profileStrength(p, !!(user.photo || user.pendingPhoto), gallery.length) : null;
   const needsVerify = user.verificationStatus === "UNVERIFIED" || user.verificationStatus === "REJECTED";
 
   return (
@@ -41,6 +46,44 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full">Verify my ID</Link>}
       <Notice error={error} notice={notice} />
+
+      {strength && (
+        <section className="card space-y-2" data-testid="profile-strength">
+          <p className="flex justify-between font-bold"><span>Profile strength</span><span>{strength.percent}%</span></p>
+          <div className="h-2 overflow-hidden rounded bg-line" aria-hidden="true"><div className="h-full bg-brand" style={{ width: `${strength.percent}%` }} /></div>
+          {strength.missing.length > 0
+            ? <p className="text-sm muted">Next: {strength.missing[0]}. Full profiles show first in search and get more requests.</p>
+            : <p className="text-sm text-brand">Your profile is complete. It shows first in search.</p>}
+        </section>
+      )}
+
+      {p && (
+        <section className="card space-y-3" id="gallery" data-testid="gallery-manager">
+          <h2 className="text-lg font-bold">Your photos ({gallery.length}/{MAX_GALLERY_PHOTOS})</h2>
+          <p className="text-sm muted">Show yourself at cafés, walks and places in Addis. The safety team checks each one first.</p>
+          {gallery.length > 0 && (
+            <ul className="grid grid-cols-3 gap-2">
+              {gallery.map((g) => (
+                <li key={g.id} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
+                  <img src={`/api/gallery/${g.id}`} alt="" className="aspect-square w-full rounded-xl object-cover" />
+                  {g.status === "PENDING" && <span className="absolute left-1 top-1 rounded-full bg-white/90 px-2 text-xs">Checking</span>}
+                  <form action={removeGalleryPhotoAction} className="absolute right-1 top-1">
+                    <input type="hidden" name="photoId" value={g.id} />
+                    <button aria-label="Remove photo" className="h-7 w-7 rounded-full bg-white/90 text-sm">✕</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          {gallery.length < MAX_GALLERY_PHOTOS && (
+            <form action={addGalleryPhotoAction} className="space-y-2">
+              <PhotoInput name="photo" label="Add a photo" hint="Tap to take or choose one" testId="gallery-photo" />
+              <button className="btn btn-secondary w-full">Upload photo</button>
+            </form>
+          )}
+        </section>
+      )}
 
       <h2 className="text-lg font-bold">Edit profile</h2>
       {p ? (

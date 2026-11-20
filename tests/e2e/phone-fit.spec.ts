@@ -15,8 +15,16 @@ async function fits(page: Page, path: string, shot: string) {
   await page.goto(path);
   const over = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
+    // Items inside a strip that scrolls sideways on purpose (activity chips, photos) are fine.
+    const scrollsSideways = (el: Element) => {
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a).overflowX;
+        if (o === "auto" || o === "scroll") return true;
+      }
+      return false;
+    };
     return [...document.querySelectorAll("body *")]
-      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > vw + 1 && !el.closest(".leaflet-container"); })
+      .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > vw + 1 && !el.closest(".leaflet-container") && !scrollsSideways(el); })
       .slice(0, 5).map((el) => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).slice(0, 60)}`);
   });
   await page.screenshot({ path: `test-results/fit/${shot}.png`, fullPage: true });

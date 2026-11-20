@@ -4,6 +4,7 @@ import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
 import { photoUrl } from "@/lib/photos";
+import { CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,21 @@ export default async function Home() {
           </li>
         ))}
       </ol>
+
+      <section className="space-y-3" data-testid="home-search">
+        <form action="/companions" method="get" className="flex gap-2" role="search">
+          <input name="q" type="search" placeholder="Search: museum, football, Bole…" aria-label="Search companions"
+            className="min-h-12 w-full flex-1 rounded-full border border-line bg-white px-4" />
+          <button className="btn btn-primary !px-5">Search</button>
+        </form>
+        <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {CATEGORY_KEYS.map((k) => (
+            <Link key={k} href={`/companions?category=${k}`} className="shrink-0 whitespace-nowrap rounded-full border-2 border-line bg-white px-4 py-2 text-sm">
+              {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
+            </Link>
+          ))}
+        </nav>
+      </section>
 
       <section className="space-y-3" data-testid="home-companions">
         <div className="flex items-baseline justify-between">

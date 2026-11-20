@@ -2,8 +2,9 @@ import { redirect } from "next/navigation";
 
 /** Sends the user back to `path` with an error or notice message in the URL. */
 export function backWith(path: string, kind: "error" | "notice", message: string): never {
-  const sep = path.includes("?") ? "&" : "?";
-  redirect(`${path}${sep}${kind}=${encodeURIComponent(message)}`);
+  const [base, hash] = path.split("#");
+  const sep = base.includes("?") ? "&" : "?";
+  redirect(`${base}${sep}${kind}=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`);
 }
 
 export function str(form: FormData, key: string): string {

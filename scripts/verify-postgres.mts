@@ -11,8 +11,8 @@ async function main() {
     const { applyMigrations } = await import("./apply-migrations.mjs");
     const first = await applyMigrations(url, undefined, () => {});
     const second = await applyMigrations(url, undefined, () => {});
-    console.log(`${first === 6 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
-    if (!(first === 6 && second === 0)) process.exitCode = 1;
+    console.log(`${first === 7 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
+    if (!(first === 7 && second === 0)) process.exitCode = 1;
     process.env.NETLIFY_DB_URL = url;
     const { db } = await import("../src/lib/db");
     const b = await import("../src/lib/bookings");

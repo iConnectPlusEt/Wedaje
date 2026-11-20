@@ -2,10 +2,17 @@
 // New companions get default open times (10 am - 8 pm daily), so approval alone makes them visible.
 import { db } from "./db";
 import { availableToday } from "./availability";
-import { isCategory } from "./constants";
+import { ageFrom, isCategory } from "./constants";
+import { isSort, matchesSearch, sortCompanions } from "./search";
 import { isReviewPublic, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "./trust";
 
-export type ListFilters = { category?: string; area?: string; language?: string; maxPrice?: number; women?: boolean; today?: boolean };
+export type ListFilters = {
+  category?: string; area?: string; language?: string; maxPrice?: number; women?: boolean; today?: boolean;
+  q?: string; age?: string; sort?: string;
+};
+
+/** Age bands for the filter, e.g. "18-25". */
+export const AGE_BANDS = ["18-25", "26-35", "36-50", "51-99"] as const;
 
 export async function listCompanions(f: ListFilters = {}, now = new Date()) {
   const users = await db.user.findMany({
@@ -18,6 +25,7 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
     },
     include: {
       profile: { include: { slots: true } },
+      _count: { select: { gallery: { where: { status: "APPROVED" } } } },
       reviewsReceived: { select: { stars: true, bookingId: true, authorId: true, createdAt: true, booking: { select: { reviews: { select: { authorId: true } } } } } },
       bookingsAsCompanion: { where: { createdAt: { gte: new Date(now.getTime() - 90 * 86400000) } }, select: { createdAt: true, respondedAt: true, status: true } },
     },
@@ -26,13 +34,18 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
   const completed = await db.booking.groupBy({ by: ["companionId"], where: { status: { in: ["COMPLETED", "ENDED_EARLY"] } }, _count: true });
   const completedBy = new Map(completed.map((c) => [c.companionId, c._count]));
 
-  return users
+  const [ageMin, ageMax] = (AGE_BANDS as readonly string[]).includes(f.age ?? "") ? f.age!.split("-").map(Number) : [0, 999];
+  const list = users
     .filter((u) => {
       const p = u.profile!;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
       if (f.area && !p.areas.split(",").includes(f.area)) return false;
       if (f.language && !p.languages.split(",").includes(f.language)) return false;
       if (f.today && !availableToday(p.slots, now)) return false;
+      if (f.age) {
+        const age = ageFrom(p.birthYear, now);
+        if (age == null || age < ageMin || age > ageMax) return false;
+      }
       return true;
     })
     .map((u) => {
@@ -48,8 +61,12 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
         reply: replyLabel(typicalReplyMinutes(u.bookingsAsCompanion)),
         active: lastActiveLabel(u.lastActiveAt, now),
         today: availableToday(u.profile!.slots, now),
+        age: ageFrom(u.profile!.birthYear, now),
+        photos: u._count.gallery + (u.photo ? 1 : 0),
       };
-    });
+    })
+    .filter((c) => matchesSearch(c, f.q));
+  return sortCompanions(list, isSort(f.sort) ? f.sort : "recommended");
 }
 
 export type ListedCompanion = Awaited<ReturnType<typeof listCompanions>>[number];

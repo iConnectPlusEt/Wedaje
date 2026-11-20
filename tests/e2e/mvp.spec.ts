@@ -102,6 +102,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await companion.goto(`/bookings/${bookingId}`);
     await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
+    await expect(companion.getByRole("button", { name: "Accept" })).toHaveCount(0);
 
     await customer.goto(`/bookings/${bookingId}`);
     await customer.getByRole("button", { name: /Pay now/ }).click();
@@ -185,6 +186,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await companion.goto(`/bookings/${bookingId}`);
     await companion.getByLabel(/strictly platonic/).check();
     await companion.getByRole("button", { name: "Accept" }).click();
+    await expect(companion.getByRole("button", { name: "Accept" })).toHaveCount(0);
     await customer.goto(`/bookings/${bookingId}`);
     await customer.getByRole("button", { name: /Pay now/ }).click();
     await expect(customer.getByText(/Payment received and held/)).toBeVisible();

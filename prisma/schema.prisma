@@ -40,6 +40,19 @@ model User {
   reviewsReceived  Review[]  @relation("ReviewTarget")
   reports          Report[]
   alerts           SafetyAlert[]
+  gallery          GalleryPhoto[]
+}
+
+/// Extra profile photos (up to 5). Each is checked by the safety team before others can see it.
+model GalleryPhoto {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String   // file name in private storage (photos/ prefix)
+  status    String   @default("PENDING") // PENDING | APPROVED (rejected photos are deleted)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }
 
 model Verification {
@@ -72,7 +85,13 @@ model CompanionProfile {
   personality String  @default("") // comma-separated tags, e.g. "Calm,Curious"
   interests   String  @default("") // comma-separated tags, e.g. "Art,Football"
   pauseRepeat Boolean @default(false) // decline repeat requests from the same customer automatically
-  availabilityConfirmedAt DateTime? // companions confirm their open times every 14 days or are hidden
+  availabilityConfirmedAt DateTime? // last time the companion saved or confirmed their open times
+  headline    String  @default("") // one short line shown on cards, e.g. "Piassa history lover and coffee guide"
+  birthYear   Int?    // optional; shown as an age
+  occupation  String  @default("") // work or study, e.g. "Tourism student at AAU"
+  favoriteSpots String @default("") // comma-separated favourite places in Addis
+  idealMeetup String  @default("") // "A perfect meet-up with me"
+  goodToKnow  String  @default("") // comma-separated GOOD_TO_KNOW keys
   slots       Availability[]
 }
 

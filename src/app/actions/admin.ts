@@ -140,3 +140,18 @@ export async function checkPlaceAction(form: FormData) {
   await audit(admin.id, "place.check", id);
   redirect("/admin");
 }
+
+/** Extra profile photos: approve, or reject (the file is deleted). */
+export async function reviewGalleryPhotoAction(form: FormData) {
+  const admin = await requireAdmin();
+  const photo = await db.galleryPhoto.findUnique({ where: { id: str(form, "photoId") } });
+  if (!photo || photo.status !== "PENDING") backWith("/admin#gallery", "error", "That photo was already reviewed.");
+  const approve = str(form, "decision") === "approve";
+  if (approve) await db.galleryPhoto.update({ where: { id: photo.id }, data: { status: "APPROVED" } });
+  else {
+    await db.galleryPhoto.delete({ where: { id: photo.id } });
+    await deleteProfilePhoto(photo.name).catch(() => {});
+  }
+  await audit(admin.id, approve ? "gallery.approve" : "gallery.reject", photo.userId);
+  redirect("/admin#gallery");
+}

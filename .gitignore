@@ -54,3 +54,4 @@ next-env.d.ts
 /wedaj-mvp.zip
 /prisma/schema.postgres.prisma
 .neon
+shadow.db*
