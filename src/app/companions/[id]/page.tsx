@@ -1,9 +1,10 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requestBookingAction } from "@/app/actions/booking";
 import { toggleFavoriteAction } from "@/app/actions/profile";
 import { startConversationAction } from "@/app/actions/messages";
-import { lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "@/lib/trust";
+import { activeLabelAm, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "@/lib/trust";
 import { BookingStepper } from "@/components/BookingStepper";
 import { ethiopianTime, hoursAvailableFrom, openStarts } from "@/lib/availability";
 import { SERVICE_FEE_ETB, TRANSPORT_FEE_ETB } from "@/lib/pricing";
@@ -19,6 +20,16 @@ import { canSeePhoto, photoUrl } from "@/lib/photos";
 import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, TrustStats, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const u = await db.user.findUnique({ where: { id }, select: { name: true, role: true, banned: true, verificationStatus: true, profile: { select: { areas: true, headline: true, hourlyRate: true } } } });
+  if (!u || u.role !== "COMPANION" || !u.profile || u.banned || u.verificationStatus !== "APPROVED") return { title: "Companion not found | Wedaj" };
+  const area = u.profile.areas.split(",")[0];
+  const title = `${u.name}, verified companion${area ? ` in ${area}` : ""} | Wedaj`;
+  const description = u.profile.headline || `${u.name} is an ID-verified local on Wedaj. ${u.profile.hourlyRate} ETB an hour. Public places only, strictly platonic.`;
+  return { title, description, openGraph: { title, description } };
+}
 
 export default async function CompanionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; notice?: string; venue?: string }> }) {
   const { id } = await params;
@@ -99,7 +110,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         { label: t("pp.replies"), value: reply ? reply.replace(/^Usually replies /i, "") : t("pp.new") },
         { label: t("pp.since"), value: memberSince },
       ]} />
-      {active && <p className="text-sm muted">{active}</p>}
+      {active && <p className="text-sm muted">{lang === "am" ? activeLabelAm(active) : active}</p>}
       <div className="hidden gap-2 sm:flex">
         {me ? (
           <form action={startConversationAction} className="flex-1">

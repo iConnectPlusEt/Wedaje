@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { formatEtb } from "@/lib/pricing";
+import { activeLabelAm } from "@/lib/trust";
 
 /** Full-width photo card: big photo with badges, then name and age, area, headline, activities and price. */
 export function CompanionCard({ c, photo, lang, labels }: {
@@ -46,7 +47,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
           ))}
           {cats.length > 3 && <span className="text-xs text-muted">+{cats.length - 3}</span>}
         </div>
-        <p className="pt-1 text-xs text-brand">✓ {labels.verified}{c.active ? <span className="text-muted"> · {c.active}</span> : null}</p>
+        <p className="pt-1 text-xs text-brand">✓ {labels.verified}{c.active ? <span className="text-muted"> · {lang === "am" ? activeLabelAm(c.active) : c.active}</span> : null}</p>
       </div>
     </Link>
   );

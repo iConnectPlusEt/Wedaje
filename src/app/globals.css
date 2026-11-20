@@ -83,3 +83,11 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .field { margin-bottom: 16px; }
 .muted { color: var(--muted); }
 }
+
+/* Sideways chip rows scroll by swipe; hide the grey scrollbar under them. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

@@ -5,6 +5,8 @@ import { COMPANION_STEPS, SignupSteps } from "@/components/SignupSteps";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 
+export const metadata = { title: "Become a companion | Wedaj" };
+
 export default async function BecomeCompanionPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requireUser("/become-companion");
   // Companions who already applied edit everything on their Profile page.

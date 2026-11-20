@@ -32,10 +32,17 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
       await hanna.getByTestId("gallery-photo").setInputFiles({ name: `IMG_${n}.jpg`, mimeType: "image/jpeg", buffer: photo });
       await expect(hanna.getByText("Done. Tap to change.").first()).toBeVisible();
       await hanna.getByRole("button", { name: "Upload photo" }).click();
-      await expect(hanna.getByText(/Photo added/)).toBeVisible();
+      await expect(hanna.getByText(/Photo uploaded/)).toBeVisible();
     }
-    // Extra photos show straight away (no admin queue).
+    // The owner sees both, marked as being checked; the safety team keeps them.
     await expect(hanna.getByTestId("gallery-manager").locator("img")).toHaveCount(2);
+    const admin = await newPage(browser, baseURL!);
+    await login(admin, "admin@wedaj.demo");
+    await admin.goto("/admin#gallery");
+    for (let i = 0; i < 2; i++) {
+      await admin.getByTestId("gallery-row").filter({ hasText: "Hanna" }).first().getByRole("button", { name: "Keep" }).click();
+    }
+    await expect(admin.getByTestId("gallery-row").filter({ hasText: "Hanna" })).toHaveCount(0);
   });
 
   test("visitors and members see the rich profile", async ({ browser, baseURL }) => {

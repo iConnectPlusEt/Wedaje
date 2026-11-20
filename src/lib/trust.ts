@@ -28,6 +28,16 @@ export function replyLabel(minutes: number | null): string | null {
   return "Usually replies within a day";
 }
 
+/** The "Active today" style label in Amharic. */
+export function activeLabelAm(label: string | null | undefined): string | null {
+  if (!label) return null;
+  if (label === "Active today") return "ዛሬ ንቁ";
+  if (label === "Active yesterday") return "ትናንት ንቁ";
+  if (label === "Not active recently") return "በቅርቡ ንቁ አልነበሩም";
+  const m = label.match(/^Active (\d+) days ago$/);
+  return m ? `ከ${m[1]} ቀን በፊት ንቁ` : label;
+}
+
 export function lastActiveLabel(lastActiveAt: Date | null | undefined, now = new Date()): string | null {
   if (!lastActiveAt) return null;
   const days = Math.floor((now.getTime() - lastActiveAt.getTime()) / 86400000);

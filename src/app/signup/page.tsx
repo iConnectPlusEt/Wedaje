@@ -10,6 +10,8 @@ import { safeNext } from "@/app/actions/helpers";
 // Browsers compile `pattern` with the `v` flag, so brackets and dashes inside a character class are escaped.
 const CONTACT_PATTERN = "^[\\s\\d+\\(\\)\\-]{9,18}$|^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
 
+export const metadata = { title: "Sign up free | Wedaj" };
+
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string; next?: string; name?: string }> }) {
   const { error, as, next, name } = await searchParams;
   const { t } = await getT();

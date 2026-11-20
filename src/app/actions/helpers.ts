@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
+import { signFlash } from "@/lib/flash";
 
-/** Sends the user back to `path` with an error or notice message in the URL. */
+/** Sends the user back to `path` with a signed error or notice message in the URL (see lib/flash). */
 export function backWith(path: string, kind: "error" | "notice", message: string): never {
   const [base, hash] = path.split("#");
   const sep = base.includes("?") ? "&" : "?";
-  redirect(`${base}${sep}${kind}=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`);
+  redirect(`${base}${sep}${kind}=${encodeURIComponent(signFlash(message))}${hash ? `#${hash}` : ""}`);
 }
 
 export function str(form: FormData, key: string): string {

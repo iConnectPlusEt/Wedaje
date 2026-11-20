@@ -48,7 +48,7 @@ export default async function Home() {
             className="w-full !min-h-14 !rounded-full !border-line !bg-soft !pl-12 !pr-28 shadow-inner" />
           <button className="btn btn-primary absolute right-1.5 top-1/2 !min-h-11 -translate-y-1/2 !px-5">{t("search.go")}</button>
         </form>
-        <nav aria-label="Activity groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="home-groups">
+        <nav aria-label="Activity groups" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="home-groups">
           {CATEGORY_GROUPS.map((g) => (
             <Link key={g.key} href={`/companions?group=${g.key}`} className={chip} data-testid={`group-${g.key}`}>
               <span aria-hidden="true">{g.icon}</span> {lang === "am" ? g.labelAm : g.label}

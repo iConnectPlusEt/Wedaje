@@ -5,6 +5,8 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { getT } from "@/i18n";
 import { DEMO_MODE } from "@/lib/config";
 
+export const metadata = { title: "Log in | Wedaj" };
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { error, next } = await searchParams;
   const { t } = await getT();

@@ -17,14 +17,42 @@ function normaliseDigits(text: string): string {
 // A run of digits that may be split by spaces, dashes, dots, slashes or brackets.
 const DIGIT_RUN = /\+?\d(?:[\s\-./()]*\d)+/g;
 
+// Number words people use to sneak a phone number past the filter ("zero nine one one…", "ዜሮ ዘጠኝ…").
+const NUMBER_WORDS: Record<string, string> = {
+  zero: "0", oh: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+  ዜሮ: "0", ዜሮው: "0", አንድ: "1", ሁለት: "2", ሶስት: "3", ሦስት: "3", አራት: "4", አምስት: "5", ስድስት: "6", ሰባት: "7", ስምንት: "8", ዘጠኝ: "9",
+};
+const SEPARATOR_WORDS = new Set(["and", "then", "dash", "-", "እና"]);
+
+/** Turns emoji, full-width and Ethiopic digits into 0-9 so the digit checks see them. */
+function plainDigits(text: string): string {
+  return normaliseDigits(text)
+    .replace(/([0-9])\uFE0F?\u20E3/g, "$1") // keycap emoji 0️⃣–9️⃣
+    .replace(/[\uFF10-\uFF19]/g, (d) => String(d.charCodeAt(0) - 0xff10)); // full-width ０-９
+}
+
+/** The longest run of digits written as words and/or digits next to each other. */
+function longestSpelledRun(text: string): number {
+  const tokens = text.toLowerCase().split(/[\s,.;:!?_/()|*+]+/).filter(Boolean);
+  let best = 0;
+  let run = 0;
+  for (const tok of tokens) {
+    if (NUMBER_WORDS[tok]) run += 1;
+    else if (/^\d+$/.test(tok)) run += tok.length;
+    else if (SEPARATOR_WORDS.has(tok)) continue;
+    else run = 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
 function hasPhoneNumber(text: string): boolean {
-  const runs = normaliseDigits(text).match(DIGIT_RUN) ?? [];
-  return runs.some((run) => {
-    const digits = run.replace(/\D/g, "");
-    // Ethiopian mobiles: 09xxxxxxxx / 07xxxxxxxx (10 digits), 2519xxxxxxxx, or 9xxxxxxxx (9 digits).
-    if (digits.length >= 9) return true;
-    return false;
-  });
+  const plain = plainDigits(text);
+  const runs = plain.match(DIGIT_RUN) ?? [];
+  // Ethiopian mobiles: 09xxxxxxxx / 07xxxxxxxx (10 digits), 2519xxxxxxxx, or 9xxxxxxxx (9 digits).
+  if (runs.some((run) => run.replace(/\D/g, "").length >= 9)) return true;
+  // Spelled out: 9 or more number words (or words mixed with digits) in a row.
+  return longestSpelledRun(plain) >= 9;
 }
 
 const HANDLE = /(^|[\s(])@[a-z0-9_.]{3,}/i;

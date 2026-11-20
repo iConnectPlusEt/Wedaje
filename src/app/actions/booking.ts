@@ -69,7 +69,7 @@ export async function requestBookingAction(form: FormData) {
     if (e instanceof BookingError) backWith(back, "error", e.message);
     throw e;
   }
-  redirect(`/bookings/${bookingId}?notice=${encodeURIComponent("Request sent. You'll pay once the companion accepts.")}`);
+  backWith(`/bookings/${bookingId}`, "notice", "Request sent. You'll pay once the companion accepts.");
 }
 
 export async function respondAction(form: FormData) {

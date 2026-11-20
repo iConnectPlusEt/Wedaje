@@ -10,6 +10,12 @@ describe("checkMessage", () => {
     "0712 345 678",
     "911.234.567",
     "text me on ፱፩፩፪፫፬፭፮፯",
+    "zero nine one one two two three three four four",
+    "my number: Zero, nine, one, one, 22 33 44 then 5",
+    "09 one one two two three three four",
+    "ዜሮ ዘጠኝ አንድ አንድ ሁለት ሁለት ሦስት ሦስት አራት አራት",
+    "0️⃣9️⃣1️⃣1️⃣2️⃣2️⃣3️⃣3️⃣4️⃣4️⃣",
+    "０９１１２２３３４４",
   ])("blocks phone number: %s", (text) => {
     const r = checkMessage(text);
     expect(r.blocked).toBe(true);
@@ -35,6 +41,8 @@ describe("checkMessage", () => {
       "The booking is 2 hours, around 1,000 birr",
       "ሰላም! ነገ በ10 ሰዓት እንገናኝ",
       "We could visit the National Museum on 12/05",
+      "one or two hours, maybe three if we walk to Piassa",
+      "I speak two languages and have one brother",
     ]) {
       expect(checkMessage(text)).toMatchObject({ blocked: false });
     }

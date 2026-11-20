@@ -13,6 +13,8 @@ export const dynamic = "force-dynamic";
 type SP = { q?: string; group?: string; category?: string; area?: string; language?: string; maxPrice?: string; women?: string; today?: string; age?: string; sort?: string };
 const FILTER_KEYS = ["area", "language", "maxPrice", "women", "today", "age"] as const;
 
+export const metadata = { title: "Find a companion in Addis Ababa | Wedaj" };
+
 export default async function CompanionsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const { t, lang } = await getT();
@@ -31,7 +33,9 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const activeFilters = FILTER_KEYS.filter((k) => sp[k]).length;
   const anything = activeFilters > 0 || !!sp.q || !!sp.category || !!sp.group;
   const group = CATEGORY_GROUPS.find((g) => g.key === sp.group);
-  const activityKeys = group ? group.items : CATEGORY_KEYS;
+  // Activities people can book right now come first; ones nobody offers yet are shown dimmed.
+  const offered = (k: string) => everyone.filter((c) => c.profile.categories.split(",").includes(k)).length;
+  const activityKeys = [...(group ? group.items : CATEGORY_KEYS)].sort((a, b) => Number(offered(b) > 0) - Number(offered(a) > 0));
   const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white"}`;
   const smallChip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${on ? "bg-brand-soft text-brand-dark ring-1 ring-brand" : "bg-soft text-ink"}`;
   const hidden = (keep: (keyof SP)[]) => keep.filter((k) => sp[k]).map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />);
@@ -47,7 +51,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         <button className="btn btn-primary !px-5">{t("search.go")}</button>
       </form>
 
-      <nav aria-label="Activity groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
+      <nav aria-label="Activity groups" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
         <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)}>{t("search.all")}</Link>
         {CATEGORY_GROUPS.map((g) => (
           <Link key={g.key} href={href({ group: g.key, category: undefined })} className={chip(sp.group === g.key)} data-testid={`gchip-${g.key}`}>
@@ -55,9 +59,9 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
+      <nav aria-label="Activities" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
         {activityKeys.map((k) => (
-          <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`}>
+          <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={`${smallChip(sp.category === k)}${offered(k) ? "" : " opacity-50"}`} data-testid={`chip-${k}`}>
             <span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
           </Link>
         ))}
@@ -87,7 +91,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
 
       <div className="space-y-2">
         <p className="text-sm" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}{anything && <> · <Link href="/companions" className="text-brand underline">{t("search.clear")}</Link></>}</p>
-        <nav aria-label={t("search.sort")} className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4" data-testid="sort">
+        <nav aria-label={t("search.sort")} className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4" data-testid="sort">
           <span className="shrink-0 text-xs font-semibold text-muted">{t("search.sort")}:</span>
           {Object.keys(SORTS).map((k) => {
             const on = (sp.sort ?? "recommended") === k;

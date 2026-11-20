@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { getSession } from "@/lib/session";
 import { generateCode, sendCode } from "@/lib/adapters/sms";
 import { signupNeedsCode } from "@/lib/config";
+import { nameProblem } from "@/lib/profile-rules";
 import { backWith, safeNext, str } from "./helpers";
 
 function parseContact(raw: string): { phone?: string; email?: string } | null {
@@ -43,7 +44,8 @@ export async function signupStart(form: FormData) {
   const keep = new URLSearchParams({ ...(wantsCompanion ? { as: "companion" } : {}), ...(next ? { next } : {}), ...(name ? { name: name.slice(0, 40) } : {}) }).toString();
   const back = `/signup${keep ? `?${keep}` : ""}`;
   const after = (path: string) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
-  if (name.length < 2) backWith(back, "error", "Enter your first name.");
+  const nameIssue = nameProblem(name);
+  if (nameIssue) backWith(back, "error", nameIssue);
   if (!contact) backWith(back, "error", "Enter an Ethiopian mobile number (09… or 07…) or an email address.");
   if (password.length < 8) backWith(back, "error", "Use a password with at least 8 characters.");
   const exists = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });

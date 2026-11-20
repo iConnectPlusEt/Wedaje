@@ -51,7 +51,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) }, OR: [{ onTime: false }, { paidAsAgreed: false }, { feltSafe: false }] },
       orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
     }),
-    db.galleryPhoto.findMany({ where: { reportedAt: { not: null } }, orderBy: { reportedAt: "asc" }, take: 40, include: { user: true } }),
+    db.galleryPhoto.findMany({ where: { OR: [{ reportedAt: { not: null } }, { status: "PENDING" }] }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
     db.auditLog.findMany({ where: { action: "password.help", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "asc" } }),
     db.auditLog.findMany({ where: { action: "password.reset", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
     db.booking.findMany({
@@ -236,8 +236,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section data-testid="admin-gallery" id="gallery">
-        <h2 className="mb-2 text-xl font-bold">Reported photos ({gallery.length})</h2>
-        <p className="muted mb-2">Extra photos show straight away. Members reported these. Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
+        <h2 className="mb-2 text-xl font-bold">Extra photos to check ({gallery.length})</h2>
+        <p className="muted mb-2">New extra photos wait here until you keep them, and reported ones come back here. Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
         {gallery.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {gallery.map((g) => (
@@ -245,7 +245,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
                 <img src={`/api/gallery/${g.id}`} alt={`Extra photo from ${g.user.name}`} className="h-24 w-24 rounded-xl object-cover" />
                 <div className="flex-1 space-y-2">
-                  <p className="font-bold">{g.user.name}</p>
+                  <p className="font-bold">{g.user.name} <span className="text-xs font-normal muted">{g.reportedAt ? "Reported" : "New"}</span></p>
                   <form action={reviewGalleryPhotoAction} className="flex flex-wrap gap-2">
                     <input type="hidden" name="photoId" value={g.id} />
                     <button name="decision" value="keep" className="btn btn-ghost !min-h-0 !py-2">Keep</button>

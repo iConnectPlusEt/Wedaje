@@ -153,7 +153,7 @@ export async function checkPlaceAction(form: FormData) {
   redirect("/admin");
 }
 
-/** Reported extra photos: keep (clears the report) or remove (the file is deleted). */
+/** New or reported extra photos: keep (approves it and clears any report) or remove (the file is deleted). */
 export async function reviewGalleryPhotoAction(form: FormData) {
   const admin = await requireAdmin();
   const photo = await db.galleryPhoto.findUnique({ where: { id: str(form, "photoId") } });

@@ -75,7 +75,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
       </ul>
       <div ref={end} />
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" data-testid="thread-error">{error}</p>}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4">
         {quick.map((q) => (
           <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm">{q}</button>
         ))}

@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { deleteProfilePhoto, storeProfilePhoto, storeVerificationImage } from "@/lib/adapters/id-check";
-import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS, MIN_AGE } from "@/lib/constants";
+import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS } from "@/lib/constants";
 import { checkMessage } from "@/lib/contact-filter";
+import { bioProblem, birthYearProblem, nameProblem } from "@/lib/profile-rules";
 import { DEFAULT_SLOTS } from "@/lib/availability";
 import { backWith, safeNext, str } from "./helpers";
 
@@ -53,12 +54,14 @@ export async function saveCompanionProfile(form: FormData) {
   const photo = form.get("photo");
   const hasNewPhoto = photo instanceof File && photo.size > 0;
   const errors: string[] = [];
-  if (bio.length < 10) errors.push("Write one short line about yourself.");
+  const bioIssue = bioProblem(bio);
+  if (bioIssue) errors.push(bioIssue);
   if (!categories.length) errors.push("Pick at least one thing you offer.");
   if (!areas.length) errors.push("Pick your area.");
   if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set a price between 200 and 3,000 ETB an hour.");
   if (!editing && !hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
-  if (editing && name.length < 2) errors.push("Enter your first name.");
+  const nameIssue = editing ? nameProblem(name) : null;
+  if (nameIssue) errors.push(nameIssue);
   // Rich profile fields (Profile page only).
   const rich: Record<string, string | number | null> = {};
   if (form.has("headline")) {
@@ -69,10 +72,9 @@ export async function saveCompanionProfile(form: FormData) {
     rich.idealMeetup = str(form, "idealMeetup").slice(0, 300);
     rich.goodToKnow = picks(form, "goodToKnow", GOOD_TO_KNOW_KEYS).join(",");
     const y = str(form, "birthYear");
-    const year = Number(y);
-    const age = new Date().getFullYear() - year;
-    if (y && (!Number.isInteger(year) || age < MIN_AGE || age > 90)) errors.push(`Enter the year you were born (you must be ${MIN_AGE} or older).`);
-    rich.birthYear = y ? year : null;
+    const yearIssue = birthYearProblem(y);
+    if (yearIssue) errors.push(yearIssue);
+    rich.birthYear = y ? Number(y) : null;
   }
   // Profiles are public: no phone numbers, handles or links (all contact stays in the app), and strictly platonic.
   const text = [bio, name, str(form, "personality"), str(form, "interests"), ...Object.values(rich).filter((v) => typeof v === "string")].join("\n");
@@ -120,7 +122,8 @@ export async function saveCompanionProfile(form: FormData) {
   ]);
   if (photoName) await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
   if (editing) backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
-  redirect(user.verificationStatus === "PENDING" || user.verificationStatus === "APPROVED" ? "/dashboard?notice=Profile%20saved" : "/verify");
+  if (user.verificationStatus === "PENDING" || user.verificationStatus === "APPROVED") backWith("/dashboard", "notice", "Profile saved.");
+  redirect("/verify");
 }
 
 export async function toggleAvailability() {
@@ -209,7 +212,8 @@ export async function toggleFavoriteAction(form: FormData) {
 export async function saveBasicProfileAction(form: FormData) {
   const user = await requireUser("/profile");
   const name = str(form, "name");
-  if (name.length < 2) backWith("/profile", "error", "Enter your first name.");
+  const nameIssue = nameProblem(name);
+  if (nameIssue) backWith("/profile", "error", nameIssue);
   const photo = form.get("photo");
   let photoName: string | null = null;
   if (photo instanceof File && photo.size > 0) {
@@ -224,7 +228,7 @@ export async function saveBasicProfileAction(form: FormData) {
   backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
 }
 
-/** Companions add up to 5 extra photos. They show straight away; anyone can report one and the safety team removes it. */
+/** Companions add up to 5 extra photos. Each one is checked by the safety team before customers see it; anyone can still report one. */
 export async function addGalleryPhotoAction(form: FormData) {
   const user = await requireUser("/profile");
   if (!user.profile) backWith("/profile", "error", "Only companions have a photo gallery.");
@@ -238,8 +242,8 @@ export async function addGalleryPhotoAction(form: FormData) {
   } catch (e) {
     backWith("/profile#gallery", "error", (e as Error).message);
   }
-  await db.galleryPhoto.create({ data: { userId: user.id, name: name!, status: "APPROVED" } });
-  backWith("/profile#gallery", "notice", "Photo added to your profile.");
+  await db.galleryPhoto.create({ data: { userId: user.id, name: name!, status: "PENDING" } });
+  backWith("/profile#gallery", "notice", "Photo uploaded. It shows on your profile once the safety team checks it.");
 }
 
 export async function removeGalleryPhotoAction(form: FormData) {

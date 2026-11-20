@@ -7,12 +7,19 @@ import { getCurrentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/messages";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
+import Link from "next/link";
+import { siteUrl } from "@/lib/contact-info";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
+const DESCRIPTION = "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: "Wedaj | Safe, verified company in Addis Ababa",
-  description: "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.",
+  description: DESCRIPTION,
+  openGraph: { siteName: "Wedaj", type: "website", locale: "en_US", title: "Wedaj | Safe, verified company in Addis Ababa", description: DESCRIPTION },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
@@ -36,8 +43,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <NavBar />
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 pb-24 pt-8 text-sm muted sm:pb-8">
-          Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.
+        <footer className="mx-auto max-w-5xl space-y-3 border-t border-line px-4 pb-28 pt-6 text-sm muted sm:pb-8" data-testid="site-footer">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/safety" className="hover:underline">{t("tab.safety")}</Link>
+            <Link href="/verification" className="hover:underline">{t("footer.verify")}</Link>
+            <Link href="/earn" className="hover:underline">{t("footer.earn")}</Link>
+            <Link href="/terms" className="hover:underline">{t("footer.terms")}</Link>
+            <Link href="/privacy" className="hover:underline">{t("footer.privacy")}</Link>
+            <Link href="/contact" className="hover:underline">{t("footer.contact")}</Link>
+          </nav>
+          <p>{t("footer.platonic")}</p>
         </footer>
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />
       </body>

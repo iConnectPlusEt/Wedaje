@@ -20,6 +20,8 @@ function timeLeft(until: Date, now: Date) {
   return mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
 }
 
+export const metadata = { title: "My bookings | Wedaj" };
+
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
   const user = await requireUser("/dashboard");
   const { notice, error } = await searchParams;
@@ -149,7 +151,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
 
           <form action={toggleAvailability} className="card flex items-center justify-between gap-3">
-            <span>{user.profile.available ? "You are visible and taking bookings." : "You are paused and hidden."}</span>
+            <span data-testid="visibility-status">{user.verificationStatus !== "APPROVED" ? t("dash.notYetVisible") : user.profile.available ? t("dash.visible") : t("dash.paused")}</span>
             <button className="btn btn-secondary">{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
           </form>
 

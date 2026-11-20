@@ -1,7 +1,9 @@
 import { saveCompanionProfile } from "@/app/actions/profile";
 import type { T } from "@/i18n";
 import { PhotoInput } from "@/components/PhotoInput";
-import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, MIN_AGE } from "@/lib/constants";
+import { FormGuard, SubmitButton } from "@/components/FormGuard";
+import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES } from "@/lib/constants";
+import { latestBirthYear } from "@/lib/profile-rules";
 
 type Profile = {
   bio: string; categories: string; areas: string; languages: string; hourlyRate: number; personality: string; interests: string;
@@ -61,7 +63,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
   const bio = (rows: number) => (
     <div className="field">
       <label className="label" htmlFor="bio">{editing ? t("cf.about") : t("cf.fewWords")}</label>
-      <textarea id="bio" name="bio" required minLength={10} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
+      <textarea id="bio" name="bio" required minLength={40} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
         placeholder={t("cf.bioPlaceholder")} />
       {editing && <p className="mt-1 text-xs muted">{t("cf.aboutHelp")}</p>}
     </div>
@@ -82,6 +84,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
   if (!editing) {
     return (
       <form action={saveCompanionProfile} className="card">
+        <FormGuard draftKey="become-companion" />
         <PhotoInput name="photo" label={t("ph.face")} hint={t("ph.faceHint")} capture="user" required={needsPhoto} testId="companion-photo" texts={texts} />
         {bio(3)}
         {offer}
@@ -95,7 +98,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
             {text("interests", t("cf.interests"), p?.interests, "Art, Football")}
           </div>
         </details>
-        <button className="btn btn-primary w-full">{t("cf.next")}</button>
+        <SubmitButton pendingText={t("common.saving")}>{t("cf.next")}</SubmitButton>
       </form>
     );
   }
@@ -104,6 +107,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
   return (
     <form action={saveCompanionProfile} className="card" data-testid="companion-edit">
       <input type="hidden" name="from" value="profile" />
+      <FormGuard draftKey="companion-profile" />
       <Section title={t("cf.basics")}>
         <PhotoInput name="photo" label={t("cf.changeMain")} hint={t("ph.faceHint")} capture="user" required={false} testId="companion-photo" texts={texts} />
         <div className="field">
@@ -114,7 +118,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
         <div className="grid grid-cols-2 gap-3">
           <div className="field">
             <label className="label" htmlFor="birthYear">{t("cf.born")}</label>
-            <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={thisYear - 90} max={thisYear - MIN_AGE} defaultValue={p?.birthYear ?? ""} placeholder="1999" />
+            <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={thisYear - 90} max={latestBirthYear()} defaultValue={p?.birthYear ?? ""} placeholder="1999" />
           </div>
           {text("occupation", t("cf.work"), p?.occupation, t("cf.workPh"), 60)}
         </div>
@@ -143,7 +147,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
             placeholder={t("cf.meetupPh")} />
         </div>
       </Section>
-      <button className="btn btn-primary w-full">{t("cf.save")}</button>
+      <SubmitButton pendingText={t("common.saving")}>{t("cf.save")}</SubmitButton>
     </form>
   );
 }

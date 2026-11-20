@@ -72,7 +72,7 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await expect(p.getByTestId("msg-mine")).toContainText("new in Addis");
   });
 
-  test("extra photos show at once; a reported photo goes to the safety team, who can remove it", async ({ browser, baseURL }) => {
+  test("extra photos are checked before they show; a reported photo goes back to the safety team, who can remove it", async ({ browser, baseURL }) => {
     const dawitId = (await db.user.findFirstOrThrow({ where: { phone: "0911000002" } })).id;
     const dawit = await newPage(browser, baseURL!);
     await login(dawit, "0911000002");
@@ -80,7 +80,13 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await dawit.getByTestId("gallery-photo").setInputFiles({ name: "g.jpg", mimeType: "image/jpeg", buffer: await cameraPhoto() });
     await expect(dawit.getByText("Done. Tap to change.")).toBeVisible();
     await dawit.getByRole("button", { name: "Upload photo" }).click();
-    await expect(dawit.getByText("Photo added to your profile.")).toBeVisible();
+    await expect(dawit.getByText(/Photo uploaded\. It shows on your profile once the safety team checks it/)).toBeVisible();
+
+    const admin = await newPage(browser, baseURL!);
+    await login(admin, "admin@wedaj.demo");
+    await admin.goto("/admin#gallery");
+    await admin.getByTestId("gallery-row").filter({ hasText: "Dawit" }).getByRole("button", { name: "Keep" }).click();
+    await expect(admin.getByTestId("gallery-row").filter({ hasText: "Dawit" })).toHaveCount(0);
 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
@@ -89,8 +95,6 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await sara.getByTestId("report-photo").click();
     await expect(sara.getByText(/safety team will look at this photo/)).toBeVisible();
 
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
     await admin.goto("/admin#gallery");
     const row = admin.getByTestId("gallery-row").filter({ hasText: "Dawit" });
     await expect(row).toHaveCount(1);

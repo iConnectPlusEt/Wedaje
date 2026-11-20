@@ -2,10 +2,13 @@ import Link from "next/link";
 import { submitVerification } from "@/app/actions/profile";
 import { safeNext } from "@/app/actions/helpers";
 import { Notice } from "@/components/Notice";
+import { SubmitButton } from "@/components/FormGuard";
 import { PhotoInput } from "@/components/PhotoInput";
 import { COMPANION_STEPS, CUSTOMER_STEPS, SignupSteps } from "@/components/SignupSteps";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
+
+export const metadata = { title: "Verify your ID | Wedaj" };
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const user = await requireUser("/verify");
@@ -38,7 +41,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
       <SignupSteps steps={steps} current={steps.length - 2} />
       <h1 className="mb-1 text-2xl font-bold">{t("vf.title")}</h1>
       <p className="mb-4 muted">{t("vf.intro")}</p>
-      {user.verificationStatus === "REJECTED" && <Notice error={t("vf.rejected")} />}
+      {user.verificationStatus === "REJECTED" && <Notice trusted={{ error: t("vf.rejected") }} />}
       <Notice error={sp.error} />
       <form action={submitVerification} className="card">
         {next && <input type="hidden" name="next" value={next} />}
@@ -55,8 +58,12 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           </div>
         </fieldset>
         <input type="hidden" name="idType" value="FAYDA" />
-        <button className="btn btn-primary w-full">{t("vf.send")}</button>
+        <SubmitButton pendingText={t("vf.sending")}>{t("vf.send")}</SubmitButton>
       </form>
+      <div className="mt-4 text-center" data-testid="verify-later">
+        <Link href={next || (companion ? "/dashboard" : "/companions")} className="font-semibold text-brand underline">{t("vf.later")}</Link>
+        <p className="mt-1 text-sm muted">{companion ? t("vf.laterComp") : t("vf.laterCust")}</p>
+      </div>
     </div>
   );
 }

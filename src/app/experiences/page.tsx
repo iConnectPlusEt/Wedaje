@@ -32,7 +32,7 @@ export default async function ExperiencesPage() {
                       <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
                       <span className="text-sm text-muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
                     </span>
-                    {n > 0 && <span className="pill shrink-0 bg-brand-soft text-brand-dark">{n}</span>}
+                    {n > 0 ? <span className="pill shrink-0 bg-brand-soft text-brand-dark">{n}</span> : <span className="pill shrink-0 bg-soft text-muted">{t("exp.soon")}</span>}
                   </Link>
                 </li>
               );
