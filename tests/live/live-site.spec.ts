@@ -67,7 +67,7 @@ test.describe.serial("Public site, open to the public", () => {
     await admin.goto("/admin");
     const row = admin.getByTestId("verification-row").filter({ hasText: "Livetest" });
     await expect(row).toBeVisible();
-    const href = await row.getByRole("link", { name: "ID photo" }).getAttribute("href");
+    const href = await row.getByTestId("id-compare").locator("a").nth(2).getAttribute("href");
     const before = await admin.request.get(href!);
     expect(before.status()).toBe(200);
     const served = await before.body();

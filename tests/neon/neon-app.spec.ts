@@ -138,7 +138,7 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     await adminPage.goto("/admin");
     const row = adminPage.getByTestId("verification-row").filter({ hasText: "Neontest" });
     await expect(row).toBeVisible();
-    const href = await row.getByRole("link", { name: "ID photo" }).getAttribute("href");
+    const href = await row.getByTestId("id-compare").locator("a").nth(2).getAttribute("href");
     const before = await adminPage.request.get(href!);
     expect(before.status()).toBe(200);
     expect(before.headers()["content-type"]).toBe("image/png");
