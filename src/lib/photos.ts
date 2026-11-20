@@ -1,3 +1,4 @@
+import { isAdmin } from "./admin-access";
 // Who may see whose profile photo. Pure function, unit tested.
 // - Companion photos (approved by the safety team) follow PHOTO_ACCESS:
 //     public   = everyone, even visitors (the default: browse before signing up)
@@ -6,7 +7,7 @@
 // - A customer's photo is shown only to companions who have a booking with that customer (two-way safety).
 // - People always see their own photo; the safety team sees every photo.
 
-export type PhotoViewer = { id: string; role: string; verificationStatus: string; banned?: boolean } | null;
+export type PhotoViewer = { id: string; role: string; verificationStatus: string; banned?: boolean; email?: string | null; phone?: string | null } | null;
 export type PhotoOwner = { id: string; role: string; photo: string | null }; // `photo` only ever holds an APPROVED photo
 
 export type PhotoAccess = "public" | "members" | "verified";
@@ -20,7 +21,7 @@ export function photoAccess(): PhotoAccess {
 export function canSeePhoto(viewer: PhotoViewer, owner: PhotoOwner, viewerHasBookingWithOwner = false, access: PhotoAccess = photoAccess()): boolean {
   if (!owner.photo) return false;
   if (viewer?.banned) return false;
-  if (viewer && (viewer.id === owner.id || viewer.role === "ADMIN")) return true;
+  if (viewer && (viewer.id === owner.id || isAdmin(viewer))) return true;
   if (owner.role === "COMPANION") {
     if (access === "public") return true;
     if (access === "members") return !!viewer;
@@ -37,7 +38,7 @@ export function photoUrl(viewer: PhotoViewer, owner: PhotoOwner, viewerHasBookin
 
 /** A photo still waiting for review may be seen only by its owner and the safety team. */
 export function canSeePendingPhoto(viewer: PhotoViewer, owner: { id: string; pendingPhoto: string | null }): boolean {
-  return !!owner.pendingPhoto && !!viewer && !viewer.banned && (viewer.id === owner.id || viewer.role === "ADMIN");
+  return !!owner.pendingPhoto && !!viewer && !viewer.banned && (viewer.id === owner.id || isAdmin(viewer));
 }
 
 /** The photo on a companion's card: the approved main photo, or else their first extra photo (same "who may see" rule). */

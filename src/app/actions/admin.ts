@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { audit, requireAdmin } from "@/lib/auth";
+import { audit, requireAdmin, isAdmin } from "@/lib/auth";
 import { adminPaymentAction } from "@/lib/bookings";
 import { deleteProfilePhoto, deleteVerificationImage } from "@/lib/adapters/id-check";
 import { EscrowError } from "@/lib/escrow";
@@ -175,7 +175,7 @@ export async function reviewGalleryPhotoAction(form: FormData) {
 export async function resetPasswordAction(form: FormData) {
   const admin = await requireAdmin();
   const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
-  if (!user || user.role === "ADMIN") backWith("/admin#password-help", "error", "That account can't be reset here.");
+  if (!user || isAdmin(user)) backWith("/admin#password-help", "error", "That account can't be reset here.");
   const words = ["buna", "injera", "entoto", "meskel", "piassa", "abay", "tana", "lalibela"];
   const temp = `${words[randomInt(words.length)]}-${randomInt(1000, 10000)}`;
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(temp, 10) } });

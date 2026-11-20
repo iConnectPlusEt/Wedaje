@@ -1,4 +1,5 @@
 "use server";
+import { isAdmin } from "@/lib/auth";
 
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
@@ -105,7 +106,7 @@ export async function login(form: FormData) {
   const session = await getSession();
   session.userId = user!.id;
   await session.save();
-  redirect(user!.role === "ADMIN" && next === "/dashboard" ? "/admin" : next);
+  redirect(isAdmin(user) && next === "/dashboard" ? "/admin" : next);
 }
 
 export async function logout() {

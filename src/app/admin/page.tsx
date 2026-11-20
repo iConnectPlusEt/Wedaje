@@ -6,7 +6,7 @@ import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
 import { feeSummary, wedajTelebirr } from "@/lib/fees";
 import { StatusBadge } from "@/components/StatusBadge";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isAdmin } from "@/lib/auth";
 import { logoutTo } from "@/app/actions/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
 import { REPORT_REPLY_MINUTES } from "@/lib/constants";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const me = await requireUser("/admin");
-  if (me.role !== "ADMIN") {
+  if (!isAdmin(me)) {
     // Logged in, but not with the safety-team account: say so instead of silently going home.
     return (
       <div className="mx-auto max-w-md space-y-4" data-testid="not-admin">

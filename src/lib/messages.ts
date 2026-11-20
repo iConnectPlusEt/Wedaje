@@ -1,3 +1,4 @@
+import { isAdmin } from "./admin-access";
 // Messaging before booking (like RentAFriend): a member writes to a companion, they agree what to do, when and
 // where, then book. Contact details stay blocked so everyone stays protected by Wedaj (and the fee is fair).
 import { db } from "./db";
@@ -31,7 +32,7 @@ export async function loadConversationFor(user: CurrentUser, id: string) {
       companion: { select: { id: true, name: true, role: true, photo: true, banned: true, profile: { select: { avatarHue: true, hourlyRate: true, headline: true } } } },
     },
   });
-  if (!c || (c.customerId !== user.id && c.companionId !== user.id && user.role !== "ADMIN")) throw new MessageError("Conversation not found.");
+  if (!c || (c.customerId !== user.id && c.companionId !== user.id && !isAdmin(user))) throw new MessageError("Conversation not found.");
   return c;
 }
 

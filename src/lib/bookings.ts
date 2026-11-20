@@ -1,3 +1,4 @@
+import { isAdmin } from "./admin-access";
 // Booking workflow on top of the database. Every function checks who is acting.
 import { db } from "./db";
 import { requestExpiry, validateBooking } from "./booking-rules";
@@ -27,7 +28,7 @@ export async function loadBookingFor(user: CurrentUser, bookingId: string) {
   });
   if (!booking) throw new BookingError("Booking not found.");
   const isParty = booking.customerId === user.id || booking.companionId === user.id;
-  if (!isParty && user.role !== "ADMIN") throw new BookingError("Booking not found.");
+  if (!isParty && !isAdmin(user)) throw new BookingError("Booking not found.");
   return booking;
 }
 

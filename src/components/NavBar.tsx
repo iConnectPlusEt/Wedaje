@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { getT } from "@/i18n";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 
 /** Top bar: one clean row. On phones the tab bar at the bottom does the navigation; on bigger screens the links sit here. */
 export async function NavBar() {
@@ -22,7 +22,7 @@ export async function NavBar() {
           <Link className={link} href="/earn">{t("earn.nav")}</Link>
           {user && <Link className={link} href="/messages">{t("msg.tab")}</Link>}
           {user && <Link className={link} href="/dashboard">{t("nav.dashboard")}</Link>}
-          {user?.role === "ADMIN" && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
+          {isAdmin(user) && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
           <Link className={link} href="/safety">{t("nav.safety")}</Link>
           {user && <Link className={link} href="/profile">{t("tab.profile")}</Link>}
           {user && <form action={logout}><button className={link}>{t("nav.logout")}</button></form>}

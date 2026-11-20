@@ -20,7 +20,7 @@ import { Notice } from "@/components/Notice";
 import { SosButton } from "@/components/SosButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { paymentsMode } from "@/lib/config";
 import { canReportNotHappened } from "@/lib/fees";
@@ -347,14 +347,14 @@ export default async function BookingPage({
       )}
 
 
-      {(isParty || user.role === "ADMIN") && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS", "COMPLETED", "ENDED_EARLY"].includes(b.status) && (
+      {(isParty || isAdmin(user)) && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS", "COMPLETED", "ENDED_EARLY"].includes(b.status) && (
         <section>
           <h2 className="mb-2 text-lg font-bold">{t("booking.chat")}</h2>
           <Chat
             bookingId={b.id}
             me={user.id}
             names={{ [b.customerId]: b.customer.name, [b.companionId]: b.companion.name }}
-            isAdmin={user.role === "ADMIN"}
+            isAdmin={isAdmin(user)}
             labels={{ send: t("booking.send"), note: t("booking.chatNote"), quick: [t("chat.onMyWay"), t("chat.late"), t("chat.here")] }}
             readOnly={!isParty}
           />

@@ -22,9 +22,12 @@ export async function requireUser(next?: string) {
   return user;
 }
 
+export { isAdmin, adminAccounts, normalizePhone } from "./admin-access";
+import { isAdmin } from "./admin-access";
+
 export async function requireAdmin() {
   const user = await requireUser("/admin");
-  if (user.role !== "ADMIN") redirect("/");
+  if (!isAdmin(user)) redirect("/");
   return user;
 }
 

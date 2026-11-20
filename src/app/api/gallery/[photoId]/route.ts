@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { readProfilePhoto } from "@/lib/adapters/id-check";
 import { db } from "@/lib/db";
 import { canSeePhoto } from "@/lib/photos";
@@ -11,7 +11,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ photoId: strin
   const { photoId } = await ctx.params;
   const g = await db.galleryPhoto.findUnique({ where: { id: photoId }, include: { user: { select: { id: true, role: true, banned: true } } } });
   if (!g || g.user.banned) return new NextResponse("Not found", { status: 404 });
-  const ownerOrAdmin = !!viewer && !viewer.banned && (viewer.id === g.userId || viewer.role === "ADMIN");
+  const ownerOrAdmin = !!viewer && !viewer.banned && (viewer.id === g.userId || isAdmin(viewer));
   const allowed = g.status === "APPROVED" ? canSeePhoto(viewer, { id: g.user.id, role: g.user.role, photo: g.name }) : ownerOrAdmin;
   if (!allowed) return new NextResponse("Not found", { status: 404 });
   const img = await readProfilePhoto(g.name);

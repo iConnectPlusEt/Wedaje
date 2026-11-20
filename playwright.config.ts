@@ -27,7 +27,7 @@ export default defineConfig({
       "npx tsx prisma/seed.ts",
       `npx next start -p ${PORT}`,
     ].join(" && "),
-    env: { DATABASE_URL: DB, DEMO_MODE: "true", SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234" },
+    env: { DATABASE_URL: DB, DEMO_MODE: "true", ADMIN_ACCOUNTS: "0911 000 004", SESSION_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234" },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

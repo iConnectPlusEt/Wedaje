@@ -7,7 +7,7 @@ import { Notice } from "@/components/Notice";
 import { PasswordInput } from "@/components/PasswordInput";
 import { PhotoInput } from "@/components/PhotoInput";
 import { getT } from "@/i18n";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isAdmin } from "@/lib/auth";
 import { MAX_GALLERY_PHOTOS } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photos";
@@ -101,7 +101,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         {p && <Link href="/dashboard#boundaries" className={row}>{t("pf.boundaries")} <span aria-hidden="true">›</span></Link>}
         <Link href="/dashboard" className={row}>{t("pf.bookings")} <span aria-hidden="true">›</span></Link>
         {!p && <Link href="/become-companion" className={row}>{t("pf.becomeCompanion")} <span aria-hidden="true">›</span></Link>}
-        {user.role === "ADMIN" && <Link href="/admin" className={row}>{t("pf.admin")} <span aria-hidden="true">›</span></Link>}
+        {isAdmin(user) && <Link href="/admin" className={row}>{t("pf.admin")} <span aria-hidden="true">›</span></Link>}
         <Link href="/safety" className={row}>{t("pf.safety")} <span aria-hidden="true">›</span></Link>
       </nav>
 

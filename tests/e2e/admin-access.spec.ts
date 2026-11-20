@@ -32,3 +32,17 @@ test("a companion without an approved main photo shows their first extra photo o
   const res = await visitor.request.get((await img.getAttribute("src"))!);
   expect(res.status()).toBe(200);
 });
+
+test("a companion listed in ADMIN_ACCOUNTS opens the safety-team page and still appears as a companion", async ({ browser, baseURL }) => {
+  const yonas = await newPage(browser, baseURL!);
+  await login(yonas, "0911000004");
+  await yonas.goto("/admin");
+  await expect(yonas.getByRole("heading", { name: "Safety team dashboard" })).toBeVisible();
+  await expect(yonas.getByTestId("not-admin")).toHaveCount(0);
+  await yonas.goto("/profile");
+  await expect(yonas.getByRole("link", { name: /Safety team \(admin\)/ })).toBeVisible();
+
+  const visitor = await newPage(browser, baseURL!);
+  await visitor.goto("/companions");
+  await expect(visitor.getByTestId("companion-Yonas")).toBeVisible();
+});

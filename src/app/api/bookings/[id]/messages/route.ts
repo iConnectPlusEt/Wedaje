@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin as isAdminUser } from "@/lib/auth";
 import { BookingError, loadBookingFor, sweepMissedCheckins } from "@/lib/bookings";
 import { moderateMessage } from "@/lib/ai-moderation";
 import { checkMessage } from "@/lib/contact-filter";
@@ -23,7 +23,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       take: 200,
       include: { sender: { select: { name: true } } },
     });
-    const isAdmin = user.role === "ADMIN";
+    const isAdmin = isAdminUser(user);
     return NextResponse.json({
       messages: messages
         // Blocked messages are visible only to the sender (as a stub) and to admins.

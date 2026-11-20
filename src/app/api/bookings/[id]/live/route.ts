@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import { BookingError, loadBookingFor } from "@/lib/bookings";
 import { bookingMessagesQuery, getRealtime, realtimeEnabled } from "@/lib/realtime";
 
@@ -15,7 +15,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
   const { id } = await ctx.params;
   try {
     const booking = await loadBookingFor(user, id);
-    const sealed = await getRealtime().seal({ query: bookingMessagesQuery(booking.id, user.id, user.role === "ADMIN") });
+    const sealed = await getRealtime().seal({ query: bookingMessagesQuery(booking.id, user.id, isAdmin(user)) });
     return NextResponse.json({ sealed, url: process.env.NEON_REALTIME_URL });
   } catch (e) {
     if (e instanceof BookingError) return NextResponse.json({ error: e.message }, { status: 404 });
