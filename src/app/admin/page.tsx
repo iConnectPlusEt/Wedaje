@@ -6,7 +6,8 @@ import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
 import { feeSummary, wedajTelebirr } from "@/lib/fees";
 import { StatusBadge } from "@/components/StatusBadge";
-import { requireAdmin } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
+import { logoutTo } from "@/app/actions/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
 import { REPORT_REPLY_MINUTES } from "@/lib/constants";
 import { db } from "@/lib/db";
@@ -16,7 +17,24 @@ import { formatEtb } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  await requireAdmin();
+  const me = await requireUser("/admin");
+  if (me.role !== "ADMIN") {
+    // Logged in, but not with the safety-team account: say so instead of silently going home.
+    return (
+      <div className="mx-auto max-w-md space-y-4" data-testid="not-admin">
+        <h1 className="text-2xl font-bold">Safety team page</h1>
+        <p className="card">
+          You&apos;re logged in as <strong>{me.name}</strong> ({me.phone ?? me.email}). This account isn&apos;t the safety-team (admin) account.
+          Log out, then log in with the admin account.
+        </p>
+        <form action={logoutTo}>
+          <input type="hidden" name="next" value="/admin" />
+          <button className="btn btn-primary w-full">Log out and log in as admin</button>
+        </form>
+        <Link href="/" className="btn btn-ghost w-full">Back to Wedaj</Link>
+      </div>
+    );
+  }
   const { error } = await searchParams;
   await sweepMissedCheckins();
 

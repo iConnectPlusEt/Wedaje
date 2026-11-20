@@ -5,7 +5,7 @@ import type { DictKey } from "@/i18n/en";
 import { AREAS, CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
 import { getCurrentUser } from "@/lib/auth";
 import { AGE_BANDS, listCompanions } from "@/lib/companion-list";
-import { photoUrl } from "@/lib/photos";
+import { cardPhoto } from "@/lib/photos";
 import { SORTS } from "@/lib/search";
 
 export const dynamic = "force-dynamic";
@@ -113,14 +113,14 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
             <>
               <h2 className="text-lg font-bold">{t("search.others")}</h2>
               <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="suggestions">
-                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
               </ul>
             </>
           )}
         </div>
       ) : (
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+          {list.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
         </ul>
       )}
     </div>

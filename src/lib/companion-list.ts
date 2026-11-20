@@ -27,6 +27,7 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
     include: {
       profile: { include: { slots: true } },
       _count: { select: { gallery: { where: { status: "APPROVED" } } } },
+      gallery: { where: { status: "APPROVED" }, orderBy: { createdAt: "asc" }, take: 1, select: { id: true, name: true } },
       reviewsReceived: { select: { stars: true, bookingId: true, authorId: true, createdAt: true, booking: { select: { reviews: { select: { authorId: true } } } } } },
       bookingsAsCompanion: { where: { createdAt: { gte: new Date(now.getTime() - 90 * 86400000) } }, select: { createdAt: true, respondedAt: true, status: true } },
     },

@@ -4,7 +4,7 @@ import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS } from "@/lib/constants";
-import { photoUrl } from "@/lib/photos";
+import { cardPhoto } from "@/lib/photos";
 
 export const dynamic = "force-dynamic";
 
@@ -67,7 +67,7 @@ export default async function Home() {
           <p className="card muted" data-testid="no-companions">{t("simple.empty")}</p>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={photoUrl(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+            {shown.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
           </ul>
         )}
         {all.length > shown.length && <Link href="/companions" className="btn btn-ghost w-full">{t("simple.search")}</Link>}

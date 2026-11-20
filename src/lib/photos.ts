@@ -39,3 +39,11 @@ export function photoUrl(viewer: PhotoViewer, owner: PhotoOwner, viewerHasBookin
 export function canSeePendingPhoto(viewer: PhotoViewer, owner: { id: string; pendingPhoto: string | null }): boolean {
   return !!owner.pendingPhoto && !!viewer && !viewer.banned && (viewer.id === owner.id || viewer.role === "ADMIN");
 }
+
+/** The photo on a companion's card: the approved main photo, or else their first extra photo (same "who may see" rule). */
+export function cardPhoto(viewer: PhotoViewer, owner: PhotoOwner & { gallery?: { id: string; name: string }[] }): string | null {
+  const main = photoUrl(viewer, owner);
+  if (main) return main;
+  const first = owner.gallery?.[0];
+  return first && canSeePhoto(viewer, { id: owner.id, role: owner.role, photo: first.name }) ? `/api/gallery/${first.id}` : null;
+}

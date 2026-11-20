@@ -148,3 +148,11 @@ export async function changePasswordAction(form: FormData) {
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(next, 10) } });
   backWith("/profile#password", "notice", "Password changed.");
 }
+
+/** Log out, then go to the login page (e.g. to switch to the admin account). */
+export async function logoutTo(form: FormData) {
+  const session = await getSession();
+  session.destroy();
+  const next = safeNext(str(form, "next"), "/dashboard");
+  redirect(`/login?next=${encodeURIComponent(next)}`);
+}
