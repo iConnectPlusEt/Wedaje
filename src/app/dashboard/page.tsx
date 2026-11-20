@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { confirmAvailabilityAction, saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
+import { saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
 import { Notice } from "@/components/Notice";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
-import { AVAILABILITY_FRESH_DAYS, WEEKDAYS, isAvailabilityFresh, shortAddis } from "@/lib/availability";
+import { WEEKDAYS, shortAddis } from "@/lib/availability";
 import { expireStaleRequests } from "@/lib/bookings";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { db } from "@/lib/db";
@@ -65,7 +65,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   let companion: null | {
     rate: number | null; reply: string | null; completed: number; earnings: number;
-    slots: { weekday: number; startMin: number; endMin: number }[]; fresh: boolean;
+    slots: { weekday: number; startMin: number; endMin: number }[];
   } = null;
   if (user.profile) {
     const mine = bookings.filter((b) => b.companionId === user.id);
@@ -78,31 +78,40 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       completed: mine.filter((b) => b.status === "COMPLETED" || b.status === "ENDED_EARLY").length,
       earnings: mine.filter((b) => (b.status === "COMPLETED" || b.status === "ENDED_EARLY") && b.startAt >= monthStart).reduce((s, b) => s + b.companionFee, 0),
       slots,
-      fresh: isAvailabilityFresh(user.profile.availabilityConfirmedAt, now),
     };
   }
   const hours = Array.from({ length: 14 }, (_, i) => i + 8); // 8..21
   const favs = await db.favorite.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
   const favUsers = favs.length ? await db.user.findMany({ where: { id: { in: favs.map((f) => f.companionId) }, banned: false }, select: { id: true, name: true } }) : [];
 
+  const v = user.verificationStatus;
+  const isCompanion = !!user.profile;
+  const photoLabel = user.photo ? "Profile photo approved" : user.pendingPhoto ? "Profile photo being checked" : user.photoStatus === "REJECTED" ? "Photo not approved, add a clearer one" : "Add a profile photo";
+  const checklist: { label: string; state: "done" | "wait" | "todo"; href?: string; action?: string }[] = [
+    { label: "Account created", state: "done" },
+    ...(isCompanion ? [{ label: "Profile", state: "done" as const, href: "/become-companion", action: "Edit" }] : []),
+    { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/photo", action: user.photo || user.pendingPhoto ? "Change" : "Add" },
+    v === "APPROVED" ? { label: "ID verified", state: "done" } : v === "PENDING" ? { label: "ID being checked (usually a few hours)", state: "wait" } : { label: v === "REJECTED" ? "ID not approved, try again" : "Verify your ID", state: "todo", href: "/verify", action: "Verify" },
+    isCompanion
+      ? v === "APPROVED" && user.profile!.available ? { label: "Customers can see you", state: "done", href: `/companions/${user.id}`, action: "View" } : { label: "Customers see you once your ID is approved", state: "wait" }
+      : v === "APPROVED" ? { label: "Book someone", state: "todo", href: "/", action: "Find company" } : { label: "Book once your ID is approved", state: "wait", href: "/", action: "Look around" },
+  ];
+
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-4 text-2xl font-bold">{t("dash.title")}</h1>
       <Notice notice={notice} error={error} />
-      {user.verificationStatus !== "APPROVED" && (
-        <p className="mb-4 rounded-xl bg-amber-50 p-3">
-          {user.verificationStatus === "PENDING" ? "Your ID is being reviewed." : "Verify your ID to book or accept bookings."}{" "}
-          <Link href="/verify" className="underline">ID check</Link>
-        </p>
-      )}
-      <Link href="/photo" className="card mb-4 flex items-center justify-between gap-3 hover:border-brand" data-testid="photo-card">
-        <span>
-          {user.photo
-            ? user.pendingPhoto ? "Your new photo is waiting for review." : "Your profile photo is approved."
-            : user.pendingPhoto ? "Your photo is waiting for the safety team." : user.photoStatus === "REJECTED" ? "Your photo wasn't approved. Please upload a clear photo of your face." : "Add a profile photo so people know who they're meeting."}
-        </span>
-        <span className="btn btn-secondary !min-h-0 !py-2">Your photo</span>
-      </Link>
+      <section className="card mb-5 space-y-2" data-testid="account-checklist">
+        <h2 className="text-lg font-bold">Your account</h2>
+        <ul className="space-y-2">
+          {checklist.map((c) => (
+            <li key={c.label} className="flex items-center justify-between gap-3">
+              <span><span aria-hidden="true">{c.state === "done" ? "✅" : c.state === "wait" ? "⏳" : "⬜"}</span> {c.label}</span>
+              {c.href && <Link href={c.href} className={`btn !min-h-0 !py-2 text-sm ${c.state === "todo" ? "btn-primary" : "btn-ghost"}`}>{c.action}</Link>}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {companion && user.profile && (
         <section className="mb-6 space-y-4" data-testid="companion-panel">
@@ -119,12 +128,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </form>
 
           <form action={saveAvailabilityAction} className="card space-y-3" data-testid="availability-form">
-            <h2 className="text-lg font-bold">My open times (each week, Addis time)</h2>
-            {!companion.slots.length ? (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t find or book you. Add at least one day below.</p>
-            ) : !companion.fresh ? (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold">Please confirm your open times. You are hidden from search until you do.</p>
-            ) : null}
+            <h2 className="text-lg font-bold">When you&apos;re free (Addis time)</h2>
+            {!companion.slots.length && (
+              <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t book you. Add at least one day below.</p>
+            )}
             {WEEKDAYS.map((day, d) => {
               const s = companion!.slots.find((x) => x.weekday === d);
               return (
@@ -140,13 +147,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               );
             })}
             <button className="btn btn-primary w-full" data-testid="save-availability">Save open times</button>
-            <p className="text-xs muted">Confirm every {AVAILABILITY_FRESH_DAYS} days so customers never book someone who isn&apos;t there.</p>
           </form>
-          {companion.slots.length > 0 && (
-            <form action={confirmAvailabilityAction}>
-              <button className="btn btn-ghost w-full">My open times are still right</button>
-            </form>
-          )}
 
           <form action={saveBoundariesAction} className="card space-y-2" data-testid="boundaries-form">
             <h2 className="text-lg font-bold">My boundaries</h2>

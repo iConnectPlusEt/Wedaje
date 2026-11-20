@@ -1,7 +1,7 @@
-// Who shows up in search: verified, not banned, taking bookings, with open times confirmed in the last 14 days.
-// Stale profiles are the most common complaint about friend-rental sites, so they are hidden, not shown greyed out.
+// Who shows up for customers: every companion whose ID is approved, who is not banned and has not paused bookings.
+// New companions get default open times (10 am - 8 pm daily), so approval alone makes them visible.
 import { db } from "./db";
-import { availableToday, isAvailabilityFresh } from "./availability";
+import { availableToday } from "./availability";
 import { isCategory } from "./constants";
 import { isReviewPublic, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "./trust";
 
@@ -29,7 +29,6 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
   return users
     .filter((u) => {
       const p = u.profile!;
-      if (!p.slots.length || !isAvailabilityFresh(p.availabilityConfirmedAt, now)) return false;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
       if (f.area && !p.areas.split(",").includes(f.area)) return false;
       if (f.language && !p.languages.split(",").includes(f.language)) return false;

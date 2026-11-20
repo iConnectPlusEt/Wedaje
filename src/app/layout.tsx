@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <NavBar />
         <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 pb-24 pt-8 text-sm muted">
+        <footer className="mx-auto max-w-5xl px-4 pb-24 pt-8 text-sm muted sm:pb-8">
           Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.
         </footer>
         <BottomNav labels={{ discover: t("tab.discover"), experiences: t("tab.experiences"), bookings: t("tab.bookings"), safety: t("tab.safety") }} />

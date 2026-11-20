@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { PNG, addisSlot, bookViaSteps, login, newPage } from "./helpers";
+import { addisSlot, bookViaSteps, cameraPhoto, login, newPage } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -16,13 +16,16 @@ async function bookWith(customer: Page, companionName: string, slot: string, hou
 }
 
 test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
-  test("1. a companion applies and an admin approves them", async ({ browser, baseURL }) => {
+  test("1. a companion signs up with phone photos, an admin approves, and they show on the home page at once", async ({ browser, baseURL }) => {
+    const photo = await cameraPhoto();
+    expect(photo.length).toBeGreaterThan(2_500_000);
     const companion = await newPage(browser, baseURL!);
-    await companion.goto("/signup");
+    await companion.goto("/");
+    await companion.getByRole("link", { name: "Earn as a companion" }).first().click();
+    await expect(companion.getByTestId("signup-steps")).toContainText("Step 1 of 4");
     await companion.getByLabel("First name").fill(NEW_COMPANION.name);
-    await companion.getByLabel(/phone number or email/i).fill(NEW_COMPANION.phone);
+    await companion.getByLabel(/phone number/i).fill(NEW_COMPANION.phone);
     await companion.getByLabel(/^password/i).fill("wedaj-demo-2026");
-    await companion.getByLabel(/apply as a companion/i).check();
     await companion.getByRole("button", { name: "Continue" }).click();
 
     // Demo mode shows the SMS code on screen.
@@ -31,24 +34,32 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await companion.getByRole("button", { name: "Continue" }).click();
 
     await expect(companion).toHaveURL(/become-companion/);
-    await expect(companion.getByText(/You never pay to join/)).toBeVisible();
-    await companion.getByLabel("About you (what you enjoy, what visitors love about your city)").fill(
-      "I love showing newcomers the best coffee spots in Bole and talking about books and football.",
-    );
+    await expect(companion.getByTestId("signup-steps")).toContainText("About you");
+    await companion.getByTestId("companion-photo").setInputFiles({ name: "IMG_2041.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(companion.getByText("Done. Tap to change.")).toBeVisible();
+    await companion.getByLabel("One line about you").fill("I love coffee and showing people around Bole.");
     await companion.getByRole("checkbox", { name: "Coffee or meal companion" }).check();
-    await companion.getByRole("checkbox", { name: "English" }).check();
     await companion.getByRole("checkbox", { name: "Bole" }).check();
-    await companion.getByRole("button", { name: "Save and continue" }).click();
+    await companion.getByRole("button", { name: "Next: ID check" }).click();
 
     await expect(companion).toHaveURL(/verify/);
-    await companion.getByLabel("Photo of your ID").setInputFiles({ name: "id.png", mimeType: "image/png", buffer: PNG });
-    await companion.getByLabel("A selfie taken now").setInputFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
-    await companion.getByRole("button", { name: "Submit for review" }).click();
-    await expect(companion.getByTestId("verify-pending")).toBeVisible();
+    await expect(companion.getByTestId("signup-steps")).toContainText("ID check");
+    await companion.getByTestId("id-photo").setInputFiles({ name: "IMG_2042.jpg", mimeType: "image/jpeg", buffer: photo });
+    await companion.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2043.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(companion.getByText("Done. Tap to change.")).toHaveCount(2);
+    await companion.getByRole("radio", { name: "Man", exact: true }).check();
+    await companion.getByRole("button", { name: "Send for checking" }).click();
+    await expect(companion.getByTestId("verify-pending")).toContainText("Done!");
+
+    // The photos were shrunk in the browser before upload.
+    const pending = await db.user.findFirstOrThrow({ where: { phone: NEW_COMPANION.phone }, include: { profile: { include: { slots: true } } } });
+    expect(pending.pendingPhoto).toMatch(/\.jpg$/);
+    expect(pending.gender).toBe("MALE");
+    expect(pending.profile!.slots).toHaveLength(7);
 
     // Not bookable until approved.
     const customer = await newPage(browser, baseURL!);
-    await customer.goto("/companions");
+    await customer.goto("/");
     await expect(customer.getByTestId(`companion-${NEW_COMPANION.name}`)).toHaveCount(0);
 
     const admin = await newPage(browser, baseURL!);
@@ -67,24 +78,13 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     const audit = await db.auditLog.count({ where: { action: "verification.approve" } });
     expect(audit).toBeGreaterThan(0);
 
-    // Approved, but hidden until they set open times (no stale profiles in search).
-    await customer.goto("/companions");
-    await expect(customer.getByTestId(`companion-${NEW_COMPANION.name}`)).toHaveCount(0);
+    // Visible on the home page straight away, with no extra steps.
+    await customer.goto("/");
+    await expect(customer.getByTestId("home-companions").getByTestId(`companion-${NEW_COMPANION.name}`)).toBeVisible();
     const me = await newPage(browser, baseURL!);
     await login(me, NEW_COMPANION.phone);
     await me.goto("/dashboard");
-    await expect(me.getByTestId("no-slots")).toBeVisible();
-    const form = me.getByTestId("availability-form");
-    for (let d = 0; d < 7; d++) {
-      await form.locator(`input[name="on${d}"]`).check();
-      await form.locator(`select[name="from${d}"]`).selectOption("8");
-      await form.locator(`select[name="to${d}"]`).selectOption("21");
-    }
-    await me.getByTestId("save-availability").click();
-    await expect(me.getByText(/Open times saved/)).toBeVisible();
-
-    await customer.goto("/companions");
-    await expect(customer.getByTestId(`companion-${NEW_COMPANION.name}`)).toBeVisible();
+    await expect(me.getByTestId("account-checklist")).toContainText("Customers can see you");
   });
 
   test("2-4. book, accept, pay (held), chat filter, check in, finish, rate, payout released", async ({ browser, baseURL }) => {
@@ -251,7 +251,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
   test("7. home page and Amharic switch work on a phone", async ({ browser, baseURL }) => {
     const page = await newPage(browser, baseURL!);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: /Good company\. Great experiences\./ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Good company in Addis" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/shots/home-en.png", fullPage: true });
     await page.getByRole("button", { name: "አማርኛ" }).click();

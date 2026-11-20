@@ -54,3 +54,15 @@ export async function bookViaSteps(page: Page, o: { activity?: string | RegExp; 
   await form.getByTestId("platonic-agree").locator("input").check();
   if (o.submit !== false) await form.getByRole("button", { name: "Send request" }).click();
 }
+
+/** A camera-sized JPEG (3000×2250, about 3 MB), like a phone photo. */
+export async function cameraPhoto(): Promise<Buffer> {
+  const sharp = (await import("sharp")).default;
+  const w = 3000, h = 2250;
+  const raw = Buffer.alloc(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 3, n = Math.random() * 60;
+    raw[i] = (x / w) * 200 + n; raw[i + 1] = (y / h) * 200 + n; raw[i + 2] = 120 + n;
+  }
+  return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
+}

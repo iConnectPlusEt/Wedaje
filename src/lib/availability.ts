@@ -78,3 +78,6 @@ export function hoursAvailableFrom(slots: Slot[], startAt: Date, cap = 8): numbe
   const s = slots.find((x) => x.weekday === a.weekday && x.startMin <= a.minutes && a.minutes < x.endMin);
   return s ? Math.min(cap, Math.floor((s.endMin - a.minutes) / 60)) : 0;
 }
+
+/** Every new companion starts open every day 10 am – 8 pm; they can change it on their dashboard. */
+export const DEFAULT_SLOTS: Slot[] = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 10 * 60, endMin: 20 * 60 }));

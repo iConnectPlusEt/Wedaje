@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { deleteProfilePhoto, storeProfilePhoto, storeVerificationImage } from "@/lib/adapters/id-check";
 import { AREAS, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
+import { DEFAULT_SLOTS } from "@/lib/availability";
 import { backWith, str } from "./helpers";
 
 export async function submitVerification(form: FormData) {
@@ -17,6 +18,7 @@ export async function submitVerification(form: FormData) {
   }
   const idType = str(form, "idType") === "PASSPORT" ? "PASSPORT" : "FAYDA";
   const trustedContact = str(form, "trustedContact").replace(/[^\d+]/g, "").slice(0, 15) || null;
+  const gender = ["FEMALE", "MALE"].includes(str(form, "gender")) ? str(form, "gender") : user.gender;
   let idImage: string, selfie: string;
   try {
     idImage = await storeVerificationImage(idFile as File);
@@ -26,9 +28,9 @@ export async function submitVerification(form: FormData) {
   }
   await db.$transaction([
     db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType } }),
-    db.user.update({ where: { id: user.id }, data: { verificationStatus: "PENDING", trustedContact } }),
+    db.user.update({ where: { id: user.id }, data: { verificationStatus: "PENDING", gender, ...(trustedContact ? { trustedContact } : {}) } }),
   ]);
-  backWith("/verify", "notice", "submitted");
+  redirect("/verify");
 }
 
 function picks(form: FormData, key: string, allowed: readonly string[]): string[] {
@@ -42,24 +44,54 @@ export async function saveCompanionProfile(form: FormData) {
   const languages = picks(form, "languages", LANGUAGES);
   const areas = picks(form, "areas", AREAS);
   const hourlyRate = Number(str(form, "hourlyRate"));
-  const womenOnly = form.get("womenOnly") === "on";
-  const publicPlaces = form.get("publicPlaces") === "on";
-  const tags = (key: string) => str(form, key).split(",").map((x) => x.trim().slice(0, 20)).filter(Boolean).slice(0, 4).join(",");
-  const personality = tags("personality");
-  const interests = tags("interests");
+  const photo = form.get("photo");
+  const hasNewPhoto = photo instanceof File && photo.size > 0;
   const errors: string[] = [];
-  if (bio.length < 40) errors.push("Write at least a couple of sentences about yourself (40+ characters).");
-  if (!categories.length) errors.push("Pick at least one service.");
-  if (!languages.length) errors.push("Pick at least one language.");
-  if (!areas.length) errors.push("Pick at least one area.");
-  if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set an hourly rate between 200 and 3,000 ETB.");
+  if (bio.length < 10) errors.push("Write one short line about yourself.");
+  if (!categories.length) errors.push("Pick at least one thing you offer.");
+  if (!areas.length) errors.push("Pick your area.");
+  if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set a price between 200 and 3,000 ETB an hour.");
+  if (!hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
   if (errors.length) backWith("/become-companion", "error", errors.join(" "));
-  const data = { bio: bio.slice(0, 800), categories: categories.join(","), languages: languages.join(","), areas: areas.join(","), hourlyRate, womenOnly, publicPlaces, personality, interests };
+
+  let photoName: string | null = null;
+  if (hasNewPhoto) {
+    try {
+      photoName = await storeProfilePhoto(photo as File);
+    } catch (e) {
+      backWith("/become-companion", "error", (e as Error).message);
+    }
+  }
+  // Edit-profile fields only change when the form sends them.
+  const optional = (key: string) => {
+    if (!form.has(key)) return {};
+    return { [key]: str(form, key).split(",").map((x) => x.trim().slice(0, 20)).filter(Boolean).slice(0, 4).join(",") };
+  };
+  const data = {
+    bio: bio.slice(0, 800),
+    categories: categories.join(","),
+    languages: (languages.length ? languages : ["Amharic", "English"]).join(","),
+    areas: areas.join(","),
+    hourlyRate,
+    ...optional("personality"),
+    ...optional("interests"),
+  };
+  const profile = await db.companionProfile.upsert({
+    where: { userId: user.id },
+    create: { userId: user.id, ...data, publicPlaces: true, avatarHue: Math.floor(Math.random() * 360), availabilityConfirmedAt: new Date() },
+    update: data,
+    include: { slots: { select: { id: true } } },
+  });
   await db.$transaction([
-    db.companionProfile.upsert({ where: { userId: user.id }, create: { userId: user.id, ...data, avatarHue: Math.floor(Math.random() * 360) }, update: data }),
-    db.user.update({ where: { id: user.id }, data: { role: user.role === "ADMIN" ? "ADMIN" : "COMPANION" } }),
+    // New companions start open every day 10 am – 8 pm, so they show up as soon as their ID is approved.
+    ...(profile.slots.length ? [] : DEFAULT_SLOTS.map((slot) => db.availability.create({ data: { ...slot, profileId: profile.id } }))),
+    db.user.update({
+      where: { id: user.id },
+      data: { role: user.role === "ADMIN" ? "ADMIN" : "COMPANION", ...(photoName ? { pendingPhoto: photoName, photoStatus: "PENDING" } : {}) },
+    }),
   ]);
-  redirect(user.verificationStatus === "APPROVED" ? "/dashboard?notice=Profile%20saved" : "/verify");
+  if (photoName) await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
+  redirect(user.verificationStatus === "PENDING" || user.verificationStatus === "APPROVED" ? "/dashboard?notice=Profile%20saved" : "/verify");
 }
 
 export async function toggleAvailability() {
@@ -115,7 +147,7 @@ export async function saveAvailabilityAction(form: FormData) {
     ...slots.map((s) => db.availability.create({ data: { ...s, profileId: user.profile!.id } })),
     db.companionProfile.update({ where: { id: user.profile!.id }, data: { availabilityConfirmedAt: new Date() } }),
   ]);
-  backWith("/dashboard", "notice", slots.length ? "Open times saved. Customers can book you in these times." : "All open times removed. You won't appear in search.");
+  backWith("/dashboard", "notice", slots.length ? "Open times saved. Customers can book you in these times." : "All open times removed. Customers can't book you until you add some.");
 }
 
 export async function confirmAvailabilityAction() {

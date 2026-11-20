@@ -209,6 +209,22 @@ export const en = {
   "companion.publicPlaces": "Also meet at public places members add on the map (busy cafés, malls, parks). Untick to meet only at partner venues where staff are briefed.",
   "companion.womenOnly": "Only accept women customers",
   "companion.submit": "Save and continue",
+  "simple.h1": "Good company in Addis",
+  "simple.lead": "Book a verified local to have coffee, explore Addis or go to an event with you. Always platonic, always in a public place.",
+  "simple.signup": "Sign up free",
+  "simple.earn": "Earn as a companion",
+  "simple.how1": "Pick a person",
+  "simple.how1t": "Every companion's ID is checked.",
+  "simple.how2": "Meet at a public café",
+  "simple.how2t": "Coffee, a walk, a museum, an event. Never at home.",
+  "simple.how3": "Pay them there",
+  "simple.how3t": "Only after you meet, in cash or Telebirr.",
+  "simple.companions": "Companions",
+  "simple.seeAll": "See all",
+  "simple.search": "Search by activity or area",
+  "simple.empty": "New companions are being verified. Check back soon.",
+  "simple.platonic": "Strictly platonic: no dating, no romance, no private places.",
+  "simple.safe": "How we keep it safe",
 } as const;
 
 export type DictKey = keyof typeof en;

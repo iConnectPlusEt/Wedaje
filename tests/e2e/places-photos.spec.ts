@@ -12,7 +12,7 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     const hanna = await newPage(browser, baseURL!);
     await login(hanna, "0911000001");
     await hanna.goto("/photo");
-    await hanna.getByLabel(/Photo \(JPG/).setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
+    await hanna.getByTestId("profile-photo").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
     await hanna.getByLabel(/clear, recent photo of me/).check();
     await hanna.getByRole("button", { name: "Upload photo" }).click();
     await expect(hanna.getByTestId("photo-status")).toContainText(/waiting for the safety team/);
@@ -36,7 +36,7 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     await expect(sara.getByTestId("companion-Hanna").getByTestId("avatar-photo")).toBeVisible();
     const img = await sara.request.get(`/api/photos/${hannaId}`);
     expect(img.status()).toBe(200);
-    expect(Buffer.compare(await img.body(), PNG)).toBe(0);
+    expect((await img.body()).subarray(0, 3).toString("hex")).toBe("ffd8ff"); // shrunk to JPEG in the browser
 
     // PHOTO_ACCESS=public (the default): approved companion photos are visible to visitors too,
     // but photos waiting for review never are.

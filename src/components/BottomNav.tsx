@@ -4,7 +4,7 @@ import Link from "next/link";
 export function BottomNav({ labels }: { labels: { discover: string; experiences: string; bookings: string; safety: string } }) {
   const item = "flex flex-col items-center gap-0.5 py-2.5 text-xs font-semibold text-ink hover:text-brand";
   return (
-    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white" data-testid="bottom-nav">
+    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-20 border-t sm:hidden border-line bg-white" data-testid="bottom-nav">
       <div className="mx-auto grid max-w-5xl grid-cols-4">
         <Link href="/" className={item}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>

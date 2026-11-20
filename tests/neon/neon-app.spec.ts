@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { PNG, addisSlot, bookViaSteps, login, newPage } from "../e2e/helpers";
+import { addisSlot, cameraPhoto, bookViaSteps, login, newPage } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const created = { bookingIds: [] as string[], phones: [] as string[] };
@@ -116,16 +116,20 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     const person = await newPage(browser, baseURL!);
     await person.goto("/signup");
     await person.getByLabel("First name").fill("Neontest");
-    await person.getByLabel(/phone number or email/i).fill(phone);
+    await person.getByLabel(/phone number/i).fill(phone);
     await person.getByLabel(/^password/i).fill("wedaj-demo-2026");
     await person.getByRole("button", { name: "Continue" }).click();
     const code = (await person.getByTestId("demo-code").innerText()).match(/\d{6}/)![0];
     await person.getByLabel(/6-digit code/i).fill(code);
     await person.getByRole("button", { name: "Continue" }).click();
     await expect(person).toHaveURL(/verify/);
-    await person.getByLabel("Photo of your ID").setInputFiles({ name: "id.png", mimeType: "image/png", buffer: PNG });
-    await person.getByLabel("A selfie taken now").setInputFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
-    await person.getByRole("button", { name: "Submit for review" }).click();
+    // A real phone-camera photo (about 3 MB): it is shrunk in the browser before upload.
+    const photo = await cameraPhoto();
+    await person.getByTestId("id-photo").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: photo });
+    await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
+    await person.getByRole("radio", { name: "Woman" }).check();
+    await person.getByRole("button", { name: "Send for checking" }).click();
     await expect(person.getByTestId("verify-pending")).toBeVisible({ timeout: 30000 });
 
     const adminPage = await newPage(browser, baseURL!);
@@ -137,7 +141,9 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     const before = await adminPage.request.get(href!);
     expect(before.status()).toBe(200);
     expect(before.headers()["content-type"]).toBe("image/png");
-    expect(Buffer.compare(await before.body(), PNG)).toBe(0);
+    const served = await before.body();
+    expect(served.subarray(0, 3).toString("hex")).toBe("ffd8ff"); // a JPEG
+    expect(served.length).toBeLessThan(1_000_000); // shrunk on the phone before upload
     await row.getByRole("button", { name: "Approve" }).click();
     await expect(adminPage.getByTestId("verification-row").filter({ hasText: "Neontest" })).toHaveCount(0, { timeout: 30000 });
     const after = await adminPage.request.get(href!);
@@ -145,7 +151,7 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     const v = await db.verification.findFirstOrThrow({ where: { user: { phone } } });
     expect(v.status).toBe("APPROVED");
     expect(v.idImage).toBeNull();
-    console.log(`object-storage: ID photo served from the private bucket (${before.headers()["content-type"]}, ${PNG.length} bytes identical), then ${after.status()} after approval`);
+    console.log(`object-storage: ID photo served from the private bucket (${before.headers()["content-type"]}, ${(await before.body()).length} bytes, shrunk JPEG), then ${after.status()} after approval`);
   });
 
   test("Functions: the scheduled function raises a missed-check-in alert that the admin sees in the app", async ({ browser, baseURL }) => {

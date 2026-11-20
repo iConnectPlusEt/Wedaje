@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Photos are shrunk in the browser first (src/components/PhotoInput.tsx); this is the safety net for when that can't run.
+  // Netlify Functions accept request bodies up to 6 MB.
+  experimental: { serverActions: { bodySizeLimit: "6mb" } },
   // On Netlify (AWS Lambda) the Prisma engine for that platform must ship inside the server function.
   outputFileTracingIncludes: {
     "/**/*": [

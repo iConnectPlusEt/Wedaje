@@ -35,7 +35,7 @@ export async function NavBar() {
             )}
           </>
         ) : (
-          <Link className="whitespace-nowrap rounded-full px-3 py-2 hover:bg-stone-100" href="/become-companion">{t("nav.becomeCompanion")}</Link>
+          <Link className="whitespace-nowrap rounded-full px-3 py-2 hover:bg-stone-100" href="/signup?as=companion">{t("nav.becomeCompanion")}</Link>
         )}
         <Link className="whitespace-nowrap rounded-full px-3 py-2 hover:bg-stone-100" href="/safety">{t("nav.safety")}</Link>
         <span className="flex-1" />

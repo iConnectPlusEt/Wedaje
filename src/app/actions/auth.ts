@@ -37,12 +37,13 @@ export async function signupStart(form: FormData) {
   const contact = parseContact(str(form, "contact"));
   const password = str(form, "password");
   const gender = ["FEMALE", "MALE", "UNSPECIFIED"].includes(str(form, "gender")) ? str(form, "gender") : "UNSPECIFIED";
-  const wantsCompanion = form.get("wantsCompanion") === "on";
-  if (name.length < 2) backWith("/signup", "error", "Enter your first name.");
-  if (!contact) backWith("/signup", "error", "Enter an Ethiopian mobile number (09… or 07…) or an email address.");
-  if (password.length < 8) backWith("/signup", "error", "Use a password with at least 8 characters.");
+  const wantsCompanion = form.get("wantsCompanion") === "on" || str(form, "as") === "companion";
+  const back = wantsCompanion ? "/signup?as=companion" : "/signup";
+  if (name.length < 2) backWith(back, "error", "Enter your first name.");
+  if (!contact) backWith(back, "error", "Enter an Ethiopian mobile number (09… or 07…) or an email address.");
+  if (password.length < 8) backWith(back, "error", "Use a password with at least 8 characters.");
   const exists = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });
-  if (exists) backWith("/signup", "error", "An account already uses that phone or email. Try logging in.");
+  if (exists) backWith(back, "error", "An account already uses that phone or email. Try logging in.");
 
   const session = await getSession();
   if (!signupNeedsCode()) {

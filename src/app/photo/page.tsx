@@ -1,6 +1,7 @@
 import { removePhotoAction, uploadPhotoAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { Notice } from "@/components/Notice";
+import { PhotoInput } from "@/components/PhotoInput";
 import { requireUser } from "@/lib/auth";
 import { photoUrl } from "@/lib/photos";
 
@@ -10,7 +11,7 @@ export const metadata = { title: "Your photo | Wedaj" };
 const STATUS: Record<string, string> = {
   NONE: "You have no photo yet.",
   PENDING: "Your new photo is waiting for the safety team to check it. Only you can see it until then.",
-  APPROVED: "Approved. Verified members can see it.",
+  APPROVED: "Approved. It shows on your profile.",
   REJECTED: "Not approved. Please upload a clear, recent photo of your face (no sunglasses, no group photos).",
 };
 
@@ -30,12 +31,10 @@ export default async function PhotoPage({ searchParams }: { searchParams: Promis
       </div>
       <ul className="card list-disc space-y-1 pl-8 text-sm">
         <li>Use a clear, recent photo of your face. The safety team compares it with your ID selfie.</li>
-        <li>Who sees it: only logged-in members whose ID is verified. Visitors never see real photos.</li>
-        <li>Customers&apos; photos are shown only to companions they book.</li>
+        <li>Companion photos show on their public profile. Customer photos are shown only to companions they book.</li>
       </ul>
       <form action={uploadPhotoAction} className="card space-y-3">
-        <label className="label" htmlFor="photo">Photo (JPG, PNG or WebP, up to 4 MB)</label>
-        <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
+        <PhotoInput name="photo" label="Photo of your face" hint="Clear and recent. No sunglasses." capture="user" testId="profile-photo" />
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="consent" required className="mt-1" />
           <span>This is a clear, recent photo of me, and only me.</span>

@@ -12,7 +12,8 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
   test("visitors browse free with limited profiles; members see the full profile and the 5-step booking", async ({ browser, baseURL }) => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
-    await expect(visitor.getByTestId("home-search")).toBeVisible();
+    await expect(visitor.getByTestId("how-it-works")).toContainText("Meet at a public café");
+    await expect(visitor.getByTestId("home-companions").getByTestId("companion-Hanna")).toBeVisible();
     await expect(visitor.getByTestId("bottom-nav")).toBeVisible();
     await visitor.goto("/experiences");
     await expect(visitor.getByTestId("exp-COFFEE")).toContainText(/available/);

@@ -3,7 +3,7 @@
 // Set LIVE_ADMIN_SETUP_CODE to also test the one-time admin claim page (only runs while no admin exists).
 import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { PNG, addisSlot, bookViaSteps, login, newPage } from "../e2e/helpers";
+import { addisSlot, cameraPhoto, bookViaSteps, login, newPage } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const fx = makeFixtures(db);
@@ -43,15 +43,19 @@ test.describe.serial("Public site, open to the public", () => {
     const person = await newPage(browser, baseURL!);
     await person.goto("/signup");
     await person.getByLabel("First name").fill("Livetest");
-    await person.getByLabel(/phone number or email/i).fill(phone);
+    await person.getByLabel(/phone number/i).fill(phone);
     await person.getByLabel(/^password/i).fill(FIXTURE_PASSWORD);
     await person.getByRole("button", { name: "Continue" }).click();
     await expect(person).toHaveURL(/verify/, { timeout: 45000 });
     await expect(person.getByTestId("demo-code")).toHaveCount(0);
     // An unverified account cannot book yet.
-    await person.getByLabel("Photo of your ID").setInputFiles({ name: "id.png", mimeType: "image/png", buffer: PNG });
-    await person.getByLabel("A selfie taken now").setInputFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
-    await person.getByRole("button", { name: "Submit for review" }).click();
+    // A real phone-camera photo (about 3 MB): it is shrunk in the browser before upload.
+    const photo = await cameraPhoto();
+    await person.getByTestId("id-photo").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: photo });
+    await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
+    await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
+    await person.getByRole("radio", { name: "Woman" }).check();
+    await person.getByRole("button", { name: "Send for checking" }).click();
     await expect(person.getByTestId("verify-pending")).toBeVisible({ timeout: 45000 });
   });
 
@@ -66,7 +70,9 @@ test.describe.serial("Public site, open to the public", () => {
     const href = await row.getByRole("link", { name: "ID photo" }).getAttribute("href");
     const before = await admin.request.get(href!);
     expect(before.status()).toBe(200);
-    expect(Buffer.compare(await before.body(), PNG)).toBe(0);
+    const served = await before.body();
+    expect(served.subarray(0, 3).toString("hex")).toBe("ffd8ff"); // a JPEG
+    expect(served.length).toBeLessThan(1_000_000); // shrunk on the phone before upload
     await row.getByRole("button", { name: "Approve" }).click();
     await expect(admin.getByTestId("verification-row").filter({ hasText: "Livetest" })).toHaveCount(0, { timeout: 45000 });
     expect((await admin.request.get(href!)).status()).toBe(404);
