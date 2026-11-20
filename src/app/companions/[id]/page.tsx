@@ -71,9 +71,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     return (
       <div className="mx-auto max-w-2xl space-y-5" data-testid="public-profile">
         <div className="flex items-center gap-4">
-          <Avatar name={u.name} hue={p.avatarHue} size={112} src={photoUrl(me, u)} />
-          <div className="space-y-1">
-            <h1 className="text-3xl font-bold">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
+          <Avatar name={u.name} hue={p.avatarHue} size={88} src={photoUrl(me, u)} />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
             <p className="text-brand">✓ {t("browse.verified")}</p>
             <p className="muted">{p.areas.split(",").join(", ")} · {p.languages.split(",").join(", ")}</p>
             <p className="text-lg font-bold">{formatEtb(p.hourlyRate)} / {t("browse.perHour")}</p>
@@ -102,18 +102,18 @@ export default async function CompanionPage({ params, searchParams }: { params: 
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex items-center gap-4">
-        <Avatar name={u.name} hue={p.avatarHue} size={112} src={photoUrl(me, u)} />
-        <div className="flex-1 space-y-1">
-          <h1 className="text-3xl font-bold">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
+      <div className="flex items-start gap-4">
+        <Avatar name={u.name} hue={p.avatarHue} size={88} src={photoUrl(me, u)} />
+        <div className="min-w-0 flex-1 space-y-1">
+          <h1 className="text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">{u.name} {count === 0 && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 align-middle text-xs font-bold text-green-900">{t("trust.new")}</span>}</h1>
           {count > 0 && <Stars value={avg} count={count} />}
           <p className="text-brand">✓ {t("browse.verified")}</p>
           <p className="text-sm muted" data-testid="trust-line">{[reply, active, completedCount ? `${completedCount} completed meeting${completedCount === 1 ? "" : "s"}` : null, rate != null ? `${rate}% response rate` : null].filter(Boolean).join(" · ")}</p>
+          <form action={toggleFavoriteAction}>
+            <input type="hidden" name="companionId" value={u.id} />
+            <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? "♥ Saved" : "♡ Save"}</button>
+          </form>
         </div>
-        <form action={toggleFavoriteAction}>
-          <input type="hidden" name="companionId" value={u.id} />
-          <button className="btn btn-ghost !min-h-0 !py-2" data-testid="favorite">{isFav ? "♥ Saved" : "♡ Save"}</button>
-        </form>
       </div>
       {(p.personality || p.interests) && (
         <div className="flex flex-wrap gap-2">

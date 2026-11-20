@@ -48,3 +48,28 @@ test("a customer signs up in 3 short steps with phone photos and can book once a
   await expect(person.getByTestId("booking-stepper")).toBeVisible();
   expect((await db.user.findFirstOrThrow({ where: { phone } })).gender).toBe("FEMALE");
 });
+
+test("companions and customers edit their profile from the Profile tab", async ({ browser, baseURL }) => {
+  const hanna = await newPage(browser, baseURL!);
+  await login(hanna, "0911000001");
+  await hanna.getByTestId("tab-profile").click();
+  await expect(hanna.getByTestId("profile-page")).toContainText("ID verified");
+  await hanna.getByLabel("A few words about you").fill("Coffee lover and Piassa history fan. Happy to show you around.");
+  await hanna.getByLabel("Your price per hour (ETB)").fill("650");
+  await hanna.getByRole("button", { name: "Save changes" }).click();
+  await expect(hanna.getByText("Saved.")).toBeVisible();
+  const saved = await db.companionProfile.findFirstOrThrow({ where: { user: { phone: "0911000001" } } });
+  expect(saved.hourlyRate).toBe(650);
+  expect(saved.bio).toContain("Piassa history");
+
+  const sara = await newPage(browser, baseURL!);
+  await login(sara, "sara@wedaj.demo");
+  await sara.getByTestId("tab-profile").click();
+  await sara.getByTestId("basic-photo").setInputFiles({ name: "IMG_9.jpg", mimeType: "image/jpeg", buffer: await cameraPhoto() });
+  await expect(sara.getByText("Done. Tap to change.")).toBeVisible();
+  await sara.getByLabel("First name").fill("Sara");
+  await sara.getByRole("button", { name: "Save changes" }).click();
+  await expect(sara.getByText(/Saved. Your new photo shows/)).toBeVisible();
+  await sara.getByTestId("logout").click();
+  await expect(sara.getByRole("link", { name: "Sign up", exact: true })).toBeVisible();
+});

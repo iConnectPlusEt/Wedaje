@@ -18,6 +18,7 @@ export const am: Partial<Record<DictKey, string>> = {
   "tab.discover": "ፈልግ",
   "tab.experiences": "ተሞክሮዎች",
   "tab.bookings": "ቀጠሮዎች",
+  "tab.profile": "መገለጫ",
   "tab.safety": "ደህንነት",
   "card.today": "ዛሬ ዝግጁ",
   "home.headline": "ጥሩ ጓደኝነት። ጥሩ ጊዜ።",

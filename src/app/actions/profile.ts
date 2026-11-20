@@ -39,6 +39,9 @@ function picks(form: FormData, key: string, allowed: readonly string[]): string[
 
 export async function saveCompanionProfile(form: FormData) {
   const user = await requireUser("/become-companion");
+  const editing = str(form, "from") === "profile";
+  const back = editing ? "/profile" : "/become-companion";
+  const name = str(form, "name");
   const bio = str(form, "bio");
   const categories = picks(form, "categories", CATEGORY_KEYS);
   const languages = picks(form, "languages", LANGUAGES);
@@ -52,14 +55,15 @@ export async function saveCompanionProfile(form: FormData) {
   if (!areas.length) errors.push("Pick your area.");
   if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set a price between 200 and 3,000 ETB an hour.");
   if (!hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
-  if (errors.length) backWith("/become-companion", "error", errors.join(" "));
+  if (editing && name.length < 2) errors.push("Enter your first name.");
+  if (errors.length) backWith(back, "error", errors.join(" "));
 
   let photoName: string | null = null;
   if (hasNewPhoto) {
     try {
       photoName = await storeProfilePhoto(photo as File);
     } catch (e) {
-      backWith("/become-companion", "error", (e as Error).message);
+      backWith(back, "error", (e as Error).message);
     }
   }
   // Edit-profile fields only change when the form sends them.
@@ -87,10 +91,11 @@ export async function saveCompanionProfile(form: FormData) {
     ...(profile.slots.length ? [] : DEFAULT_SLOTS.map((slot) => db.availability.create({ data: { ...slot, profileId: profile.id } }))),
     db.user.update({
       where: { id: user.id },
-      data: { role: user.role === "ADMIN" ? "ADMIN" : "COMPANION", ...(photoName ? { pendingPhoto: photoName, photoStatus: "PENDING" } : {}) },
+      data: { role: user.role === "ADMIN" ? "ADMIN" : "COMPANION", ...(editing ? { name: name.slice(0, 40) } : {}), ...(photoName ? { pendingPhoto: photoName, photoStatus: "PENDING" } : {}) },
     }),
   ]);
   if (photoName) await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
+  if (editing) backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
   redirect(user.verificationStatus === "PENDING" || user.verificationStatus === "APPROVED" ? "/dashboard?notice=Profile%20saved" : "/verify");
 }
 
@@ -174,4 +179,23 @@ export async function toggleFavoriteAction(form: FormData) {
   if (existing) await db.favorite.delete({ where: { id: existing.id } });
   else await db.favorite.create({ data: { userId: user.id, companionId } });
   redirect(`/companions/${companionId}`);
+}
+
+/** Customers edit their name and photo on the Profile page. */
+export async function saveBasicProfileAction(form: FormData) {
+  const user = await requireUser("/profile");
+  const name = str(form, "name");
+  if (name.length < 2) backWith("/profile", "error", "Enter your first name.");
+  const photo = form.get("photo");
+  let photoName: string | null = null;
+  if (photo instanceof File && photo.size > 0) {
+    try {
+      photoName = await storeProfilePhoto(photo);
+    } catch (e) {
+      backWith("/profile", "error", (e as Error).message);
+    }
+  }
+  await db.user.update({ where: { id: user.id }, data: { name: name.slice(0, 40), ...(photoName ? { pendingPhoto: photoName, photoStatus: "PENDING" } : {}) } });
+  if (photoName) await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
+  backWith("/profile", "notice", photoName ? "Saved. Your new photo shows once the safety team checks it." : "Saved.");
 }

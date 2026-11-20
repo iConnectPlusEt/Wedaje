@@ -25,7 +25,8 @@ export async function login(page: Page, contact: string, password = PASSWORD) {
   await page.getByLabel(/phone number or email/i).fill(contact);
   await page.getByLabel(/^password/i).fill(password);
   await page.locator("form").getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("button", { name: /^Log out/ })).toBeVisible();
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await expect(page.getByTestId("tab-profile")).toBeVisible();
 }
 
 /** "YYYY-MM-DDTHH:mm" for `daysAhead` days from now, at the given Addis Ababa hour. */

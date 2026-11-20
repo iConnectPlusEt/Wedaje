@@ -15,6 +15,7 @@ export const en = {
   "tab.discover": "Discover",
   "tab.experiences": "Experiences",
   "tab.bookings": "Bookings",
+  "tab.profile": "Profile",
   "tab.safety": "Safety",
   "card.today": "Free today",
   "home.headline": "Good company. Great experiences.",

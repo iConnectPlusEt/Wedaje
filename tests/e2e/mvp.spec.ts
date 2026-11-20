@@ -37,7 +37,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await expect(companion.getByTestId("signup-steps")).toContainText("About you");
     await companion.getByTestId("companion-photo").setInputFiles({ name: "IMG_2041.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(companion.getByText("Done. Tap to change.")).toBeVisible();
-    await companion.getByLabel("One line about you").fill("I love coffee and showing people around Bole.");
+    await companion.getByLabel("A few words about you").fill("I love coffee and showing people around Bole.");
     await companion.getByRole("checkbox", { name: "Coffee or meal companion" }).check();
     await companion.getByRole("checkbox", { name: "Bole" }).check();
     await companion.getByRole("button", { name: "Next: ID check" }).click();

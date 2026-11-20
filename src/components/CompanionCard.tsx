@@ -16,10 +16,10 @@ export function CompanionCard({ c, photo, lang, labels }: {
   return (
     <Link href={`/companions/${c.user.id}`} className="card block space-y-3 hover:border-brand" data-testid={`companion-${c.user.name}`}>
       <div className="flex items-center gap-3">
-        <Avatar name={c.user.name} hue={p.avatarHue} size={64} src={photo} />
+        <Avatar name={c.user.name} hue={p.avatarHue} size={56} src={photo} />
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="flex flex-wrap items-center gap-2">
-            <strong className="text-lg">{c.user.name}</strong>
+            <strong className="text-lg [overflow-wrap:normal]">{c.user.name}</strong>
             {c.reviewCount === 0 ? (
               <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-900">{labels.isNew}</span>
             ) : (

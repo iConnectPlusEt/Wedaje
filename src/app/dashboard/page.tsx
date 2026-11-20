@@ -89,8 +89,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const photoLabel = user.photo ? "Profile photo approved" : user.pendingPhoto ? "Profile photo being checked" : user.photoStatus === "REJECTED" ? "Photo not approved, add a clearer one" : "Add a profile photo";
   const checklist: { label: string; state: "done" | "wait" | "todo"; href?: string; action?: string }[] = [
     { label: "Account created", state: "done" },
-    ...(isCompanion ? [{ label: "Profile", state: "done" as const, href: "/become-companion", action: "Edit" }] : []),
-    { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/photo", action: user.photo || user.pendingPhoto ? "Change" : "Add" },
+    ...(isCompanion ? [{ label: "Profile", state: "done" as const, href: "/profile", action: "Edit" }] : []),
+    { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/profile", action: user.photo || user.pendingPhoto ? "Change" : "Add" },
     v === "APPROVED" ? { label: "ID verified", state: "done" } : v === "PENDING" ? { label: "ID being checked (usually a few hours)", state: "wait" } : { label: v === "REJECTED" ? "ID not approved, try again" : "Verify your ID", state: "todo", href: "/verify", action: "Verify" },
     isCompanion
       ? v === "APPROVED" && user.profile!.available ? { label: "Customers can see you", state: "done", href: `/companions/${user.id}`, action: "View" } : { label: "Customers see you once your ID is approved", state: "wait" }
@@ -127,7 +127,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <button className="btn btn-secondary">{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
           </form>
 
-          <form action={saveAvailabilityAction} className="card space-y-3" data-testid="availability-form">
+          <form action={saveAvailabilityAction} id="free-times" className="card scroll-mt-4 space-y-3" data-testid="availability-form">
             <h2 className="text-lg font-bold">When you&apos;re free (Addis time)</h2>
             {!companion.slots.length && (
               <p className="rounded-xl bg-amber-50 p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t book you. Add at least one day below.</p>
@@ -149,7 +149,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <button className="btn btn-primary w-full" data-testid="save-availability">Save open times</button>
           </form>
 
-          <form action={saveBoundariesAction} className="card space-y-2" data-testid="boundaries-form">
+          <form action={saveBoundariesAction} id="boundaries" className="card scroll-mt-4 space-y-2" data-testid="boundaries-form">
             <h2 className="text-lg font-bold">My boundaries</h2>
             <label className="flex items-center gap-2"><input type="checkbox" name="womenOnly" defaultChecked={user.profile.womenOnly} className="h-5 w-5" /> {t("companion.womenOnly")}</label>
             <label className="flex items-center gap-2"><input type="checkbox" name="publicPlaces" defaultChecked={user.profile.publicPlaces} className="h-5 w-5" /> Also meet at public places members add on the map</label>
