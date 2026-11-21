@@ -3,7 +3,7 @@
 // A photo field that works with phone cameras: the picked photo is shrunk to a JPEG of about 1600 px
 // (usually 200–500 KB) in the browser before the form is sent, so big camera photos and HEIC files upload fine.
 // If the browser can't shrink it, the original file is sent and the server checks it.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MAX_SIDE = 1600;
 
@@ -33,7 +33,10 @@ async function shrink(file: File): Promise<File> {
 
 const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo" };
 
-export function PhotoInput({ name, label, hint, capture, required = true, testId, texts = DEFAULT_TEXTS }: {
+/** Profile photos (never ID photos) can be kept in this tab, so an error on the form doesn't lose the picked photo. */
+const photoKey = (name: string) => `wedaj-photo:${location.pathname}:${name}`;
+
+export function PhotoInput({ name, label, hint, capture, required = true, testId, texts = DEFAULT_TEXTS, remember = false }: {
   name: string;
   label: string;
   hint?: string;
@@ -41,10 +44,26 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   required?: boolean;
   testId?: string;
   texts?: { ready: string; done: string; tap: string };
+  remember?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!remember) return;
+    const el = input.current;
+    try {
+      const saved = sessionStorage.getItem(photoKey(name));
+      if (!el || !saved || el.files?.length) return;
+      void fetch(saved).then((r) => r.blob()).then((blob) => {
+        const dt = new DataTransfer();
+        dt.items.add(new File([blob], "photo.jpg", { type: "image/jpeg" }));
+        el.files = dt.files;
+        setPreview(saved);
+      }).catch(() => {});
+    } catch { /* storage blocked */ }
+  }, [name, remember]);
 
   async function onChange() {
     const el = input.current;
@@ -58,6 +77,11 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
       dt.items.add(small);
       el.files = dt.files;
       setPreview(URL.createObjectURL(small));
+      if (remember) {
+        const reader = new FileReader();
+        reader.onload = () => { try { sessionStorage.setItem(photoKey(name), String(reader.result)); } catch { /* too big or blocked */ } };
+        reader.readAsDataURL(small);
+      }
     } catch {
       setPreview(null); // keep the original file; the server checks type and size
     } finally {

@@ -4,6 +4,7 @@ import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { CATEGORIES, CATEGORY_GROUPS } from "@/lib/constants";
 import { feeRate } from "@/lib/fees";
+import { contactPhone, telLink } from "@/lib/contact-info";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Earn with Wedaj", description: "Get paid to be good company in Addis Ababa. Free to join, verified customers, public places only." };
@@ -69,6 +70,7 @@ export default async function EarnPage() {
       <section className="space-y-2">
         <h2 className="text-xl font-bold">{t("earn.familyTitle")}</h2>
         <p>{t("earn.family")}</p>
+        <p>📞 <a href={telLink()} className="font-semibold underline">{contactPhone()}</a></p>
       </section>
 
       <Link href={start} className="btn btn-primary w-full">{t("earn.start")}</Link>

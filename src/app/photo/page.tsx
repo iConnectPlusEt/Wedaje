@@ -1,6 +1,5 @@
 import { removePhotoAction, uploadPhotoAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
-import { Notice } from "@/components/Notice";
 import { PhotoInput } from "@/components/PhotoInput";
 import { requireUser } from "@/lib/auth";
 import { photoUrl } from "@/lib/photos";
@@ -15,15 +14,13 @@ const STATUS: Record<string, string> = {
   REJECTED: "Not approved. Please upload a clear, recent photo of your face (no sunglasses, no group photos).",
 };
 
-export default async function PhotoPage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+export default async function PhotoPage() {
   const user = await requireUser("/photo");
-  const sp = await searchParams;
   const src = photoUrl(user, user);
   const pendingSrc = user.pendingPhoto ? `/api/photos/${user.id}?pending=1&v=${user.pendingPhoto.slice(0, 8)}` : null;
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">Your profile photo</h1>
-      <Notice error={sp.error} notice={sp.notice} />
       <div className="card flex items-center gap-4">
         <Avatar name={user.name} hue={user.profile?.avatarHue ?? 200} size={96} src={src} />
         {pendingSrc && <Avatar name={user.name} hue={200} size={96} src={pendingSrc} />}

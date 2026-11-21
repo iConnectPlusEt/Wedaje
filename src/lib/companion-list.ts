@@ -1,10 +1,12 @@
-// Who shows up for customers: every companion whose ID is approved, who is not banned and has not paused bookings.
+// Who shows up for customers: every companion whose ID is approved, who is not banned, has not paused bookings,
+// and whose profile is ready (an approved photo and a real bio, see profile-quality.ts).
 // New companions get default open times (10 am - 8 pm daily), so approval alone makes them visible.
 import { db } from "./db";
 import { availableToday } from "./availability";
-import { CATEGORY_GROUPS, ageFrom, isCategory } from "./constants";
+import { CATEGORY_GROUPS, ageFrom, ageOn, isCategory } from "./constants";
 import { isSort, matchesSearch, sortCompanions } from "./search";
 import { feeSummary } from "./fees";
+import { profileReady } from "./profile-quality";
 import { isReviewPublic, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "./trust";
 
 export type ListFilters = {
@@ -47,14 +49,16 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
     .filter((u) => {
       if (paused.has(u.id)) return false;
       const p = u.profile!;
+      // Weak profiles (no approved photo, or a too-short or mashed bio) stay hidden until they're good.
+      if (!profileReady({ bio: p.bio, hasApprovedPhoto: !!u.photo || u._count.gallery > 0 })) return false;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
       const group = CATEGORY_GROUPS.find((g) => g.key === f.group);
       if (group && !p.categories.split(",").some((c) => (group.items as string[]).includes(c))) return false;
       if (f.area && !p.areas.split(",").includes(f.area)) return false;
       if (f.language && !p.languages.split(",").includes(f.language)) return false;
-      if (f.today && !availableToday(p.slots, now)) return false;
+      if (f.today && !(p.slotsSetAt && availableToday(p.slots, now))) return false;
       if (f.age) {
-        const age = ageFrom(p.birthYear, now);
+        const age = u.birthDate ? ageOn(u.birthDate, now) : ageFrom(p.birthYear, now);
         if (age == null || age < ageMin || age > ageMax) return false;
       }
       return true;
@@ -71,8 +75,9 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
         responseRate: rate,
         reply: replyLabel(typicalReplyMinutes(u.bookingsAsCompanion)),
         active: lastActiveLabel(u.lastActiveAt, now),
-        today: availableToday(u.profile!.slots, now),
-        age: ageFrom(u.profile!.birthYear, now),
+        // "Free today" only when the companion set their own times, not the automatic defaults.
+        today: !!u.profile!.slotsSetAt && availableToday(u.profile!.slots, now),
+        age: u.birthDate ? ageOn(u.birthDate, now) : ageFrom(u.profile!.birthYear, now),
         photos: u._count.gallery + (u.photo ? 1 : 0),
       };
     })

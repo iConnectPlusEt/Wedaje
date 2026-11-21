@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { addisSlot, cameraPhoto, bookViaSteps, login, newPage } from "../e2e/helpers";
+import { addisSlot, cameraPhoto, bookViaSteps, login, newPage, fillIdDetails } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const created = { bookingIds: [] as string[], phones: [] as string[] };
@@ -123,13 +123,15 @@ test.describe.serial("Wedaj on Neon: every wired service through the running app
     const code = (await person.getByTestId("demo-code").innerText()).match(/\d{6}/)![0];
     await person.getByLabel(/6-digit code/i).fill(code);
     await person.getByRole("button", { name: "Continue" }).click();
-    await expect(person).toHaveURL(/verify/);
+    await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
+    await person.goto("/verify");
     // A real phone-camera photo (about 3 MB): it is shrunk in the browser before upload.
     const photo = await cameraPhoto();
     await person.getByTestId("id-photo").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: photo });
     await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
     await person.getByRole("radio", { name: "Woman" }).check();
+    await fillIdDetails(person);
     await person.getByRole("button", { name: "Send for checking" }).click();
     await expect(person.getByTestId("verify-pending")).toBeVisible({ timeout: 30000 });
 

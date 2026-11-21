@@ -20,12 +20,15 @@ export type RuleUser = {
 };
 
 export type RuleCompanion = RuleUser & {
-  profile: { categories: string; womenOnly: boolean; available: boolean; publicPlaces?: boolean; slots?: Slot[] } | null;
+  profile: {
+    categories: string; womenOnly: boolean; available: boolean; publicPlaces?: boolean; slots?: Slot[];
+    daytimeOnly?: boolean; maxHours?: number | null;
+  } | null;
 };
 
 export type RuleVenue = { safeVenue: boolean; partner?: boolean; checked?: boolean } | null;
 
-/** Public places the safety team has not checked yet are for daylight meetings only (ending by 6 pm). */
+/** Public places the safety team has not checked yet, and companions who chose "daytime only", end by 6 pm. */
 export const UNCHECKED_PLACE_END_HOUR = 18;
 
 export type ExistingBooking = { startAt: Date; hours: number; status: string };
@@ -71,6 +74,9 @@ export function validateBooking(req: BookingRequest): string[] {
     errors.push(`This service needs at least ${CATEGORIES[category].minHours} hour(s).`);
   }
   if (hours > MAX_HOURS) errors.push(`Bookings can be at most ${MAX_HOURS} hours.`);
+  else if (companion.profile?.maxHours && hours > companion.profile.maxHours) {
+    errors.push(`This companion meets for at most ${companion.profile.maxHours} hour(s) at a time.`);
+  }
 
   if (!venue) errors.push("Choose a venue.");
   else if (!venue.safeVenue) errors.push("This place is not available for meetings.");
@@ -88,7 +94,9 @@ export function validateBooking(req: BookingRequest): string[] {
   const end = addisClock(addHours(startAt, hours));
   if (start.hour < EARLIEST_START_HOUR) errors.push("Meetings can start from 8:00 am.");
   const endsLate = end.dateKey !== start.dateKey || end.hour > LATEST_END_HOUR || (end.hour === LATEST_END_HOUR && end.minute > 0);
+  const after6 = end.hour > UNCHECKED_PLACE_END_HOUR || (end.hour === UNCHECKED_PLACE_END_HOUR && end.minute > 0);
   if (endsLate) errors.push("Meetings must end by 9:00 pm.");
+  else if (companion.profile?.daytimeOnly && after6) errors.push("This companion meets only in the daytime, ending by 6:00 pm.");
   else if (venue?.checked === false && (end.hour > UNCHECKED_PLACE_END_HOUR || (end.hour === UNCHECKED_PLACE_END_HOUR && end.minute > 0))) {
     errors.push("This place hasn't been checked by the safety team yet, so meetings there must end by 6:00 pm.");
   }

@@ -88,3 +88,33 @@ export const MIN_AGE = 18;
 export function ageFrom(birthYear: number | null | undefined, now = new Date()): number | null {
   return birthYear ? now.getFullYear() - birthYear : null;
 }
+
+/** Exact age in whole years on `now` (a birthday counts from that day). */
+export function ageOn(birthDate: Date, now = new Date()): number {
+  let age = now.getUTCFullYear() - birthDate.getUTCFullYear();
+  const m = now.getUTCMonth() - birthDate.getUTCMonth();
+  if (m < 0 || (m === 0 && now.getUTCDate() < birthDate.getUTCDate())) age--;
+  return age;
+}
+
+/** Parses a YYYY-MM-DD date of birth and checks the person is 18 to 90 today. Returns the date or an error message. */
+export function parseBirthDate(raw: string, now = new Date()): { date: Date } | { error: string } {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.trim());
+  const date = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  if (!date || Number.isNaN(date.getTime()) || date.getUTCDate() !== +m![3]) return { error: "Enter your date of birth." };
+  const age = ageOn(date, now);
+  if (age < MIN_AGE) return { error: `You must be ${MIN_AGE} or older to use Wedaj.` };
+  if (age > 90) return { error: "Check your date of birth." };
+  return { date };
+}
+
+/** The latest date of birth allowed today, as YYYY-MM-DD (for the date picker's max). */
+export function latestBirthDate(now = new Date()): string {
+  const d = new Date(Date.UTC(now.getUTCFullYear() - MIN_AGE, now.getUTCMonth(), now.getUTCDate()));
+  return d.toISOString().slice(0, 10);
+}
+
+/** First names: letters (any script, including Ge'ez), spaces, hyphens and apostrophes. */
+export function validName(name: string): boolean {
+  return /^[\p{L}\p{M}][\p{L}\p{M} '’-]{1,39}$/u.test(name.trim());
+}

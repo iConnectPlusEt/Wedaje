@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { login } from "@/app/actions/auth";
-import { Notice } from "@/components/Notice";
 import { PasswordInput } from "@/components/PasswordInput";
 import { getT } from "@/i18n";
 import { DEMO_MODE } from "@/lib/config";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
-  const { error, next } = await searchParams;
+  const { next } = await searchParams;
   const { t } = await getT();
   return (
     <div className="mx-auto max-w-md">
       <h1 className="mb-4 text-2xl font-bold">{t("auth.loginTitle")}</h1>
-      <Notice error={error} />
       <form action={login} className="card">
         <input type="hidden" name="next" value={next ?? "/dashboard"} />
         <div className="field">

@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { requestPasswordHelp } from "@/app/actions/auth";
-import { Notice } from "@/components/Notice";
 import { getT } from "@/i18n";
 
 export const metadata = { title: "Forgot password | Wedaj" };
 
 export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
-  const { sent, error } = await searchParams;
+  const { sent } = await searchParams;
   const { t } = await getT();
   return (
     <div className="mx-auto max-w-md space-y-4">
@@ -16,7 +15,6 @@ export default async function ForgotPage({ searchParams }: { searchParams: Promi
       ) : (
         <>
           <p>{t("fp.text")}</p>
-          <Notice error={error} />
           <form action={requestPasswordHelp} className="card">
             <div className="field">
               <label className="label" htmlFor="contact">{t("su.phone")}</label>

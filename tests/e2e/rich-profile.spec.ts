@@ -13,13 +13,13 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await expect(hanna.getByTestId("profile-strength")).toContainText("Profile strength");
 
     const form = hanna.getByTestId("companion-edit");
-    await form.getByLabel("About you", { exact: true }).fill("Call me on 0911 223 344 for tours!");
+    await form.getByLabel("About you", { exact: true }).fill("Call me on 0911 223 344 for tours of Piassa, Merkato and the museums. I know all the best cafes.");
     await form.getByRole("button", { name: "Save changes" }).click();
     await expect(hanna.getByText(/remove the phone number/)).toBeVisible();
 
     await form.getByLabel("About you", { exact: true }).fill("Tourism graduate who loves Piassa's old cafés, museums and the stories behind them. I explain coffee ceremonies and help with Amharic phrases.");
     await form.getByLabel("Headline (shown on your card)").fill("Piassa history lover and coffee guide");
-    await form.getByLabel("Year born").fill("1998");
+    await form.getByLabel("Date of birth (as on your ID)").fill("1998-03-14");
     await form.getByLabel("Work or study").fill("Tourism graduate");
     await form.getByLabel("Favourite spots, up to 5").fill("Tomoca, National Museum, Entoto Park");
     await form.getByLabel("A perfect meet-up with me").fill("A slow coffee ceremony in Piassa, then the National Museum to meet Lucy.");
@@ -34,8 +34,22 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
       await hanna.getByRole("button", { name: "Upload photo" }).click();
       await expect(hanna.getByText(/Photo added/)).toBeVisible();
     }
-    // Extra photos show straight away (no admin queue).
+    // Extra photos wait for the safety team before anyone else sees them.
     await expect(hanna.getByTestId("gallery-manager").locator("img")).toHaveCount(2);
+    await expect(hanna.getByTestId("gallery-manager").getByText("Checking")).toHaveCount(2);
+    const hannaId = (await db.user.findFirstOrThrow({ where: { phone: "0911000001" } })).id;
+    const visitor = await newPage(browser, baseURL!);
+    await visitor.goto(`/companions/${hannaId}`);
+    const shownBefore = await visitor.getByTestId("photo-strip").locator("img").count(); // the main photo, if approved
+    expect(shownBefore).toBeLessThanOrEqual(1);
+
+    const admin = await newPage(browser, baseURL!);
+    await login(admin, "admin@wedaj.demo");
+    await admin.goto("/admin");
+    for (let i = 0; i < 2; i++) {
+      await admin.getByTestId("admin-gallery").getByRole("button", { name: /Approve/ }).first().click();
+      await expect(admin.getByText(/Photo (approved|kept)/)).toBeVisible();
+    }
   });
 
   test("visitors and members see the rich profile", async ({ browser, baseURL }) => {
@@ -44,14 +58,16 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await visitor.goto(`/companions/${hannaId}`);
     expect(await visitor.getByTestId("photo-strip").locator("img").count()).toBeGreaterThanOrEqual(2);
     await expect(visitor.getByTestId("headline")).toHaveText("Piassa history lover and coffee guide");
-    await expect(visitor.getByRole("heading", { level: 1 })).toContainText(`Hanna, ${new Date().getFullYear() - 1998}`);
+    const now = new Date();
+    const age = now.getFullYear() - 1998 - (now.getMonth() < 2 || (now.getMonth() === 2 && now.getDate() < 14) ? 1 : 0);
+    await expect(visitor.getByRole("heading", { level: 1 })).toContainText(`Hanna, ${age}`);
     await expect(visitor.getByTestId("what-we-can-do")).toBeVisible();
     await expect(visitor.getByTestId("profile-lock")).toBeVisible();
 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto(`/companions/${hannaId}`);
-    await expect(sara.getByTestId("trust-stats")).toContainText("Member since");
+    await expect(sara.locator("main")).toContainText("Member since"); // stats row once there are meetings, else one line
     await expect(sara.getByTestId("ideal-meetup")).toContainText("meet Lucy");
     await expect(sara.getByTestId("favorite-spots")).toContainText("Entoto Park");
     await expect(sara.getByTestId("good-to-know")).toContainText("Happy to take your photos");

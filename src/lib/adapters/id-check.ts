@@ -11,6 +11,7 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } fro
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { HttpsProxyAgent } from "https-proxy-agent";
 import { MAX_UPLOAD_BYTES, UPLOAD_DIR } from "../config";
+import { stripMetadata } from "../strip-metadata";
 
 const ALLOWED = new Map([
   ["image/jpeg", ".jpg"],
@@ -60,7 +61,7 @@ export async function storeVerificationImage(file: File, prefix = PREFIX): Promi
   if (file.size === 0) throw new Error("The photo is empty.");
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("The photo must be smaller than 4 MB.");
   const name = `${randomUUID()}${ext}`;
-  const body = Buffer.from(await file.arrayBuffer());
+  const body = stripMetadata(Buffer.from(await file.arrayBuffer())); // no GPS or camera details are ever stored
   if (storageMode() === "neon-object-storage") {
     await client().send(new PutObjectCommand({ Bucket: BUCKET, Key: prefix + name, Body: body, ContentType: file.type }));
   } else {

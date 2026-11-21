@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
-import { Notice } from "@/components/Notice";
 import { Thread } from "@/components/Thread";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
@@ -13,9 +12,9 @@ import { formatEtb } from "@/lib/pricing";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Conversation | Wedaj" };
 
-export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  
   const user = await requireUser(`/messages/${id}`);
   const { t } = await getT();
   const c = await loadConversationFor(user, id).catch(() => null);
@@ -44,10 +43,9 @@ export default async function ConversationPage({ params, searchParams }: { param
       {iAmCustomer && user.verificationStatus !== "APPROVED" && (
         <p className="rounded-xl bg-accent-soft p-3 text-sm">{t("msg.verifyToBook")} <Link href="/verify" className="font-semibold underline">{t("pf.verifyMe")}</Link></p>
       )}
-      <Notice error={error} />
       <Thread conversationId={c.id} meId={user.id} quick={quick}
         initial={messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
-        labels={{ placeholder: t("msg.placeholder"), send: t("msg.send"), empty: t("msg.startEmpty"), privacy: t("msg.privacy") }} />
+        labels={{ placeholder: t("msg.placeholder"), send: t("msg.send"), empty: t("msg.startEmpty"), privacy: t("msg.privacy"), banner: t("msg.banner"), sendAnyway: t("msg.sendAnyway"), edit: t("msg.edit") }} />
     </div>
   );
 }

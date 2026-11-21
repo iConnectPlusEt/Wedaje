@@ -23,7 +23,13 @@ test("a companion without an approved main photo shows their first extra photo o
   await kidus.getByTestId("gallery-photo").setInputFiles({ name: "k.jpg", mimeType: "image/jpeg", buffer: await cameraPhoto() });
   await expect(kidus.getByText("Done. Tap to change.")).toBeVisible();
   await kidus.getByRole("button", { name: "Upload photo" }).click();
-  await expect(kidus.getByText("Photo added to your profile.")).toBeVisible();
+  await expect(kidus.getByText(/Photo added/)).toBeVisible();
+  // Waits for the safety team first.
+  const admin = await newPage(browser, baseURL!);
+  await login(admin, "admin@wedaj.demo");
+  await admin.goto("/admin#gallery");
+  await admin.getByTestId("gallery-row").filter({ hasText: "Kidus" }).getByRole("button", { name: "Approve" }).click();
+  await expect(admin.getByText("Photo approved.")).toBeVisible();
 
   const visitor = await newPage(browser, baseURL!);
   await visitor.goto("/");

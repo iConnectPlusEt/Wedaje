@@ -1,19 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { cameraPhoto, login, newPage } from "./helpers";
+import { cameraPhoto, login, newPage, fillIdDetails } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
 
 const phone = `0978${String(Math.floor(Math.random() * 900000) + 100000)}`;
 
-test("a customer signs up in 3 short steps with phone photos and can book once approved", async ({ browser, baseURL }) => {
+test("a customer signs up in one short step, verifies with phone photos later, and can book once approved", async ({ browser, baseURL }) => {
   const photo = await cameraPhoto();
   const person = await newPage(browser, baseURL!);
   await person.goto("/");
   await expect(person.getByText(/Book a verified local/)).toBeVisible();
   await person.getByRole("link", { name: "Sign up free" }).click();
-  await expect(person.getByTestId("signup-steps")).toContainText("Step 1 of 3");
   await person.getByLabel("First name").fill("Liya");
   await person.getByLabel(/phone number/i).fill(phone);
   await person.getByLabel(/^password/i).fill("wedaj-demo-2026");
@@ -22,12 +21,15 @@ test("a customer signs up in 3 short steps with phone photos and can book once a
   await person.getByLabel(/6-digit code/i).fill(code);
   await person.getByRole("button", { name: "Continue" }).click();
 
-  await expect(person).toHaveURL(/verify/);
+  await expect(person).toHaveURL(/\/$/); // customers browse first; ID is asked when they book
+  await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
+  await person.goto("/verify");
   await expect(person.getByTestId("signup-steps")).toContainText("Step 2 of 3");
   await person.getByTestId("id-photo").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: photo });
   await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
   await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
   await person.getByRole("radio", { name: "Woman" }).check();
+  await fillIdDetails(person);
   await person.getByRole("button", { name: "Send for checking" }).click();
   await expect(person.getByTestId("verify-pending")).toContainText("We're checking your ID");
   await expect(person.getByTestId("signup-steps")).toContainText("Step 3 of 3");

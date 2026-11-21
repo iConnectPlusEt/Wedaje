@@ -3,7 +3,7 @@
 // Set LIVE_ADMIN_SETUP_CODE to also test the one-time admin claim page (only runs while no admin exists).
 import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
-import { addisSlot, cameraPhoto, bookViaSteps, login, newPage } from "../e2e/helpers";
+import { addisSlot, cameraPhoto, bookViaSteps, login, newPage, fillIdDetails } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
 const fx = makeFixtures(db);
@@ -39,14 +39,15 @@ test.describe.serial("Public site, open to the public", () => {
     await expect(page.getByText(/not right/i)).toBeVisible();
   });
 
-  test("anyone can sign up without an SMS code and is sent to ID verification", async ({ browser, baseURL }) => {
+  test("anyone can sign up without an SMS code, browse first, then verify their ID", async ({ browser, baseURL }) => {
     const person = await newPage(browser, baseURL!);
     await person.goto("/signup");
     await person.getByLabel("First name").fill("Livetest");
     await person.getByLabel(/phone number/i).fill(phone);
     await person.getByLabel(/^password/i).fill(FIXTURE_PASSWORD);
     await person.getByRole("button", { name: "Continue" }).click();
-    await expect(person).toHaveURL(/verify/, { timeout: 45000 });
+    await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj", { timeout: 45000 });
+    await person.goto("/verify");
     await expect(person.getByTestId("demo-code")).toHaveCount(0);
     // An unverified account cannot book yet.
     // A real phone-camera photo (about 3 MB): it is shrunk in the browser before upload.
@@ -55,6 +56,7 @@ test.describe.serial("Public site, open to the public", () => {
     await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
     await person.getByRole("radio", { name: "Woman" }).check();
+    await fillIdDetails(person);
     await person.getByRole("button", { name: "Send for checking" }).click();
     await expect(person.getByTestId("verify-pending")).toBeVisible({ timeout: 45000 });
   });

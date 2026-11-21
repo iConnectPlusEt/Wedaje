@@ -28,7 +28,7 @@ export function makeFixtures(db: PrismaClient) {
     if (role === "COMPANION") {
       await db.companionProfile.create({
         data: {
-          id: `fxp_${id}`, userId: id, bio: "Fixture companion for automated tests.", categories: "COFFEE,CONVERSATION",
+          id: `fxp_${id}`, userId: id, bio: "Fixture companion for automated tests. I like coffee in Bole, museum visits and long walks around Addis.", categories: "COFFEE,CONVERSATION",
           languages: "Amharic,English", areas: "Bole", hourlyRate: opts.rate ?? 600, womenOnly: opts.womenOnly ?? false, avatarHue: 120,
           availabilityConfirmedAt: new Date(),
           slots: { create: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 8 * 60, endMin: 21 * 60 })) },

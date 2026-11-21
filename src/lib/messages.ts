@@ -6,8 +6,11 @@ import { checkMessage } from "./contact-filter";
 import type { CurrentUser } from "./auth";
 
 export class MessageError extends Error {}
+/** The message has words the safety team watches for: the sender is asked "Are you sure?" before it goes. */
+export class MessageWarning extends MessageError {}
 export const MAX_MESSAGE_LENGTH = 1000;
 export const NEW_CONVERSATIONS_PER_DAY = 15;
+export const NEW_ACCOUNT_MESSAGES_PER_HOUR = 20;
 
 /** Opens (or reopens) the conversation between a member and a companion. */
 export async function startConversation(user: CurrentUser, companionId: string, now = new Date()) {
@@ -37,15 +40,23 @@ export async function loadConversationFor(user: CurrentUser, id: string) {
 }
 
 /** Sends a message. Phone numbers, emails, social handles and links are refused; risky words are flagged for the safety team. */
-export async function sendDirectMessage(user: CurrentUser, conversationId: string, raw: string, now = new Date()) {
+export async function sendDirectMessage(user: CurrentUser, conversationId: string, raw: string, now = new Date(), confirmed = false) {
   const c = await loadConversationFor(user, conversationId);
   if (c.customerId !== user.id && c.companionId !== user.id) throw new MessageError("Only the two people in this conversation can write here.");
   if (user.banned || c.customer.banned || c.companion.banned) throw new MessageError("This conversation is closed.");
   const text = raw.trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!text) throw new MessageError("Write a message first.");
+  // New accounts (under a day old) can send at most 20 messages an hour, so spam and scams can't scale.
+  if (user.createdAt.getTime() > now.getTime() - 86_400_000) {
+    const lastHour = await db.directMessage.count({ where: { senderId: user.id, createdAt: { gte: new Date(now.getTime() - 3_600_000) } } });
+    if (lastHour >= NEW_ACCOUNT_MESSAGES_PER_HOUR) throw new MessageError("You've sent a lot of messages in the last hour. Please wait a little before sending more.");
+  }
   const check = checkMessage(text);
   if (check.blocked) {
     throw new MessageError(`Please remove the ${check.reasons[0]}. Contact details stay private, so Wedaj can protect you both.`);
+  }
+  if (check.flagged && !confirmed) {
+    throw new MessageWarning("Wedaj is for platonic meetings in public places, and people pay in person after meeting. Messages like this are checked by the safety team. Send it anyway?");
   }
   const mine = c.customerId === user.id ? { customerReadAt: now } : { companionReadAt: now };
   const [msg] = await db.$transaction([

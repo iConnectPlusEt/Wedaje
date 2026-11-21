@@ -1,8 +1,10 @@
+import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
+import { Flash } from "@/components/Flash";
 import { getCurrentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/messages";
 import { getT } from "@/i18n";
@@ -10,10 +12,23 @@ import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
 const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: "Wedaj | Safe, verified company in Addis Ababa",
-  description: "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.",
-};
+export const SITE_URL = process.env.URL ?? "https://wedaj.netlify.app";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { lang } = await getT();
+  const am = lang === "am";
+  const title = am ? "ወዳጅ | በአዲስ አበባ የተረጋገጡ ጓደኞች" : "Wedaj | Safe, verified company in Addis Ababa";
+  const description = am
+    ? "ለቡና፣ ለከተማ ጉብኝት፣ ለዝግጅት ወይም ለቋንቋ ልምምድ የተረጋገጠ የአካባቢ ሰው ይያዙ። ሁልጊዜ ወዳጅነት ብቻ፣ ሁልጊዜ በሕዝብ ቦታ።"
+    : "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.";
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: title, template: am ? "%s | ወዳጅ" : "%s | Wedaj" },
+    description,
+    openGraph: { title, description, siteName: "Wedaj", type: "website", locale: am ? "am_ET" : "en_US" },
+    twitter: { card: "summary_large_image", title, description },
+  };
+}
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
 
@@ -35,9 +50,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           )
         )}
         <NavBar />
-        <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-        <footer className="mx-auto max-w-5xl px-4 pb-24 pt-8 text-sm muted sm:pb-8">
-          Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.
+        <main className="mx-auto max-w-5xl px-4 py-6"><Flash />{children}</main>
+        <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/about" className="hover:underline">About</Link>
+            <Link href="/safety" className="hover:underline">Safety</Link>
+            <Link href="/terms" className="hover:underline">Terms</Link>
+            <Link href="/privacy" className="hover:underline">Privacy</Link>
+            <Link href="/contact" className="hover:underline">Contact</Link>
+            <Link href="/earn" className="hover:underline">Become a companion</Link>
+          </nav>
+          <p>Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.</p>
         </footer>
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />
       </body>

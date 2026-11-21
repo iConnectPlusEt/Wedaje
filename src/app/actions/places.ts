@@ -14,25 +14,25 @@ export async function createPlaceAction(form: FormData) {
   const next = safeNext(str(form, "next"), "/companions");
   const back = `/places/new?next=${encodeURIComponent(next)}`;
   const user = await requireUser(back);
-  if (user.verificationStatus !== "APPROVED") backWith(back, "error", "Verify your ID before adding places.");
+  if (user.verificationStatus !== "APPROVED") return backWith(back, "error", "Verify your ID before adding places.");
   const name = str(form, "name").slice(0, 80);
   const kind = str(form, "kind");
   const area = str(form, "area");
   const landmark = str(form, "landmark").slice(0, 160);
-  if (name.length < 2) backWith(back, "error", "Enter the place's name.");
-  if (!isPlaceKind(kind)) backWith(back, "error", "Choose what kind of public place it is.");
-  if (!(AREAS as readonly string[]).includes(area)) backWith(back, "error", "Choose the area.");
-  if (form.get("public") !== "on") backWith(back, "error", "Confirm it is a public place open to everyone.");
+  if (name.length < 2) return backWith(back, "error", "Enter the place's name.");
+  if (!isPlaceKind(kind)) return backWith(back, "error", "Choose what kind of public place it is.");
+  if (!(AREAS as readonly string[]).includes(area)) return backWith(back, "error", "Choose the area.");
+  if (form.get("public") !== "on") return backWith(back, "error", "Confirm it is a public place open to everyone.");
 
   let point = validLatLng(str(form, "lat"), str(form, "lng"));
   const link = str(form, "mapsLink");
   if (!point && link) point = await coordinatesFromMapsLink(link);
-  if (!point) backWith(back, "error", "Tap the map to mark the place, or paste its Google Maps link.");
-  if (!inAddis(point)) backWith(back, "error", "During the pilot, places must be in Addis Ababa.");
+  if (!point) return backWith(back, "error", "Tap the map to mark the place, or paste its Google Maps link.");
+  if (!inAddis(point)) return backWith(back, "error", "During the pilot, places must be in Addis Ababa.");
 
   const today = new Date(Date.now() - 24 * 3600_000);
   if ((await db.venue.count({ where: { createdById: user.id, createdAt: { gte: today } } })) >= MAX_PLACES_PER_DAY) {
-    backWith(back, "error", `You can add up to ${MAX_PLACES_PER_DAY} places a day.`);
+    return backWith(back, "error", `You can add up to ${MAX_PLACES_PER_DAY} places a day.`);
   }
 
   // Reuse a listed place with the same name within 60 m instead of making a duplicate.

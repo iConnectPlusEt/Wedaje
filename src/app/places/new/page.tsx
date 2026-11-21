@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { createPlaceAction } from "@/app/actions/places";
 import { MapPicker } from "@/components/MapPicker";
-import { Notice } from "@/components/Notice";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 import { AREAS, PLACE_KINDS } from "@/lib/constants";
@@ -36,7 +35,6 @@ export default async function NewPlacePage({ searchParams }: { searchParams: Pro
           ? "ለሕዝብ ክፍት የሆነ፣ ሰው የሚበዛበት ቦታ ይምረጡ (ካፌ፣ ምግብ ቤት፣ የገበያ ማዕከል…)። ቤት፣ የሆቴል ክፍል ወይም የግል ቢሮ አይፈቀድም።"
           : "Pick a busy place that is open to everyone: a café, restaurant, mall, park or museum. Homes, hotel rooms and private offices are never allowed. At public places you check in with your phone's location."}
       </p>
-      <Notice error={sp.error} />
       <form action={createPlaceAction} className="card space-y-4" data-testid="place-form">
         <input type="hidden" name="next" value={next} />
         <div className="field">

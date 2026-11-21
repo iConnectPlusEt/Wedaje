@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { addisSlot, bookViaSteps, cameraPhoto, login, newPage } from "./helpers";
+import { addisSlot, bookViaSteps, cameraPhoto, login, newPage, fillIdDetails } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -39,7 +39,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await expect(companion.getByTestId("signup-steps")).toContainText("About you");
     await companion.getByTestId("companion-photo").setInputFiles({ name: "IMG_2041.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(companion.getByText("Done. Tap to change.")).toBeVisible();
-    await companion.getByLabel("A few words about you").fill("I love coffee and showing people around Bole.");
+    await companion.getByLabel("A few words about you").fill("I love coffee and showing people around Bole, from the best macchiato spots to Friendship Park.");
     await companion.getByRole("checkbox", { name: "Coffee and conversation" }).check();
     await companion.getByRole("checkbox", { name: "Bole" }).check();
     await companion.getByRole("button", { name: "Next: ID check" }).click();
@@ -50,6 +50,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await companion.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2043.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(companion.getByText("Done. Tap to change.")).toHaveCount(2);
     await companion.getByRole("radio", { name: "Man", exact: true }).check();
+    await fillIdDetails(companion);
     await companion.getByRole("button", { name: "Send for checking" }).click();
     await expect(companion.getByTestId("verify-pending")).toContainText("Done!");
 

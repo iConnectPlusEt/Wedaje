@@ -10,8 +10,26 @@ export type FilterResult = {
 // Ethiopic digits are rare in chat, but map them anyway.
 const ETHIOPIC_DIGITS: Record<string, string> = { "፩": "1", "፪": "2", "፫": "3", "፬": "4", "፭": "5", "፮": "6", "፯": "7", "፰": "8", "፱": "9" };
 
+// Number words people use to sneak a phone number past the filter ("zero nine one one…", "ዜሮ ዘጠኝ…").
+const NUMBER_WORDS: Record<string, string> = {
+  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+  "ዜሮ": "0", "አንድ": "1", "ሁለት": "2", "ሶስት": "3", "ሦስት": "3", "አራት": "4", "አምስት": "5", "ስድስት": "6", "ሰባት": "7", "ስምንት": "8", "ዘጠኝ": "9",
+};
+const WORD_RE = new RegExp(`(?<![\\p{L}])(${Object.keys(NUMBER_WORDS).join("|")})(?![\\p{L}])`, "giu");
+
+/** Same text with every way of writing a digit turned into 0-9, and invisible characters removed. */
+export function normaliseForContactCheck(text: string): string {
+  return text
+    .normalize("NFKC") // full-width and other look-alike digits
+    .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, "") // zero-width characters
+    .replace(/[\uFE0F\u20E3]/g, "") // keycap emoji (1️⃣) become plain digits
+    .toLowerCase()
+    .replace(WORD_RE, (w) => NUMBER_WORDS[w.toLowerCase()] ?? w)
+    .replace(/[፩-፱]/g, (d) => ETHIOPIC_DIGITS[d] ?? d);
+}
+
 function normaliseDigits(text: string): string {
-  return text.replace(/[፩-፱]/g, (d) => ETHIOPIC_DIGITS[d] ?? d);
+  return normaliseForContactCheck(text);
 }
 
 // A run of digits that may be split by spaces, dashes, dots, slashes or brackets.
@@ -41,6 +59,8 @@ const FLAG_WORDS = [
   "sex", "sexy", "hotel room", "my room", "your room", "overnight", "spend the night", "extra service", "extras",
   "massage", "kiss", "my place", "your place", "home alone", "naked", "nude",
   "ወሲብ", "ሆቴል ክፍል", "አልጋ", "ማደር",
+  // Money before meeting is the classic scam: people pay companions in person, after meeting.
+  "send money", "send me money", "pay first", "pay in advance", "advance payment", "deposit", "transfer the money", "ብር ላክ", "ቅድሚያ ክፍያ", "ቀድመህ ክፈል", "ቀድመሽ ክፈይ",
 ];
 
 export function checkMessage(text: string): FilterResult {

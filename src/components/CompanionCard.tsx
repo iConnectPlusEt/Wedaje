@@ -8,7 +8,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
   c: ListedCompanion;
   photo: string | null;
   lang: string;
-  labels: { verified: string; perHour: string; isNew: string; today: string; photos?: string };
+  labels: { verified: string; perHour: string; joined: string; today: string; photos?: string };
 }) {
   const p = c.profile;
   const cats = p.categories.split(",").filter(isCategory);
@@ -26,9 +26,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
           </div>
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {c.reviewCount === 0
-            ? <span className="pill bg-white text-accent-dark shadow-sm">{labels.isNew}</span>
-            : <span className="pill bg-white text-ink shadow-sm">★ {c.rating!.toFixed(1)} · {c.completed}</span>}
+          {c.reviewCount > 0 && <span className="pill bg-white text-ink shadow-sm">★ {c.rating!.toFixed(1)} · {c.completed}</span>}
           {c.today && <span className="pill bg-brand text-white shadow-sm">{labels.today}</span>}
         </div>
         {c.photos > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">📷 {c.photos} {labels.photos ?? "photos"}</span>}
@@ -36,7 +34,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
       <div className="space-y-1 p-4">
         <div className="flex items-baseline justify-between gap-3">
           <strong className="text-lg [overflow-wrap:normal]">{c.user.name}{c.age ? `, ${c.age}` : ""}</strong>
-          <span className="shrink-0 font-bold" data-testid="card-price">{formatEtb(p.hourlyRate)} <span className="text-sm font-normal text-muted">/ {labels.perHour}</span></span>
+          <span className="shrink-0 font-bold" data-testid="card-price">{formatEtb(p.hourlyRate, lang)} <span className="text-sm font-normal text-muted">/ {labels.perHour}</span></span>
         </div>
         <p className="text-sm text-muted">{[p.occupation, p.areas.split(",").slice(0, 2).join(", ")].filter(Boolean).join(" · ")}</p>
         {p.headline && <p className="text-sm font-medium" data-testid="card-headline">{p.headline}</p>}
@@ -46,7 +44,11 @@ export function CompanionCard({ c, photo, lang, labels }: {
           ))}
           {cats.length > 3 && <span className="text-xs text-muted">+{cats.length - 3}</span>}
         </div>
-        <p className="pt-1 text-xs text-brand">✓ {labels.verified}{c.active ? <span className="text-muted"> · {c.active}</span> : null}</p>
+        <p className="pt-1 text-xs text-brand" data-testid="card-trust">
+          ✓ {labels.verified}
+          <span className="text-muted"> · {labels.joined} {c.user.createdAt.toLocaleDateString(lang === "am" ? "am-ET" : "en-GB", { month: "short", year: "numeric", timeZone: "Africa/Addis_Ababa" })}</span>
+          {p.languages && <span className="text-muted"> · {p.languages.split(",").slice(0, 3).join(", ")}</span>}
+        </p>
       </div>
     </Link>
   );

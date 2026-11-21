@@ -59,7 +59,7 @@ export function BookBar({ price, label, message }: { price: string; label: strin
   );
 }
 
-export function ProfileHeader({ name, age, p, badge, verified, perHour }: { name: string; age: number | null; p: P; badge: React.ReactNode; verified: string; perHour: string }) {
+export function ProfileHeader({ name, age, p, badge, verified, perHour, lang = "en" }: { name: string; age: number | null; p: P; badge: React.ReactNode; verified: string; perHour: string; lang?: string }) {
   return (
     <div className="space-y-1">
       <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">
@@ -68,7 +68,7 @@ export function ProfileHeader({ name, age, p, badge, verified, perHour }: { name
       {p.headline && <p className="text-lg" data-testid="headline">{p.headline}</p>}
       <p className="text-sm text-brand">✓ {verified}</p>
       <p className="text-sm muted">{[p.occupation, list(p.areas).join(", ")].filter(Boolean).join(" · ")}</p>
-      <p className="font-bold">{formatEtb(p.hourlyRate)} <span className="font-normal muted">/ {perHour}</span></p>
+      <p className="font-bold">{formatEtb(p.hourlyRate, lang)} <span className="font-normal muted">/ {perHour}</span></p>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
               <strong className="block"><span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
               <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
             </span>
-            <span className="shrink-0 text-right text-sm"><strong className="block">{formatEtb(p.hourlyRate * CATEGORIES[k].minHours)}</strong><span className="muted">{CATEGORIES[k].minHours} {t("pp.min")}</span></span>
+            <span className="shrink-0 text-right text-sm"><strong className="block">{formatEtb(p.hourlyRate * CATEGORIES[k].minHours, lang)}</strong><span className="muted">{CATEGORIES[k].minHours} {t("pp.min")}</span></span>
           </li>
         ))}
       </ul>

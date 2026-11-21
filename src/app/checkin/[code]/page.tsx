@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { checkInAction } from "@/app/actions/booking";
-import { Notice } from "@/components/Notice";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { addHours } from "@/lib/time";
 
 // Landing page for the QR code on each Safe Venue's table card.
-export default async function CheckinPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function CheckinPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const { error } = await searchParams;
+  
   const user = await requireUser(`/checkin/${code}`);
   const { t } = await getT();
   const venue = await db.venue.findUnique({ where: { checkinCode: code.toUpperCase() } });
@@ -25,7 +24,6 @@ export default async function CheckinPage({ params, searchParams }: { params: Pr
   return (
     <div className="mx-auto max-w-md space-y-4">
       <h1 className="text-2xl font-bold">{venue.name}</h1>
-      <Notice error={error} />
       {booking ? (
         <form action={checkInAction} className="card">
           <input type="hidden" name="bookingId" value={booking.id} />

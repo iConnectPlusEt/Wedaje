@@ -31,11 +31,11 @@ async function run(path: string, fn: () => Promise<unknown>, notice?: string) {
     await fn();
   } catch (e) {
     if (isRedirect(e)) throw e;
-    if (e instanceof BookingError) backWith(path, "error", e.message);
+    if (e instanceof BookingError) return backWith(path, "error", e.message);
     console.error(e);
-    backWith(path, "error", "Something went wrong. Please try again.");
+    return backWith(path, "error", "Something went wrong. Please try again.");
   }
-  if (notice) backWith(path, "notice", notice);
+  if (notice) return backWith(path, "notice", notice);
   redirect(path);
 }
 
@@ -43,7 +43,7 @@ export async function requestBookingAction(form: FormData) {
   const companionId = str(form, "companionId");
   const back = `/companions/${companionId}`;
   const user = await requireUser(back);
-  if (form.get("platonic") !== "on") backWith(back, "error", "Please agree to the platonic-only rules to send a request.");
+  if (form.get("platonic") !== "on") return backWith(back, "error", "Please agree to the platonic-only rules to send a request.");
   const startAt = parseAddisLocal(str(form, "startAt")) ?? new Date(NaN);
   let bookingId = "";
   let venueId = str(form, "venueId");
@@ -51,7 +51,7 @@ export async function requestBookingAction(form: FormData) {
     try {
       venueId = (await agreedPlace(user.id, str(form, "placeName"), str(form, "placeArea"), str(form, "placeMap"))).id;
     } catch (e) {
-      if (e instanceof PlaceError) backWith(back, "error", e.message);
+      if (e instanceof PlaceError) return backWith(back, "error", e.message);
       throw e;
     }
   }
@@ -66,17 +66,17 @@ export async function requestBookingAction(form: FormData) {
     });
     bookingId = b.id;
   } catch (e) {
-    if (e instanceof BookingError) backWith(back, "error", e.message);
+    if (e instanceof BookingError) return backWith(back, "error", e.message);
     throw e;
   }
-  redirect(`/bookings/${bookingId}?notice=${encodeURIComponent("Request sent. You'll pay once the companion accepts.")}`);
+  return backWith(`/bookings/${bookingId}`, "notice", "Request sent. You'll pay once the companion accepts.");
 }
 
 export async function respondAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
   const accept = str(form, "answer") === "accept";
-  if (accept && form.get("platonic") !== "on") backWith(`/bookings/${id}`, "error", "Please agree to the platonic-only rules to accept.");
+  if (accept && form.get("platonic") !== "on") return backWith(`/bookings/${id}`, "error", "Please agree to the platonic-only rules to accept.");
   await run(`/bookings/${id}`, () => respondToBooking(user, id, accept));
 }
 
@@ -96,7 +96,7 @@ export async function suggestTimeAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
   const startAt = parseAddisLocal(str(form, "startAt"));
-  if (!startAt) backWith(`/bookings/${id}`, "error", "Choose a time to suggest.");
+  if (!startAt) return backWith(`/bookings/${id}`, "error", "Choose a time to suggest.");
   await run(`/bookings/${id}`, () => suggestTime(user, id, startAt!), "Time suggested. The customer will see it.");
 }
 
@@ -112,8 +112,8 @@ export async function payAction(form: FormData) {
   const path = `/bookings/${id}`;
   const user = await requireUser(path);
   const booking = await loadBookingFor(user, id).catch(() => null);
-  if (!booking || booking.customerId !== user.id) backWith(path, "error", "Only the customer can pay.");
-  if (booking.status !== "ACCEPTED") backWith(path, "error", "This booking can't be paid now.");
+  if (!booking || booking.customerId !== user.id) return backWith(path, "error", "Only the customer can pay.");
+  if (booking.status !== "ACCEPTED") return backWith(path, "error", "This booking can't be paid now.");
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
   let checkoutUrl: string | null = null;
@@ -130,10 +130,10 @@ export async function payAction(form: FormData) {
     else checkoutUrl = start.checkoutUrl;
   } catch (e) {
     console.error(e);
-    backWith(path, "error", "The payment could not be started. Please try again.");
+    return backWith(path, "error", "The payment could not be started. Please try again.");
   }
   if (checkoutUrl) redirect(checkoutUrl);
-  backWith(path, "notice", "Payment received and held until your meeting ends.");
+  return backWith(path, "notice", "Payment received and held until your meeting ends.");
 }
 
 export async function checkInAction(form: FormData) {
@@ -180,7 +180,7 @@ export async function shareMeetingAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
   const b = await loadBookingFor(user, id).catch(() => null);
-  if (!b || (b.customerId !== user.id && b.companionId !== user.id)) backWith(`/bookings/${id}`, "error", "Only the people in this booking can share it.");
+  if (!b || (b.customerId !== user.id && b.companionId !== user.id)) return backWith(`/bookings/${id}`, "error", "Only the people in this booking can share it.");
   if (!b.shareToken) {
     await db.booking.update({ where: { id: b.id }, data: { shareToken: randomBytes(18).toString("base64url") } });
   }

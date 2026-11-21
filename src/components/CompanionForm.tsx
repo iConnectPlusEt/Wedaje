@@ -1,7 +1,9 @@
 import { saveCompanionProfile } from "@/app/actions/profile";
 import type { T } from "@/i18n";
+import { DraftSaver } from "./DraftSaver";
+import { SubmitButton } from "./SubmitButton";
 import { PhotoInput } from "@/components/PhotoInput";
-import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, MIN_AGE } from "@/lib/constants";
+import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, latestBirthDate } from "@/lib/constants";
 
 type Profile = {
   bio: string; categories: string; areas: string; languages: string; hourlyRate: number; personality: string; interests: string;
@@ -29,7 +31,7 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 }
 
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
-export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T }) {
+export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T; birthDate?: string }) {
   const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
   const picked = p?.categories.split(",") ?? [];
   const offer = (
@@ -61,9 +63,12 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
   const bio = (rows: number) => (
     <div className="field">
       <label className="label" htmlFor="bio">{editing ? t("cf.about") : t("cf.fewWords")}</label>
-      <textarea id="bio" name="bio" required minLength={10} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
+      <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm muted" data-testid="bio-prompts">
+        <li>{t("cf.prompt1")}</li><li>{t("cf.prompt2")}</li><li>{t("cf.prompt3")}</li>
+      </ul>
+      <textarea id="bio" name="bio" required minLength={60} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
         placeholder={t("cf.bioPlaceholder")} />
-      {editing && <p className="mt-1 text-xs muted">{t("cf.aboutHelp")}</p>}
+      <p className="mt-1 text-xs muted">{t("cf.bioRule")}{editing ? ` ${t("cf.aboutHelp")}` : ""}</p>
     </div>
   );
   const languages = (
@@ -81,8 +86,9 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
 
   if (!editing) {
     return (
-      <form action={saveCompanionProfile} className="card">
-        <PhotoInput name="photo" label={t("ph.face")} hint={t("ph.faceHint")} capture="user" required={needsPhoto} testId="companion-photo" texts={texts} />
+      <form action={saveCompanionProfile} className="card" id="companion-signup-form">
+        <DraftSaver formId="companion-signup-form" />
+        <PhotoInput name="photo" label={t("ph.face")} hint={t("ph.faceHint")} capture="user" required={needsPhoto} testId="companion-photo" texts={texts} remember />
         {bio(3)}
         {offer}
         {area}
@@ -95,14 +101,14 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
             {text("interests", t("cf.interests"), p?.interests, "Art, Football")}
           </div>
         </details>
-        <button className="btn btn-primary w-full">{t("cf.next")}</button>
+        <SubmitButton label={t("cf.next")} pending={t("common.saving")} />
       </form>
     );
   }
 
-  const thisYear = new Date().getFullYear();
   return (
-    <form action={saveCompanionProfile} className="card" data-testid="companion-edit">
+    <form action={saveCompanionProfile} className="card" data-testid="companion-edit" id="companion-edit-form">
+      <DraftSaver formId="companion-edit-form" />
       <input type="hidden" name="from" value="profile" />
       <Section title={t("cf.basics")}>
         <PhotoInput name="photo" label={t("cf.changeMain")} hint={t("ph.faceHint")} capture="user" required={false} testId="companion-photo" texts={texts} />
@@ -113,8 +119,8 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
         {text("headline", t("cf.headline"), p?.headline, t("cf.headlinePh"), 70)}
         <div className="grid grid-cols-2 gap-3">
           <div className="field">
-            <label className="label" htmlFor="birthYear">{t("cf.born")}</label>
-            <input id="birthYear" name="birthYear" type="number" inputMode="numeric" min={thisYear - 90} max={thisYear - MIN_AGE} defaultValue={p?.birthYear ?? ""} placeholder="1999" />
+            <label className="label" htmlFor="birthDate">{t("vf.dob")}</label>
+            <input id="birthDate" name="birthDate" type="date" max={latestBirthDate()} min="1936-01-01" defaultValue={birthDate ?? ""} />
           </div>
           {text("occupation", t("cf.work"), p?.occupation, t("cf.workPh"), 60)}
         </div>
@@ -143,7 +149,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t }: { p: Pr
             placeholder={t("cf.meetupPh")} />
         </div>
       </Section>
-      <button className="btn btn-primary w-full">{t("cf.save")}</button>
+      <SubmitButton label={t("cf.save")} pending={t("common.saving")} />
     </form>
   );
 }

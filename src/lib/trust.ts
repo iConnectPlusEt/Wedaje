@@ -21,20 +21,22 @@ export function typicalReplyMinutes(requests: RequestRecord[]): number | null {
   return Math.round(mins.length % 2 ? mins[mid] : (mins[mid - 1] + mins[mid]) / 2);
 }
 
-export function replyLabel(minutes: number | null): string | null {
+export function replyLabel(minutes: number | null, lang = "en"): string | null {
   if (minutes == null) return null;
-  if (minutes < 60) return "Usually replies within an hour";
-  if (minutes < 6 * 60) return "Usually replies within a few hours";
-  return "Usually replies within a day";
+  const am = lang === "am";
+  if (minutes < 60) return am ? "ብዙ ጊዜ በአንድ ሰዓት ውስጥ ይመልሳሉ" : "Usually replies within an hour";
+  if (minutes < 6 * 60) return am ? "ብዙ ጊዜ በጥቂት ሰዓታት ውስጥ ይመልሳሉ" : "Usually replies within a few hours";
+  return am ? "ብዙ ጊዜ በአንድ ቀን ውስጥ ይመልሳሉ" : "Usually replies within a day";
 }
 
-export function lastActiveLabel(lastActiveAt: Date | null | undefined, now = new Date()): string | null {
+export function lastActiveLabel(lastActiveAt: Date | null | undefined, now = new Date(), lang = "en"): string | null {
   if (!lastActiveAt) return null;
+  const am = lang === "am";
   const days = Math.floor((now.getTime() - lastActiveAt.getTime()) / 86400000);
-  if (days <= 0) return "Active today";
-  if (days === 1) return "Active yesterday";
-  if (days < 14) return `Active ${days} days ago`;
-  return "Not active recently";
+  if (days <= 0) return am ? "ዛሬ ንቁ ነበሩ" : "Active today";
+  if (days === 1) return am ? "ትናንት ንቁ ነበሩ" : "Active yesterday";
+  if (days < 14) return am ? `ከ${days} ቀናት በፊት ንቁ ነበሩ` : `Active ${days} days ago`;
+  return am ? "በቅርቡ ንቁ አልነበሩም" : "Not active recently";
 }
 
 /**

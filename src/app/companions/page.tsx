@@ -22,7 +22,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
     q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
     maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
-  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today"), photos: t("card.photos") };
+  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), joined: t("card.joined"), today: t("card.today"), photos: t("card.photos") };
   const href = (change: Partial<SP>) => {
     const next = new URLSearchParams(Object.entries({ ...sp, ...change }).filter(([, v]) => v) as [string, string][]);
     const qs = next.toString();
@@ -107,6 +107,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         <div className="space-y-4">
           <div className="card space-y-2 text-center" data-testid="no-results">
             <p>{t("search.noneYet")}</p>
+            <Link href={`/request${sp.category ? `?activity=${encodeURIComponent(sp.category)}` : ""}`} className="btn btn-primary" data-testid="concierge-link">{t("cc.cta")}</Link>
             <Link href="/companions" className="btn btn-ghost">{t("search.clear")}</Link>
           </div>
           {everyone.length > 0 && (

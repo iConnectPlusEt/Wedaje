@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { changePasswordAction, logout } from "@/app/actions/auth";
+import { changePasswordAction, logout, requestDeletionAction } from "@/app/actions/auth";
 import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
-import { Notice } from "@/components/Notice";
 import { PasswordInput } from "@/components/PasswordInput";
 import { PhotoInput } from "@/components/PhotoInput";
 import { getT } from "@/i18n";
@@ -16,9 +15,9 @@ import { profileStrength } from "@/lib/profile-strength";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile | Wedaj" };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ error?: string; notice?: string }> }) {
+export default async function ProfilePage() {
   const user = await requireUser("/profile");
-  const { error, notice } = await searchParams;
+  
   const { t, lang } = await getT();
   const p = user.profile;
   const pendingSrc = user.pendingPhoto ? `/api/photos/${user.id}?pending=1&v=${user.pendingPhoto.slice(0, 8)}` : null;
@@ -42,7 +41,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </section>
 
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full">{t("pf.verifyMe")}</Link>}
-      <Notice error={error} notice={notice} />
 
       {strength && (
         <section className="card space-y-2" data-testid="profile-strength">
@@ -84,7 +82,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
       <h2 className="text-lg font-bold">{t("pf.edit")}</h2>
       {p ? (
-        <CompanionForm p={p} name={user.name} lang={lang} needsPhoto={false} editing t={t} />
+        <CompanionForm p={p} name={user.name} lang={lang} needsPhoto={false} editing t={t} birthDate={user.birthDate?.toISOString().slice(0, 10)} />
       ) : (
         <form action={saveBasicProfileAction} className="card">
           <PhotoInput name="photo" label={t("pf.changePhoto")} hint={t("pf.customerPhotoHint")} capture="user" required={false} testId="basic-photo" texts={texts} />
@@ -105,7 +103,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <Link href="/safety" className={row}>{t("pf.safety")} <span aria-hidden="true">›</span></Link>
       </nav>
 
-      <details className="card scroll-mt-4" id="password" data-testid="change-password" open={!!(error || notice)?.toString().match(/password/i)}>
+      <details className="card scroll-mt-4" id="password" data-testid="change-password">
         <summary className="cursor-pointer font-semibold">{t("pf.password")}</summary>
         <form action={changePasswordAction} className="mt-3">
           <PasswordInput id="current" name="current" label={t("pf.currentPassword")} show={t("su.show")} autoComplete="current-password" minLength={1} />
@@ -113,6 +111,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <button className="btn btn-secondary w-full">{t("pf.password")}</button>
         </form>
       </details>
+
+      <form action={requestDeletionAction}>
+        <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
+      </form>
 
       <form action={logout}>
         <button className="btn btn-ghost w-full" data-testid="logout">{t("pf.logout")}</button>

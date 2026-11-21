@@ -1,10 +1,17 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-/** Sends the user back to `path` with an error or notice message in the URL. */
-export function backWith(path: string, kind: "error" | "notice", message: string): never {
-  const [base, hash] = path.split("#");
-  const sep = base.includes("?") ? "&" : "?";
-  redirect(`${base}${sep}${kind}=${encodeURIComponent(message)}${hash ? `#${hash}` : ""}`);
+export const FLASH_COOKIE = "wedaj_flash";
+
+/**
+ * Sends the user back to `path` with an error or notice message. The message travels in a short-lived cookie that only
+ * this site can set, never in the address, so nobody can craft a link that shows a fake Wedaj message.
+ */
+export async function backWith(path: string, kind: "error" | "notice", message: string): Promise<never> {
+  (await cookies()).set(FLASH_COOKIE, JSON.stringify({ kind, message: message.slice(0, 400) }), {
+    path: "/", maxAge: 20, sameSite: "lax", secure: process.env.NODE_ENV === "production",
+  });
+  redirect(path);
 }
 
 export function str(form: FormData, key: string): string {

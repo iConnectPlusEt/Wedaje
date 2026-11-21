@@ -31,6 +31,7 @@ export function priceBooking(hourlyRate: number, hours: number): PriceBreakdown 
   };
 }
 
-export function formatEtb(n: number): string {
-  return `${n.toLocaleString("en-US")} ETB`;
+/** "600 ETB" in English, "600 ብር" in Amharic. */
+export function formatEtb(n: number, lang = "en"): string {
+  return `${n.toLocaleString("en-US")} ${lang === "am" ? "ብር" : "ETB"}`;
 }

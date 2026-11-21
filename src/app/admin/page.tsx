@@ -1,22 +1,21 @@
 import { cookies } from "next/headers";
 import Link from "next/link";
-import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, resetPasswordAction, markFeesPaidAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { checkPlaceAction, createVenueAction, reviewPhotoAction, reviewGalleryPhotoAction, resetPasswordAction, markFeesPaidAction, markConciergeHandledAction, toggleVenueAction, paymentAction, reportStatusAction, resolveAlertAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { MapPicker } from "@/components/MapPicker";
-import { Notice } from "@/components/Notice";
 import { googleMapsLink } from "@/lib/geo";
 import { feeSummary, wedajTelebirr } from "@/lib/fees";
 import { StatusBadge } from "@/components/StatusBadge";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { logoutTo } from "@/app/actions/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
-import { REPORT_REPLY_MINUTES } from "@/lib/constants";
+import { REPORT_REPLY_MINUTES, ageOn } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatAddis } from "@/lib/time";
 import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function AdminPage() {
   const me = await requireUser("/admin");
   if (!isAdmin(me)) {
     // Logged in, but not with the safety-team account: say so instead of silently going home.
@@ -35,7 +34,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </div>
     );
   }
-  const { error } = await searchParams;
+  
   await sweepMissedCheckins();
 
   const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs, unpaidFees, paidThisMonth] = await Promise.all([
@@ -51,7 +50,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       where: { createdAt: { gte: new Date(Date.now() - 30 * 86400000) }, OR: [{ onTime: false }, { paidAsAgreed: false }, { feltSafe: false }] },
       orderBy: { createdAt: "desc" }, take: 30, include: { author: true, target: true },
     }),
-    db.galleryPhoto.findMany({ where: { reportedAt: { not: null } }, orderBy: { reportedAt: "asc" }, take: 40, include: { user: true } }),
+    db.galleryPhoto.findMany({ where: { OR: [{ status: "PENDING" }, { reportedAt: { not: null } }] }, orderBy: { createdAt: "asc" }, take: 40, include: { user: true } }),
     db.auditLog.findMany({ where: { action: "password.help", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } }, orderBy: { createdAt: "asc" } }),
     db.auditLog.findMany({ where: { action: "password.reset", createdAt: { gte: new Date(Date.now() - 7 * 86400000) } } }),
     db.booking.findMany({
@@ -70,6 +69,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const tempRaw = (await cookies()).get("wedaj_temp_pw")?.value;
   let temp: { name: string; contact: string; temp: string } | null = null;
   try { temp = tempRaw ? JSON.parse(tempRaw) : null; } catch { temp = null; }
+  const deleteRequests = await db.auditLog.findMany({ where: { action: "account.delete_request" }, orderBy: { createdAt: "desc" }, take: 30 });
+  const deleteUsers = deleteRequests.length ? await db.user.findMany({ where: { id: { in: deleteRequests.map((d) => d.target) } }, select: { id: true, name: true, phone: true, email: true } }) : [];
+  const conciergeOpen = await db.conciergeRequest.findMany({ where: { handledAt: null }, orderBy: { createdAt: "asc" }, take: 50 });
   const flaggedDirect = await db.directMessage.findMany({ where: { flagged: true }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: true } });
   // SOS first, then missed safety check-ins; newest first within each.
   const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
@@ -80,8 +82,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
     { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
     { label: "Fees owed", n: feeRows.length, href: "#fees", urgent: false },
+    { label: "Concierge requests", n: conciergeOpen.length, href: "#concierge", urgent: false },
     { label: "Photos to check", n: photos.length, href: "#photos", urgent: false },
-    { label: "Reported photos", n: gallery.length, href: "#gallery", urgent: false },
+    { label: "Extra photos to check", n: gallery.length, href: "#gallery", urgent: false },
     { label: "New places", n: venues.filter((v) => !v.checked && v.safeVenue).length, href: "#venues", urgent: false },
     { label: "Flagged messages", n: flaggedDirect.length + flagged.filter((m) => m.flagged).length, href: "#flagged", urgent: false },
     { label: "Late / not paid / unsafe answers", n: badAnswers.length, href: "#answers", urgent: false },
@@ -91,7 +94,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Safety team dashboard</h1>
-      <Notice error={error} />
 
       <nav aria-label="Queue" className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="admin-queue">
         {queue.map((q) => (
@@ -146,6 +148,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </a>
                   ))}
                 </div>
+                <p className="mb-1 text-sm" data-testid="id-dob">
+                  Date of birth given: <strong>{v.user.birthDate ? `${v.user.birthDate.toISOString().slice(0, 10)} (age ${ageOn(v.user.birthDate)})` : "not given"}</strong>. Check it matches the ID. Reject anyone under 18.
+                </p>
                 <p className="mb-2 text-sm">Approve only if all three show the same person. Approving also approves their profile photo.</p>
                 <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="verificationId" value={v.id} />
@@ -211,6 +216,34 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
       </section>
 
+      <section data-testid="admin-concierge" id="concierge">
+        <h2 className="mb-2 text-xl font-bold">&quot;Tell us what you need&quot; requests ({conciergeOpen.length})</h2>
+        <p className="muted mb-2">Match these by hand: find a companion, then call or message the person.</p>
+        {conciergeOpen.length === 0 ? <p className="muted">Nothing waiting.</p> : (
+          <ul className="space-y-2">
+            {conciergeOpen.map((c) => (
+              <li key={c.id} className="card flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="concierge-row">
+                <span><strong>{c.name}</strong> · {c.contact} · {c.activity} · {c.area} · {c.whenText}{c.note ? ` · “${c.note}”` : ""} <span className="muted">({formatAddis(c.createdAt)})</span></span>
+                <form action={markConciergeHandledAction}>
+                  <input type="hidden" name="id" value={c.id} />
+                  <button className="btn btn-ghost !min-h-0 !py-2">Handled</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section data-testid="admin-deletions" id="deletions">
+        <h2 className="mb-2 text-xl font-bold">Account deletion requests ({deleteRequests.length})</h2>
+        <p className="muted mb-2">Delete or anonymise the account and its photos, then tell the person. Answer within 30 days.</p>
+        {deleteRequests.length === 0 ? <p className="muted">None.</p> : (
+          <ul className="space-y-1 text-sm">
+            {deleteRequests.map((d) => { const u = deleteUsers.find((x) => x.id === d.target); return <li key={d.id}>{u ? `${u.name} · ${u.phone ?? u.email}` : d.target} · {formatAddis(d.createdAt)}</li>; })}
+          </ul>
+        )}
+      </section>
+
       <section data-testid="password-help" id="password-help">
         <h2 className="mb-2 text-xl font-bold">Password help ({helpUsers.length})</h2>
         {temp && (
@@ -236,8 +269,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section data-testid="admin-gallery" id="gallery">
-        <h2 className="mb-2 text-xl font-bold">Reported photos ({gallery.length})</h2>
-        <p className="muted mb-2">Extra photos show straight away. Members reported these. Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
+        <h2 className="mb-2 text-xl font-bold">Extra photos to check ({gallery.length})</h2>
+        <p className="muted mb-2">New photos and photos members reported. Approve the companion&apos;s everyday photos (cafés, walks, places in Addis). Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
         {gallery.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {gallery.map((g) => (
@@ -245,10 +278,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
                 <img src={`/api/gallery/${g.id}`} alt={`Extra photo from ${g.user.name}`} className="h-24 w-24 rounded-xl object-cover" />
                 <div className="flex-1 space-y-2">
-                  <p className="font-bold">{g.user.name}</p>
+                  <p className="font-bold">{g.user.name} <span className="text-xs font-normal text-muted">{g.reportedAt ? "reported" : "new"}</span></p>
                   <form action={reviewGalleryPhotoAction} className="flex flex-wrap gap-2">
                     <input type="hidden" name="photoId" value={g.id} />
-                    <button name="decision" value="keep" className="btn btn-ghost !min-h-0 !py-2">Keep</button>
+                    <button name="decision" value="keep" className="btn btn-primary !min-h-0 !py-2">{g.status === "PENDING" ? "Approve" : "Keep"}</button>
                     <button name="decision" value="remove" className="btn btn-danger !min-h-0 !py-2">Remove</button>
                   </form>
                 </div>

@@ -17,7 +17,7 @@ import { backWith, str } from "./helpers";
 export async function reviewVerificationAction(form: FormData) {
   const admin = await requireAdmin();
   const v = await db.verification.findUnique({ where: { id: str(form, "verificationId") } });
-  if (!v || v.status !== "PENDING") backWith("/admin", "error", "That application was already reviewed.");
+  if (!v || v.status !== "PENDING") return backWith("/admin", "error", "That application was already reviewed.");
   const approve = str(form, "decision") === "approve";
   await deleteVerificationImage(v.idImage);
   await deleteVerificationImage(v.selfie);
@@ -67,7 +67,7 @@ export async function paymentAction(form: FormData) {
   try {
     await adminPaymentAction(id, event);
   } catch (e) {
-    if (e instanceof EscrowError) backWith("/admin", "error", e.message);
+    if (e instanceof EscrowError) return backWith("/admin", "error", e.message);
     throw e;
   }
   await audit(admin.id, `payment.${action}`, id);
@@ -77,7 +77,7 @@ export async function paymentAction(form: FormData) {
 export async function userAction(form: FormData) {
   const admin = await requireAdmin();
   const id = str(form, "userId");
-  if (id === admin.id) backWith("/admin", "error", "You can't change your own account here.");
+  if (id === admin.id) return backWith("/admin", "error", "You can't change your own account here.");
   const action = str(form, "action");
   const user = await db.user.findUniqueOrThrow({ where: { id } });
   if (action === "strike") {
@@ -100,7 +100,7 @@ export async function createVenueAction(form: FormData) {
   const area = str(form, "area");
   const address = str(form, "address");
   const kind = ["CAFE", "MALL", "GYM", "MUSEUM", "PARK"].includes(str(form, "kind")) ? str(form, "kind") : "CAFE";
-  if (name.length < 2 || area.length < 2 || address.length < 2) backWith("/admin", "error", "Fill in the venue name, area and address.");
+  if (name.length < 2 || area.length < 2 || address.length < 2) return backWith("/admin", "error", "Fill in the venue name, area and address.");
   // Only mark a venue as a Safe Venue once the partner has confirmed and the staff were briefed.
   const confirmed = form.get("confirmed") === "on";
   let point = validLatLng(str(form, "lat"), str(form, "lng"));
@@ -131,7 +131,7 @@ export async function toggleVenueAction(form: FormData) {
 export async function reviewPhotoAction(form: FormData) {
   const admin = await requireAdmin();
   const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
-  if (!user?.pendingPhoto) backWith("/admin", "error", "That photo was already reviewed.");
+  if (!user?.pendingPhoto) return backWith("/admin", "error", "That photo was already reviewed.");
   const approve = str(form, "decision") === "approve";
   if (approve) {
     await db.user.update({ where: { id: user.id }, data: { photo: user.pendingPhoto, pendingPhoto: null, photoStatus: "APPROVED" } });
@@ -153,11 +153,11 @@ export async function checkPlaceAction(form: FormData) {
   redirect("/admin");
 }
 
-/** Reported extra photos: keep (clears the report) or remove (the file is deleted). */
+/** New or reported extra photos: approve/keep (clears any report) or remove (the file is deleted). */
 export async function reviewGalleryPhotoAction(form: FormData) {
   const admin = await requireAdmin();
   const photo = await db.galleryPhoto.findUnique({ where: { id: str(form, "photoId") } });
-  if (!photo) backWith("/admin#gallery", "error", "That photo was already removed.");
+  if (!photo) return backWith("/admin#gallery", "error", "That photo was already removed.");
   const keep = str(form, "decision") === "keep";
   if (keep) await db.galleryPhoto.update({ where: { id: photo.id }, data: { reportedAt: null, status: "APPROVED" } });
   else {
@@ -165,7 +165,7 @@ export async function reviewGalleryPhotoAction(form: FormData) {
     await deleteProfilePhoto(photo.name).catch(() => {});
   }
   await audit(admin.id, keep ? "gallery.keep" : "gallery.remove", photo.userId);
-  redirect("/admin#gallery");
+  return backWith("/admin#gallery", "notice", keep ? (photo.status === "PENDING" ? "Photo approved." : "Photo kept.") : "Photo removed.");
 }
 
 /**
@@ -175,7 +175,7 @@ export async function reviewGalleryPhotoAction(form: FormData) {
 export async function resetPasswordAction(form: FormData) {
   const admin = await requireAdmin();
   const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
-  if (!user || isAdmin(user)) backWith("/admin#password-help", "error", "That account can't be reset here.");
+  if (!user || isAdmin(user)) return backWith("/admin#password-help", "error", "That account can't be reset here.");
   const words = ["buna", "injera", "entoto", "meskel", "piassa", "abay", "tana", "lalibela"];
   const temp = `${words[randomInt(words.length)]}-${randomInt(1000, 10000)}`;
   await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(temp, 10) } });
@@ -196,4 +196,12 @@ export async function markFeesPaidAction(form: FormData) {
   });
   await audit(admin.id, `fees.paid:${count}`, companionId);
   redirect("/admin#fees");
+}
+
+export async function markConciergeHandledAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = str(form, "id");
+  await db.conciergeRequest.update({ where: { id }, data: { handledAt: new Date() } });
+  await audit(admin.id, "concierge.handled", id);
+  redirect("/admin#concierge");
 }

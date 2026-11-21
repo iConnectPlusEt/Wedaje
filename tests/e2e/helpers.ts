@@ -73,3 +73,9 @@ export async function cameraPhoto(): Promise<Buffer> {
   }
   return sharp(raw, { raw: { width: w, height: h, channels: 3 } }).jpeg({ quality: 90 }).toBuffer();
 }
+
+/** The ID-check screen also asks for the date of birth and a separate consent to process the ID photos. */
+export async function fillIdDetails(page: Page, birthDate = "1996-05-20") {
+  await page.getByLabel("Date of birth (as on your ID)").fill(birthDate);
+  await page.getByTestId("id-consent").check();
+}

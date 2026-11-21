@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { DraftSaver } from "@/components/DraftSaver";
+import { SubmitButton } from "@/components/SubmitButton";
 import { signupStart } from "@/app/actions/auth";
-import { Notice } from "@/components/Notice";
 import { PasswordInput } from "@/components/PasswordInput";
-import { COMPANION_STEPS, CUSTOMER_STEPS, SignupSteps } from "@/components/SignupSteps";
+import { COMPANION_STEPS, SignupSteps } from "@/components/SignupSteps";
 import { getT } from "@/i18n";
 import { safeNext } from "@/app/actions/helpers";
 
@@ -11,17 +12,17 @@ import { safeNext } from "@/app/actions/helpers";
 const CONTACT_PATTERN = "^[\\s\\d+\\(\\)\\-]{9,18}$|^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string; next?: string; name?: string }> }) {
-  const { error, as, next, name } = await searchParams;
+  const { as, next, name } = await searchParams;
   const { t } = await getT();
   const companion = as === "companion";
   const back = next ? safeNext(next, "") : "";
   return (
     <div className="mx-auto max-w-md">
-      <SignupSteps steps={companion ? COMPANION_STEPS : CUSTOMER_STEPS} current={0} />
+      {companion && <SignupSteps steps={COMPANION_STEPS} current={0} />}
       <h1 className="mb-1 text-2xl font-bold">{companion ? t("su.titleCompanion") : t("su.title")}</h1>
       <p className="mb-4 muted">{companion ? t("su.subCompanion") : t("su.sub")}</p>
-      <Notice error={error} />
-      <form action={signupStart} className="card">
+      <form action={signupStart} className="card" id="signup-form">
+        <DraftSaver formId="signup-form" />
         {back && <input type="hidden" name="next" value={back} />}
         <fieldset className="field">
           <legend className="label">{t("su.iWant")}</legend>
@@ -42,13 +43,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="field">
           <label className="label" htmlFor="contact">{t("su.phone")}</label>
-          <input id="contact" name="contact" type="text" inputMode="tel" required autoComplete="username" placeholder="09XX XXX XXX"
+          <input id="contact" name="contact" type="text" required autoComplete="username" placeholder="09XX XXX XXX or name@email.com"
             pattern={CONTACT_PATTERN} title={t("su.phoneHelp")} aria-describedby="contact-help" />
           <p id="contact-help" className="mt-1 text-xs muted">{t("su.phoneHelp")}</p>
         </div>
         <PasswordInput id="password" name="password" label={t("su.password")} show={t("su.show")} autoComplete="new-password" />
-        <button className="btn btn-primary w-full">{t("su.continue")}</button>
-        <p className="mt-3 text-center text-xs muted">{t("su.agree")}</p>
+        <p className="-mt-2 mb-3 text-xs muted">{t("su.passwordHelp")}</p>
+        <SubmitButton label={t("su.continue")} pending={t("common.sending")} />
+        <p className="mt-3 text-center text-xs muted">{t("su.agree")} <Link href="/terms" className="underline">{t("legal.terms")}</Link> · <Link href="/privacy" className="underline">{t("legal.privacy")}</Link></p>
       </form>
       <p className="mt-4 text-center"><Link href={`/login${back ? `?next=${encodeURIComponent(back)}` : ""}`} className="text-brand underline">{t("su.have")}</Link></p>
     </div>

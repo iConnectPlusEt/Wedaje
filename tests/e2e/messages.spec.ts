@@ -62,8 +62,7 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     const code = (await p.getByTestId("demo-code").innerText()).match(/\d{6}/)![0];
     await p.getByLabel(/6-digit code/i).fill(code);
     await p.getByRole("button", { name: "Continue" }).click();
-    await expect(p).toHaveURL(/\/verify/);
-    await p.goto(`/companions/${hannaId}`);
+    await expect(p).toHaveURL(new RegExp(`/companions/${hannaId}`)); // straight back to the profile, no ID step yet
     await p.getByTestId("message-btn-phone").click();
     await expect(p).toHaveURL(/\/messages\/.+/);
     await expect(p.getByText(/To book a meeting, verify your ID first/)).toBeVisible();
@@ -72,7 +71,7 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await expect(p.getByTestId("msg-mine")).toContainText("new in Addis");
   });
 
-  test("extra photos show at once; a reported photo goes to the safety team, who can remove it", async ({ browser, baseURL }) => {
+  test("extra photos show once approved; a reported photo goes to the safety team, who can remove it", async ({ browser, baseURL }) => {
     const dawitId = (await db.user.findFirstOrThrow({ where: { phone: "0911000002" } })).id;
     const dawit = await newPage(browser, baseURL!);
     await login(dawit, "0911000002");
@@ -80,7 +79,17 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await dawit.getByTestId("gallery-photo").setInputFiles({ name: "g.jpg", mimeType: "image/jpeg", buffer: await cameraPhoto() });
     await expect(dawit.getByText("Done. Tap to change.")).toBeVisible();
     await dawit.getByRole("button", { name: "Upload photo" }).click();
-    await expect(dawit.getByText("Photo added to your profile.")).toBeVisible();
+    await expect(dawit.getByText(/Photo added/)).toBeVisible();
+
+    const sara0 = await newPage(browser, baseURL!);
+    await sara0.goto(`/companions/${dawitId}`);
+    await expect(sara0.getByTestId("photo-strip")).toHaveCount(0); // waiting for the safety team
+
+    const admin = await newPage(browser, baseURL!);
+    await login(admin, "admin@wedaj.demo");
+    await admin.goto("/admin#gallery");
+    await admin.getByTestId("gallery-row").filter({ hasText: "Dawit" }).getByRole("button", { name: "Approve" }).click();
+    await expect(admin.getByText("Photo approved.")).toBeVisible();
 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
@@ -89,9 +98,7 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await sara.getByTestId("report-photo").click();
     await expect(sara.getByText(/safety team will look at this photo/)).toBeVisible();
 
-    const admin = await newPage(browser, baseURL!);
-    await login(admin, "admin@wedaj.demo");
-    await admin.goto("/admin#gallery");
+    await admin.reload(); // same URL as before, so reload to see the report
     const row = admin.getByTestId("gallery-row").filter({ hasText: "Dawit" });
     await expect(row).toHaveCount(1);
     await row.getByRole("button", { name: "Remove" }).click();

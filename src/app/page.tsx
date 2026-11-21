@@ -15,9 +15,9 @@ export default async function Home() {
   const shown = all.slice(0, 12);
   // Activities people actually offer come first, so the first taps find someone.
   const topCategories = CATEGORY_KEYS.map((k) => ({ k, n: all.filter((c) => c.profile.categories.split(",").includes(k)).length }))
-    .sort((a, b) => b.n - a.n).slice(0, 6);
+    .filter((c) => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 6);
   const HOW = [["🔎", t("simple.how1"), t("simple.how1t")], ["☕", t("simple.how2"), t("simple.how2t")], ["🤝", t("simple.how3"), t("simple.how3t")]];
-  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), isNew: t("trust.new"), today: t("card.today"), photos: t("card.photos") };
+  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), joined: t("card.joined"), today: t("card.today"), photos: t("card.photos") };
   const chip = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand";
 
   return (
@@ -61,10 +61,13 @@ export default async function Home() {
       <section className="space-y-4" data-testid="home-companions">
         <div className="flex items-baseline justify-between">
           <h2 className="text-2xl font-bold">{t("home2.companions")}</h2>
-          {all.length > 0 && <Link href="/companions" className="text-sm font-semibold text-brand">{t("simple.seeAll")} ({all.length})</Link>}
+          {all.length > 0 && <Link href="/companions" className="text-sm font-semibold text-brand">{t("simple.seeAll")}{all.length >= 3 ? ` (${all.length})` : ""}</Link>}
         </div>
         {shown.length === 0 ? (
-          <p className="card muted" data-testid="no-companions">{t("simple.empty")}</p>
+          <div className="card space-y-2" data-testid="no-companions">
+            <p className="muted">{t("simple.empty")}</p>
+            <Link href="/request" className="btn btn-primary" data-testid="concierge-link">{t("cc.cta")}</Link>
+          </div>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {shown.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
@@ -76,15 +79,16 @@ export default async function Home() {
       <section className="space-y-3" data-testid="home-categories">
         <div className="flex items-baseline justify-between">
           <h2 className="text-2xl font-bold">{t("simple.categories")}</h2>
-          <Link href="/experiences" className="text-sm font-semibold text-brand">{t("simple.allCategories")} ({CATEGORY_KEYS.length})</Link>
+          <Link href="/experiences" className="text-sm font-semibold text-brand">{t("simple.moreActivities")}</Link>
         </div>
+        {topCategories.length === 0 && <p className="text-sm muted">{t("simple.noActivities")} <Link href="/request" className="font-semibold text-brand underline">{t("cc.cta")}</Link></p>}
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {topCategories.map(({ k, n }) => (
             <li key={k}>
               <Link href={`/companions?category=${k}`} className="flex h-full flex-col items-center gap-1 rounded-2xl bg-soft p-3 text-center hover:bg-brand-soft" data-testid={`home-cat-${k}`}>
                 <span className="text-3xl" aria-hidden="true">{CATEGORIES[k].icon}</span>
                 <span className="text-xs font-semibold leading-tight">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
-                {n > 0 && <span className="text-[11px] font-semibold text-brand">{n}</span>}
+                {n >= 3 && <span className="text-[11px] font-semibold text-brand">{n}</span>}
               </Link>
             </li>
           ))}

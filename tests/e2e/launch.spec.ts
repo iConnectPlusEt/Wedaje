@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { cameraPhoto, login, newPage } from "./helpers";
+import { cameraPhoto, login, newPage, fillIdDetails } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -63,12 +63,15 @@ test.describe.serial("Launch checks (phone-sized)", () => {
       await person.getByLabel(/6-digit code/i).fill(code);
       await person.getByRole("button", { name: "Continue" }).click();
     }
-    await expect(person).toHaveURL(/verify/);
+    await expect(person).toHaveURL(new RegExp(`/companions/${hanna.id}`)); // back to the profile they came from
+    await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
+    await person.goto(`/verify?next=${encodeURIComponent(`/companions/${hanna.id}`)}`);
     const photo = await cameraPhoto();
     await person.getByTestId("id-photo").setInputFiles({ name: "a.jpg", mimeType: "image/jpeg", buffer: photo });
     await person.getByTestId("selfie-photo").setInputFiles({ name: "b.jpg", mimeType: "image/jpeg", buffer: photo });
     await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
     await person.getByRole("radio", { name: "Woman" }).check();
+    await fillIdDetails(person);
     await person.getByRole("button", { name: "Send for checking" }).click();
     await person.getByRole("link", { name: "Back to the profile" }).click();
     await expect(person).toHaveURL(new RegExp(`/companions/${hanna.id}`));
@@ -78,7 +81,7 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
     await expect(visitor.getByTestId("home-categories").locator("a[data-testid^=home-cat-]")).toHaveCount(6);
-    await visitor.getByTestId("home-categories").getByRole("link", { name: /^All/ }).click();
+    await visitor.getByTestId("home-categories").getByRole("link", { name: "More activities" }).click();
     await expect(visitor.locator("a[data-testid^=exp-]")).toHaveCount(21);
     await visitor.getByTestId("exp-MUSEUM").click();
     await expect(visitor.getByTestId("companion-Selam")).toBeVisible();
@@ -105,7 +108,8 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     }
     await page.goto("/signup");
     await expect(page.getByRole("heading", { name: "ነጻ መለያ ይክፈቱ" })).toBeVisible();
-    await expect(page.getByTestId("signup-steps")).toContainText("ደረጃ 1 ከ3");
+    await page.goto("/signup?as=companion");
+    await expect(page.getByTestId("signup-steps")).toContainText("ደረጃ 1 ከ4");
     await page.goto("/companions");
     await expect(page.getByRole("button", { name: "ፈልግ" })).toBeVisible();
   });

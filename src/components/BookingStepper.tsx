@@ -2,7 +2,6 @@
 
 // Booking in 5 short steps: activity, time, duration, place, confirm. Only the companion's open times are offered;
 // the server checks everything again (src/lib/booking-rules.ts).
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 export type StepperProps = {

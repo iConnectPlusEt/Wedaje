@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
-import { Notice } from "@/components/Notice";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
@@ -11,6 +10,7 @@ import { CATEGORIES, isCategory } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
+import { profileStatus } from "@/lib/profile-quality";
 import { replyLabel, responseRate, typicalReplyMinutes } from "@/lib/trust";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +20,9 @@ function timeLeft(until: Date, now: Date) {
   return mins >= 60 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${mins} min`;
 }
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string }> }) {
+export default async function DashboardPage() {
   const user = await requireUser("/dashboard");
-  const { notice, error } = await searchParams;
+  
   const { t } = await getT();
   const now = new Date();
   await expireStaleRequests(now);
@@ -93,20 +93,43 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const v = user.verificationStatus;
   const isCompanion = !!user.profile;
   const photoLabel = user.photo ? t("ck.photoOk") : user.pendingPhoto ? t("ck.photoWait") : user.photoStatus === "REJECTED" ? t("ck.photoBad") : t("ck.photoAdd");
+  const galleryApproved = isCompanion ? await db.galleryPhoto.count({ where: { userId: user.id, status: "APPROVED" } }) : 0;
+  const galleryPending = isCompanion ? await db.galleryPhoto.count({ where: { userId: user.id, status: "PENDING" } }) : 0;
+  const ps = isCompanion
+    ? profileStatus({
+      bio: user.profile!.bio, hasApprovedPhoto: !!user.photo || galleryApproved > 0, hasPendingPhoto: !!user.pendingPhoto || galleryPending > 0,
+      verification: v, available: user.profile!.available, feeOverdue: !!fees?.overdue,
+    })
+    : null;
   const checklist: { label: string; state: "done" | "wait" | "todo"; href?: string; action?: string }[] = [
     { label: t("ck.created"), state: "done" },
     ...(isCompanion ? [{ label: t("ck.profile"), state: "done" as const, href: "/profile", action: t("ck.edit") }] : []),
     { label: photoLabel, state: user.photo ? "done" : user.pendingPhoto ? "wait" : "todo", href: "/profile", action: user.photo || user.pendingPhoto ? t("ck.change") : t("ck.add") },
     v === "APPROVED" ? { label: t("ck.idOk"), state: "done" } : v === "PENDING" ? { label: t("ck.idWait"), state: "wait" } : { label: v === "REJECTED" ? t("ck.idBad") : t("ck.idDo"), state: "todo", href: "/verify", action: t("ck.verify") },
     isCompanion
-      ? v === "APPROVED" && user.profile!.available ? { label: t("ck.visible"), state: "done", href: `/companions/${user.id}`, action: t("ck.view") } : { label: t("ck.visibleSoon"), state: "wait" }
+      ? ps!.status === "LIVE" ? { label: t("ck.visible"), state: "done", href: `/companions/${user.id}`, action: t("ck.view") } : { label: t("ck.visibleSoon"), state: "wait" }
       : v === "APPROVED" ? { label: t("ck.book"), state: "todo", href: "/", action: t("ck.find") } : { label: t("ck.bookSoon"), state: "wait", href: "/", action: t("ck.look") },
   ];
 
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-4 text-2xl font-bold">{t("dash.title")}</h1>
-      <Notice notice={notice} error={error} />
+      {ps && (
+        <section className={`card mb-4 space-y-2 border-2 ${ps.status === "LIVE" ? "border-brand" : ps.status === "PAUSED" ? "border-line" : "border-accent"}`} data-testid="profile-status" data-status={ps.status}>
+          <h2 className="flex items-center justify-between gap-2 text-lg font-bold">
+            <span>{t("ps.title")}</span>
+            <span className={`pill ${ps.status === "LIVE" ? "bg-brand text-white" : "bg-soft text-ink"}`}>{t(`ps.${ps.status}`)}</span>
+          </h2>
+          <p className="text-sm">{t(`ps.${ps.status}.text`)}</p>
+          {ps.missing.length > 0 && (
+            <ul className="space-y-1 text-sm" data-testid="profile-missing">
+              {ps.missing.map((m) => (
+                <li key={m}>⬜ {t(`ps.miss.${m}`)} <Link href={m === "id" ? "/verify" : "/profile"} className="font-semibold text-brand underline">{t("ps.fix")}</Link></li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section className="card mb-5 space-y-2" data-testid="account-checklist">
         <h2 className="text-lg font-bold">{t("ck.title")}</h2>
         <ul className="space-y-2">
@@ -149,7 +172,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
 
           <form action={toggleAvailability} className="card flex items-center justify-between gap-3">
-            <span>{user.profile.available ? "You are visible and taking bookings." : "You are paused and hidden."}</span>
+            <span>{user.profile.available ? "Bookings are on." : "You are paused and hidden."}</span>
             <button className="btn btn-secondary">{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
           </form>
 
@@ -180,6 +203,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <label className="flex items-center gap-2"><input type="checkbox" name="womenOnly" defaultChecked={user.profile.womenOnly} className="h-5 w-5" /> {t("companion.womenOnly")}</label>
             <label className="flex items-center gap-2"><input type="checkbox" name="publicPlaces" defaultChecked={user.profile.publicPlaces} className="h-5 w-5" /> Also meet at public places members add on the map</label>
             <label className="flex items-center gap-2"><input type="checkbox" name="pauseRepeat" defaultChecked={user.profile.pauseRepeat} className="h-5 w-5" /> Don&apos;t accept repeat bookings from the same person</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="daytimeOnly" defaultChecked={user.profile.daytimeOnly} className="h-5 w-5" data-testid="daytime-only" /> Daytime only (meetings end by 6 pm)</label>
+            <label className="flex items-center justify-between gap-2">
+              <span>Longest meeting</span>
+              <select name="maxHours" defaultValue={user.profile.maxHours ?? ""} className="!w-auto" data-testid="max-hours">
+                <option value="">No limit</option>
+                {[1, 2, 3, 4, 5, 6].map((h) => <option key={h} value={h}>{h} hour{h > 1 ? "s" : ""}</option>)}
+              </select>
+            </label>
             <button className="btn btn-secondary">Save boundaries</button>
             {process.env.SAFETY_TELEGRAM && (
               <p className="text-sm"><a className="underline" href={`https://t.me/${process.env.SAFETY_TELEGRAM.replace(/^@/, "")}`} target="_blank" rel="noreferrer">Talk to the safety team on Telegram</a></p>

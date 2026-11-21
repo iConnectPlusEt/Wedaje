@@ -16,7 +16,6 @@ import {
   safetyOkAction,
 } from "@/app/actions/booking";
 import { Chat } from "@/components/Chat";
-import { Notice } from "@/components/Notice";
 import { SosButton } from "@/components/SosButton";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
@@ -100,7 +99,6 @@ export default async function BookingPage({
         </div>
         <StatusBadge status={b.status} />
       </div>
-      <Notice error={sp.error} notice={sp.notice} />
 
       <section className="card space-y-1" data-testid="booking-summary">
         <p><strong>When:</strong> {formatAddis(b.startAt)} to {formatAddis(bookingEnd(b))} ({b.hours} h)</p>
@@ -345,7 +343,6 @@ export default async function BookingPage({
       {isCustomer && ended && (
         <Link href={`/companions/${b.companionId}`} className="btn btn-secondary w-full" data-testid="book-again">Book {b.companion.name} again</Link>
       )}
-
 
       {(isParty || isAdmin(user)) && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS", "COMPLETED", "ENDED_EARLY"].includes(b.status) && (
         <section>

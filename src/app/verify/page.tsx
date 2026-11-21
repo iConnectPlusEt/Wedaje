@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { DraftSaver } from "@/components/DraftSaver";
+import { SubmitButton } from "@/components/SubmitButton";
 import { submitVerification } from "@/app/actions/profile";
 import { safeNext } from "@/app/actions/helpers";
 import { Notice } from "@/components/Notice";
@@ -6,6 +8,7 @@ import { PhotoInput } from "@/components/PhotoInput";
 import { COMPANION_STEPS, CUSTOMER_STEPS, SignupSteps } from "@/components/SignupSteps";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
+import { latestBirthDate } from "@/lib/constants";
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const user = await requireUser("/verify");
@@ -39,8 +42,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
       <h1 className="mb-1 text-2xl font-bold">{t("vf.title")}</h1>
       <p className="mb-4 muted">{t("vf.intro")}</p>
       {user.verificationStatus === "REJECTED" && <Notice error={t("vf.rejected")} />}
-      <Notice error={sp.error} />
-      <form action={submitVerification} className="card">
+      <form action={submitVerification} className="card" id="verify-form">
+        <DraftSaver formId="verify-form" />
         {next && <input type="hidden" name="next" value={next} />}
         <PhotoInput name="idImage" label={t("vf.idPhoto")} hint={t("vf.idHint")} capture="environment" testId="id-photo" texts={photoTexts} />
         <PhotoInput name="selfie" label={t("vf.selfie")} hint={t("vf.selfieHint")} capture="user" testId="selfie-photo" texts={photoTexts} />
@@ -54,8 +57,18 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             ))}
           </div>
         </fieldset>
+        <div className="field">
+          <label className="label" htmlFor="birthDate">{t("vf.dob")}</label>
+          <input id="birthDate" name="birthDate" type="date" required max={latestBirthDate()} min="1936-01-01"
+            defaultValue={user.birthDate ? user.birthDate.toISOString().slice(0, 10) : ""} />
+          <p className="mt-1 text-xs text-muted">{t("vf.dobHelp")}</p>
+        </div>
+        <label className="field flex items-start gap-2 text-sm" data-testid="id-consent">
+          <input type="checkbox" name="idConsent" required className="mt-1 h-5 w-5" />
+          <span>{t("vf.consent")} <a href="/privacy" className="underline" target="_blank">{t("legal.privacy")}</a></span>
+        </label>
         <input type="hidden" name="idType" value="FAYDA" />
-        <button className="btn btn-primary w-full">{t("vf.send")}</button>
+        <SubmitButton label={t("vf.send")} pending={t("common.sending")} />
       </form>
     </div>
   );

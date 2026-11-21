@@ -1,18 +1,39 @@
-export const metadata = { title: "Privacy | Wedaj" };
+import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
+
+export const metadata = { title: "Privacy | Wedaj", description: "What Wedaj collects, why, how long we keep it and how to delete it." };
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <h1 className="text-3xl font-bold">How we protect your information</h1>
-      <p className="muted">Plain-language summary for this demo. A full policy in Amharic and English, reviewed by an Ethiopian lawyer, is needed before launch.</p>
-      <ul className="list-disc space-y-2 pl-5">
-        <li><strong>ID photos and selfies</strong> are seen only by our safety team and are deleted as soon as they are checked. We keep only the result (verified or not).</li>
-        <li><strong>Phone numbers and emails</strong> are never shown to other users.</li>
-        <li><strong>Location</strong> is shared with our safety team only if you press SOS.</li>
-        <li><strong>Chat messages</strong> are screened for contact details and risky requests. Our moderators can read flagged messages.</li>
-        <li><strong>Staff access</strong> to your information is logged.</li>
-        <li><strong>Delete my data:</strong> contact the safety team and we will remove your account and information.</li>
-      </ul>
-    </div>
+    <LegalPage
+      title="Privacy policy"
+      updated="21 November 2026"
+      amharic="የመታወቂያ ፎቶዎችዎን እና ሰልፊዎን የወዳጅ የደህንነት ቡድን ብቻ ያያቸዋል፤ ከማረጋገጫ በኋላ እንሰርዛቸዋለን። ስልክ ቁጥርዎ ለሌሎች አይታይም። መረጃዎ እንዲሰረዝ በማንኛውም ጊዜ መጠየቅ ይችላሉ።"
+      sections={[
+        { h: "What we collect and why", items: [
+          <><strong>Account:</strong> name, phone or email, password (stored scrambled), gender and date of birth, to run your account and keep Wedaj 18+.</>,
+          <><strong>ID check:</strong> a photo of your ID and a selfie, only to confirm who you are. You agree to this separately, with its own checkbox.</>,
+          <><strong>Profile (companions):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
+          <><strong>Messages and bookings:</strong> to arrange meetings, screened automatically for contact details and risky requests.</>,
+          <><strong>Location:</strong> only when you check in at a meeting or press SOS.</>,
+        ] },
+        { h: "Who can see it", items: [
+          "Your phone number and email are never shown to other members.",
+          "ID photos and selfies are seen only by the Wedaj safety team. Every time staff open them, it is logged.",
+          "Customer photos are shown only to companions they have booked.",
+        ] },
+        { h: "How long we keep it", items: [
+          "ID photos and selfies are deleted as soon as the check is done. We keep only the result.",
+          "Account, booking and message records are kept while your account is open and for up to 12 months after, for safety investigations.",
+        ] },
+        { h: "Where it is stored", items: [
+          "Our servers and photo storage are run by providers outside Ethiopia (Neon and Netlify). By agreeing at the ID check, you agree to this transfer.",
+        ] },
+        { h: "Your rights", items: [
+          <>See, correct or delete your information: use <strong>Ask to delete my account</strong> on your Profile page, or <Link className="underline" href="/contact">contact us</Link>. We answer within 30 days.</>,
+          "If we ever have a data breach that affects you, we will tell you and the authorities within 72 hours.",
+        ] },
+      ]}
+    />
   );
 }

@@ -29,6 +29,7 @@ model User {
   lastActiveAt       DateTime?
   pendingPhoto       String? // new photo waiting for the safety team to compare it with the ID selfie / current photo
   photoStatus        String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
+  birthDate          DateTime? // full date of birth (18+ to the day); compared with the ID by the safety team
   createdAt          DateTime  @default(now())
 
   profile             CompanionProfile?
@@ -82,7 +83,7 @@ model GalleryPhoto {
   userId     String
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   name       String // file name in private storage (photos/ prefix)
-  status     String    @default("APPROVED") // shown straight away; the safety team removes reported ones
+  status     String    @default("PENDING") // PENDING until the safety team approves it; rejected photos are deleted
   reportedAt DateTime? // someone reported this photo
   createdAt  DateTime  @default(now())
 
@@ -126,6 +127,9 @@ model CompanionProfile {
   favoriteSpots           String         @default("") // comma-separated favourite places in Addis
   idealMeetup             String         @default("") // "A perfect meet-up with me"
   goodToKnow              String         @default("") // comma-separated GOOD_TO_KNOW keys
+  daytimeOnly             Boolean        @default(false) // boundary: meetings must end by 6 pm
+  maxHours                Int? // boundary: longest meeting this companion accepts
+  slotsSetAt              DateTime? // when the companion set their own open times
   slots                   Availability[]
 }
 
@@ -282,4 +286,18 @@ model AuditLog {
   action    String
   target    String
   createdAt DateTime @default(now())
+}
+
+/// "Tell us what you need": requests for activities or times nobody offers yet, matched by hand.
+model ConciergeRequest {
+  id        String    @id @default(cuid())
+  userId    String?
+  name      String
+  contact   String
+  activity  String
+  area      String
+  whenText  String
+  note      String    @default("")
+  createdAt DateTime  @default(now())
+  handledAt DateTime?
 }

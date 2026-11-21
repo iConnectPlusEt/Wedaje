@@ -10,12 +10,13 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
   meId: string;
   initial: Msg[];
   quick: string[];
-  labels: { placeholder: string; send: string; empty: string; privacy: string };
+  labels: { placeholder: string; send: string; empty: string; privacy: string; banner: string; sendAnyway: string; edit: string };
 }) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const lastAt = useRef(initial.at(-1)?.createdAt ?? "");
 
@@ -40,16 +41,21 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
 
-  async function send(body: string) {
+  async function send(body: string, confirm = false) {
     if (!body.trim() || sending) return;
     setSending(true);
     setError(null);
+    setWarning(null);
     const res = await fetch(`/api/conversations/${conversationId}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: body }),
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: body, confirm }),
     }).catch(() => null);
     setSending(false);
     if (!res) return setError("No connection. Please try again.");
     const data = await res.json();
+    if (res.status === 409 && data.warning) {
+      setText(body);
+      return setWarning(data.warning);
+    }
     if (!res.ok) return setError(data.error ?? "Could not send.");
     add([data.message]);
     setText("");
@@ -59,6 +65,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
 
   return (
     <div className="space-y-3" data-testid="thread">
+      <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-dark" data-testid="chat-banner">🛡️ {labels.banner}</p>
       <ul className="space-y-2" data-testid="thread-messages">
         {messages.length === 0 && <li className="text-center text-sm text-muted">{labels.empty}</li>}
         {messages.map((m) => {
@@ -74,6 +81,15 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
         })}
       </ul>
       <div ref={end} />
+      {warning && (
+        <div role="alertdialog" aria-label={warning} className="space-y-2 rounded-xl border-2 border-accent bg-accent-soft p-3 text-sm" data-testid="chat-warning">
+          <p>{warning}</p>
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-ghost !min-h-10" onClick={() => setWarning(null)}>{labels.edit}</button>
+            <button type="button" className="btn btn-secondary !min-h-10" onClick={() => send(text, true)} data-testid="send-anyway">{labels.sendAnyway}</button>
+          </div>
+        </div>
+      )}
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" data-testid="thread-error">{error}</p>}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
         {quick.map((q) => (
