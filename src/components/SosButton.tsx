@@ -1,45 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
+// SOS: hold for 2 seconds (so it isn't sent by accident in a pocket). It alerts the safety team with the location,
+// turns on live location for the trusted contact, and shows big call buttons.
+// "I need to leave" sends a quiet alert; the safety team calls with a reason to go. The other person sees nothing.
+import { useEffect, useRef, useState } from "react";
 
-export function SosButton({ bookingId, label, note, sentText }: { bookingId: string; label: string; note: string; sentText: string }) {
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+const HOLD_MS = 2000;
+
+export type SosLabels = {
+  sos: string; hold: string; note: string; sent: string; callPolice: string; callWedaj: string; error: string;
+  leave: string; leaveNote: string; leaveSent: string; confirm: string;
+};
+
+function where(): Promise<{ lat?: number; lng?: number }> {
+  return new Promise((ok) => {
+    if (!navigator.geolocation) return ok({});
+    navigator.geolocation.getCurrentPosition((p) => ok({ lat: p.coords.latitude, lng: p.coords.longitude }), () => ok({}), { timeout: 4000, maximumAge: 30_000 });
+  });
+}
+
+export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string; wedajPhone: string; labels: SosLabels }) {
+  const [state, setState] = useState<"idle" | "holding" | "sending" | "sent" | "error">("idle");
+  const [leave, setLeave] = useState<"idle" | "sending" | "sent">("idle");
+  const [progress, setProgress] = useState(0);
+  const [armed, setArmed] = useState(false); // keyboard / screen-reader fallback: press twice
   const [ready, setReady] = useState(false);
-  useEffect(() => {
-    setReady(true);
-  }, []);
+  const timer = useRef<number | null>(null);
+  const started = useRef(0);
+  useEffect(() => setReady(true), []);
 
-  async function send(lat?: number, lng?: number) {
-    const res = await fetch(`/api/bookings/${bookingId}/sos`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lat, lng }),
-    });
-    setState(res.ok ? "sent" : "error");
-  }
-
-  function press() {
+  async function send() {
     setState("sending");
-    if (!navigator.geolocation) {
-      void send();
-      return;
-    }
-    // Send the alert even if location is slow or refused.
-    navigator.geolocation.getCurrentPosition(
-      (pos) => void send(pos.coords.latitude, pos.coords.longitude),
-      () => void send(),
-      { timeout: 4000, maximumAge: 30_000 },
-    );
+    const loc = await where();
+    const res = await fetch(`/api/bookings/${bookingId}/sos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
+    setState(res?.ok ? "sent" : "error");
+    if (res?.ok) window.dispatchEvent(new Event("wedaj:share-location"));
   }
 
+  function startHold(e: React.PointerEvent<HTMLButtonElement>) {
+    if (state === "sending" || state === "sent") return;
+    // Keep the press even if the page moves under the finger.
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    setState("holding");
+    started.current = Date.now();
+    const tick = () => {
+      const p = Math.min(1, (Date.now() - started.current) / HOLD_MS);
+      setProgress(p);
+      if (p >= 1) { timer.current = null; void send(); return; }
+      timer.current = requestAnimationFrame(tick);
+    };
+    timer.current = requestAnimationFrame(tick);
+  }
+  function cancelHold() {
+    if (timer.current != null) cancelAnimationFrame(timer.current);
+    timer.current = null;
+    if (state === "holding") { setState("idle"); setProgress(0); }
+  }
+  function onKey(e: React.KeyboardEvent) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (armed) void send(); else setArmed(true);
+  }
+
+  async function sendLeave() {
+    setLeave("sending");
+    const loc = await where();
+    const res = await fetch(`/api/bookings/${bookingId}/leave`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
+    setLeave(res?.ok ? "sent" : "idle");
+  }
+
+  const tel = (n: string) => `tel:${n.replace(/[^\d+]/g, "")}`;
   return (
-    <div className="card border-danger/50">
-      <button onClick={press} disabled={state === "sending" || !ready} className="btn btn-danger w-full text-xl" data-testid="sos-button">
-        🆘 {label}
-      </button>
-      <p className="mt-2 text-sm muted">{note}</p>
-      {state === "sent" && <p role="status" className="mt-2 font-bold text-danger" data-testid="sos-sent">{sentText}</p>}
-      {state === "error" && <p role="alert" className="mt-2 text-danger">Couldn&apos;t send. Call the safety team now.</p>}
+    <div className="card space-y-3 border-danger/50" data-testid="sos-card">
+      {state === "sent" ? (
+        <div className="space-y-2">
+          <p role="status" className="font-bold text-danger" data-testid="sos-sent">{labels.sent}</p>
+          <a href="tel:991" className="btn btn-danger w-full text-lg" data-testid="call-police">📞 {labels.callPolice}</a>
+          <a href={tel(wedajPhone)} className="btn btn-secondary w-full text-lg" data-testid="call-wedaj">📞 {labels.callWedaj} {wedajPhone}</a>
+        </div>
+      ) : (
+        <button
+          type="button"
+          disabled={!ready || state === "sending"}
+          onPointerDown={startHold} onPointerUp={cancelHold} onPointerCancel={cancelHold}
+          onContextMenu={(e) => e.preventDefault()} onKeyDown={onKey}
+          className="btn btn-danger relative w-full select-none overflow-hidden text-xl [touch-action:none]"
+          aria-label={`${labels.sos}. ${armed ? labels.confirm : labels.hold}`}
+          data-testid="sos-button"
+        >
+          <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-black/25" style={{ width: `${progress * 100}%` }} />
+          <span className="relative">🆘 {labels.sos} · {state === "sending" ? "…" : armed ? labels.confirm : labels.hold}</span>
+        </button>
+      )}
+      {state === "error" && <p role="alert" className="text-danger">{labels.error} <a className="underline" href="tel:991">991</a></p>}
+      <p className="text-sm muted">{labels.note}</p>
+      <div className="border-t border-line pt-3">
+        {leave === "sent" ? (
+          <p role="status" className="text-sm" data-testid="leave-sent">{labels.leaveSent}</p>
+        ) : (
+          <button type="button" className="btn btn-ghost w-full" onClick={() => void sendLeave()} disabled={leave === "sending"} data-testid="leave-button">{labels.leave}</button>
+        )}
+        <p className="mt-1 text-xs muted">{labels.leaveNote}</p>
+      </div>
     </div>
   );
 }

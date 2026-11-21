@@ -79,3 +79,13 @@ export async function fillIdDetails(page: Page, birthDate = "1996-05-20") {
   await page.getByLabel("Date of birth (as on your ID)").fill(birthDate);
   await page.getByTestId("id-consent").check();
 }
+
+/** SOS sends only after holding the button for 2 seconds. */
+export async function holdSos(page: Page, ms = 2300) {
+  await page.getByTestId("sos-button").scrollIntoViewIfNeeded();
+  const box = (await page.getByTestId("sos-button").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}

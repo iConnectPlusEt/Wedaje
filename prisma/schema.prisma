@@ -175,6 +175,7 @@ model Venue {
 model Booking {
   id                 String    @id @default(cuid())
   shareToken         String?   @unique // private link for a trusted person (share my meeting)
+  companionShareToken String?  @unique // the companion's own share link (shareToken is the customer's), so each link shows only its owner's location
   customerId         String
   customer           User      @relation("CustomerBookings", fields: [customerId], references: [id])
   companionId        String
@@ -273,7 +274,7 @@ model SafetyAlert {
   booking   Booking  @relation(fields: [bookingId], references: [id])
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  type      String // SOS | MISSED_CHECKIN
+  type      String // SOS | LEAVE (quiet "I need to leave") | MISSED_CHECKIN
   lat       Float?
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED
@@ -300,4 +301,18 @@ model ConciergeRequest {
   note      String    @default("")
   createdAt DateTime  @default(now())
   handledAt DateTime?
+}
+
+/// Live location during a meeting, only when that person turns it on. Only the latest point is kept (no trail),
+/// and rows are deleted 12 hours after the meeting ends. Shown to their trusted contact and, after an alert, the safety team.
+model MeetingLocation {
+  id        String   @id @default(cuid())
+  bookingId String
+  userId    String
+  lat       Float
+  lng       Float
+  accuracy  Float?
+  at        DateTime @default(now())
+
+  @@unique([bookingId, userId])
 }

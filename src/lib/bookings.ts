@@ -5,6 +5,7 @@ import { requestExpiry, validateBooking } from "./booking-rules";
 import { priceBooking } from "./pricing";
 import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
 import { addHours } from "./time";
+import { purgeOldLocations } from "./live-location";
 import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
 import { paymentsMode } from "./config";
 import { checkinProblem } from "./geo";
@@ -210,14 +211,22 @@ export async function safetyOk(user: CurrentUser, bookingId: string, now = new D
   await db.booking.update({ where: { id: b.id }, data: { safetyCheckinAt: now } });
 }
 
-export async function raiseSos(user: CurrentUser, bookingId: string, lat?: number, lng?: number) {
+/** SOS (urgent) or LEAVE (quiet "I need to leave"). The location also becomes the person's live point. */
+export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SOS" | "LEAVE", lat?: number, lng?: number, now = new Date()) {
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
-  const okCoord = (n: unknown) => typeof n === "number" && Number.isFinite(n);
-  return db.safetyAlert.create({
-    data: { bookingId: b.id, userId: user.id, type: "SOS", lat: okCoord(lat) ? lat : null, lng: okCoord(lng) ? lng : null },
-  });
+  const ok = typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+  if (ok) {
+    await db.meetingLocation.upsert({
+      where: { bookingId_userId: { bookingId: b.id, userId: user.id } },
+      create: { bookingId: b.id, userId: user.id, lat: lat!, lng: lng!, at: now },
+      update: { lat: lat!, lng: lng!, at: now },
+    });
+  }
+  return db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null } });
 }
+
+export const raiseSos = (user: CurrentUser, bookingId: string, lat?: number, lng?: number) => raiseAlert(user, bookingId, "SOS", lat, lng);
 
 export async function endMeeting(user: CurrentUser, bookingId: string, now = new Date()) {
   const b = await loadBookingFor(user, bookingId);
@@ -254,6 +263,7 @@ export async function reportBooking(user: CurrentUser, bookingId: string, catego
 /** Creates an alert when a companion misses the halfway safety check-in. Safe to call often. */
 export async function sweepMissedCheckins(now = new Date()) {
   await expireStaleRequests(now);
+  await purgeOldLocations(now);
   await autoCompleteMeetings(now);
   const live = await db.booking.findMany({
     where: { status: "IN_PROGRESS", safetyCheckinAt: null },

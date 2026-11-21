@@ -74,10 +74,18 @@ export default async function AdminPage() {
   const conciergeOpen = await db.conciergeRequest.findMany({ where: { handledAt: null }, orderBy: { createdAt: "asc" }, take: 50 });
   const flaggedDirect = await db.directMessage.findMany({ where: { flagged: true }, orderBy: { createdAt: "desc" }, take: 20, include: { sender: true } });
   // SOS first, then missed safety check-ins; newest first within each.
-  const alerts = [...rawAlerts].sort((a, b) => (a.type === b.type ? 0 : a.type === "SOS" ? -1 : 1));
+  // SOS first, then the quiet "I need to leave", then missed check-ins.
+  const RANK: Record<string, number> = { SOS: 0, LEAVE: 1, MISSED_CHECKIN: 2 };
+  const alerts = [...rawAlerts].sort((a, b) => (RANK[a.type] ?? 3) - (RANK[b.type] ?? 3));
+  // The safety team sees live location only for people with an open alert.
+  const livePoints = rawAlerts.length
+    ? await db.meetingLocation.findMany({ where: { OR: rawAlerts.map((a) => ({ bookingId: a.bookingId, userId: a.userId })) } })
+    : [];
+  const liveFor = (bookingId: string, userId: string) => livePoints.find((p) => p.bookingId === bookingId && p.userId === userId);
   const queue = [
     { label: "SOS", n: alerts.filter((a) => a.type === "SOS").length, href: "#alerts", urgent: true },
-    { label: "Missed check-ins", n: alerts.filter((a) => a.type !== "SOS").length, href: "#alerts", urgent: true },
+    { label: "Asked to leave", n: alerts.filter((a) => a.type === "LEAVE").length, href: "#alerts", urgent: true },
+    { label: "Missed check-ins", n: alerts.filter((a) => a.type === "MISSED_CHECKIN").length, href: "#alerts", urgent: true },
     { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
     { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
     { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
@@ -110,8 +118,14 @@ export default async function AdminPage() {
           <ul className="space-y-3">
             {alerts.map((a) => (
               <li key={a.id} className="card border-danger/50" data-testid="alert-row">
-                <p className="font-bold">{a.type === "SOS" ? "🆘 SOS" : "⚠️ Missed safety check-in"} from {a.user.name}</p>
-                <p className="text-sm">{formatAddis(a.createdAt)} · {a.booking.venue.name}</p>
+                <p className="font-bold" data-testid="alert-type">{a.type === "SOS" ? "🆘 SOS" : a.type === "LEAVE" ? "🚪 Needs to leave (call them with a reason to go; don't mention Wedaj)" : "⚠️ Missed safety check-in"} from {a.user.name}</p>
+                <p className="text-sm">{formatAddis(a.createdAt)} · {a.booking.venue.name}{a.user.phone ? <> · <a className="font-semibold underline" href={`tel:${a.user.phone}`}>{a.user.phone}</a></> : null}</p>
+                {(() => {
+                  const p = liveFor(a.bookingId, a.userId);
+                  return p ? (
+                    <p className="text-sm" data-testid="alert-live">📡 Live location {Math.max(0, Math.round((Date.now() - p.at.getTime()) / 60000))} min ago: <a className="underline" href={googleMapsLink({ lat: p.lat, lng: p.lng })} target="_blank" rel="noreferrer">open map</a></p>
+                  ) : null;
+                })()}
                 {a.lat != null && a.lng != null && (
                   <p className="text-sm">Location: <a className="underline" href={`https://www.openstreetmap.org/?mlat=${a.lat}&mlon=${a.lng}#map=17/${a.lat}/${a.lng}`} target="_blank" rel="noreferrer">{a.lat.toFixed(5)}, {a.lng.toFixed(5)}</a></p>
                 )}

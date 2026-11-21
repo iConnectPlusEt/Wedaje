@@ -54,6 +54,7 @@ export function makeFixtures(db: PrismaClient) {
     ).map((b) => b.id);
     await db.message.deleteMany({ where: { bookingId: { in: bookings } } });
     await db.safetyAlert.deleteMany({ where: { bookingId: { in: bookings } } });
+    await db.meetingLocation.deleteMany({ where: { bookingId: { in: bookings } } });
     await db.report.deleteMany({ where: { bookingId: { in: bookings } } });
     await db.review.deleteMany({ where: { bookingId: { in: bookings } } });
     await db.payment.deleteMany({ where: { bookingId: { in: bookings } } });

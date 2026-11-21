@@ -15,7 +15,7 @@ export default function PrivacyPage() {
           <><strong>ID check:</strong> a photo of your ID and a selfie, only to confirm who you are. You agree to this separately, with its own checkbox.</>,
           <><strong>Profile (companions):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
           <><strong>Messages and bookings:</strong> to arrange meetings, screened automatically for contact details and risky requests.</>,
-          <><strong>Location:</strong> only when you check in at a meeting or press SOS.</>,
+          <><strong>Location:</strong> only when you check in at a meeting, press SOS or &quot;I need to leave&quot;, or turn on live location for a meeting. For live location we keep only your latest point, never a route. Your trusted contact (through your share link) and, after an alert, the safety team can see it; the other person in the meeting cannot. It is deleted 12 hours after the meeting.</>,
         ] },
         { h: "Who can see it", items: [
           "Your phone number and email are never shown to other members.",

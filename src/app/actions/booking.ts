@@ -181,8 +181,10 @@ export async function shareMeetingAction(form: FormData) {
   const user = await requireUser(`/bookings/${id}`);
   const b = await loadBookingFor(user, id).catch(() => null);
   if (!b || (b.customerId !== user.id && b.companionId !== user.id)) return backWith(`/bookings/${id}`, "error", "Only the people in this booking can share it.");
-  if (!b.shareToken) {
-    await db.booking.update({ where: { id: b.id }, data: { shareToken: randomBytes(18).toString("base64url") } });
+  // Each person gets their own link, so it can only ever show that person's live location.
+  const mine = b.customerId === user.id ? "shareToken" : "companionShareToken";
+  if (!b[mine]) {
+    await db.booking.update({ where: { id: b.id }, data: { [mine]: randomBytes(18).toString("base64url") } });
   }
   redirect(`/bookings/${id}?shared=1#share`);
 }

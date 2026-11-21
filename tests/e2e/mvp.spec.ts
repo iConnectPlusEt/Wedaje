@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { addisSlot, bookViaSteps, cameraPhoto, login, newPage, fillIdDetails } from "./helpers";
+import { addisSlot, bookViaSteps, cameraPhoto, login, newPage, fillIdDetails, holdSos } from "./helpers";
 
 const db = new PrismaClient();
 test.afterAll(async () => db.$disconnect());
@@ -200,8 +200,12 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
 
     // The companion presses SOS: location goes to the safety team.
     await companion.goto(`/bookings/${bookingId}`);
-    await companion.getByTestId("sos-button").click();
+    await companion.getByTestId("sos-button").click(); // a quick tap does nothing
+    await companion.waitForTimeout(500);
+    await expect(companion.getByTestId("sos-sent")).toHaveCount(0);
+    await holdSos(companion);
     await expect(companion.getByTestId("sos-sent")).toBeVisible();
+    await expect(companion.getByTestId("call-police")).toHaveAttribute("href", "tel:991");
     const alert = await db.safetyAlert.findFirstOrThrow({ where: { bookingId } });
     expect(alert.type).toBe("SOS");
     expect(alert.lat).toBeCloseTo(9.0192, 3);

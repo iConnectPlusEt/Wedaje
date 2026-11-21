@@ -26,6 +26,8 @@ import { canReportNotHappened } from "@/lib/fees";
 import { photoUrl } from "@/lib/photos";
 import { Avatar } from "@/components/Avatar";
 import { LocationCheckin } from "@/components/LocationCheckin";
+import { LiveLocation } from "@/components/LiveLocation";
+import { contactPhone } from "@/lib/contact-info";
 import { googleMapsLink } from "@/lib/geo";
 import { BookingError, bookingEnd, expireStaleRequests, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { ethiopianTime, openStarts, shortAddis } from "@/lib/availability";
@@ -76,6 +78,8 @@ export default async function BookingPage({
   const ended = b.status === "COMPLETED" || b.status === "ENDED_EARLY";
   const live = b.status === "PAID" || b.status === "IN_PROGRESS";
   const myCheckin = isCustomer ? b.customerCheckinAt : b.companionCheckinAt;
+  const myShareToken = isCustomer ? b.shareToken : b.companionShareToken;
+  const myLocation = isParty ? await db.meetingLocation.findUnique({ where: { bookingId_userId: { bookingId: b.id, userId: user.id } } }) : null;
   const iReviewed = b.reviews.some((r) => r.authorId === user.id);
   const now = new Date();
   const halfwayDue = b.status === "IN_PROGRESS" && !b.safetyCheckinAt && now >= halfwayTime(b);
@@ -204,9 +208,9 @@ export default async function BookingPage({
         <section className="card space-y-2" id="share" data-testid="share-section">
           <h2 className="text-lg font-bold">{t("share.title")}</h2>
           <p className="text-sm muted">{t("share.text")}</p>
-          {b.shareToken ? (
+          {myShareToken ? (
             (() => {
-              const url = `${origin}/share/${b.shareToken}`;
+              const url = `${origin}/share/${myShareToken}`;
               const msg = encodeURIComponent(`${t("share.message")} ${url}`);
               return (
                 <div className="space-y-2">
@@ -273,7 +277,17 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && live && <SosButton bookingId={b.id} label={t("booking.sos")} note={t("booking.sosNote")} sentText={t("booking.sosSent")} />}
+      {isParty && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
+        <LiveLocation bookingId={b.id} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation}
+          labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended") }} />
+      )}
+
+      {isParty && live && (
+        <SosButton bookingId={b.id} wedajPhone={contactPhone()} labels={{
+          sos: t("booking.sos"), hold: t("sos.hold"), note: t("booking.sosNote"), sent: t("booking.sosSent"), callPolice: t("sos.callPolice"),
+          callWedaj: t("sos.callWedaj"), error: t("sos.error"), leave: t("sos.leave"), leaveNote: t("sos.leaveNote"), leaveSent: t("sos.leaveSent"), confirm: t("sos.confirm"),
+        }} />
+      )}
 
       {isParty && canReportNotHappened(b, now) && (
         <details className="card" data-testid="not-happened">
