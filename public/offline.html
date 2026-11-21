@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>No connection | Wedaj</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; --brand:#0f766e; --bg:#ffffff; --soft:#f1f5f4; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e2e8f0; --muted:#94a3b8; --bg:#0b1220; --soft:#111a2b; } }
+  body { margin:0; font-family: system-ui, "Noto Sans Ethiopic", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 28rem; margin: 0 auto; padding: 48px 16px; text-align:center; }
+  .logo { display:inline-flex; width:72px; height:72px; border-radius:20px; background:var(--brand); color:#fff; font-weight:800; font-size:40px; align-items:center; justify-content:center; }
+  h1 { font-size: 1.5rem; margin: 20px 0 8px; }
+  p { color: var(--muted); line-height: 1.5; }
+  .card { background:var(--soft); border-radius:16px; padding:16px; margin-top:20px; }
+  a.btn { display:block; margin-top:12px; padding:14px; border-radius:999px; text-decoration:none; font-weight:700; }
+  .danger { background:#dc2626; color:#fff; }
+  .retry { border:2px solid var(--brand); color:var(--brand); }
+</style>
+</head>
+<body>
+<main>
+  <span class="logo">W</span>
+  <h1>No connection</h1>
+  <p>Your bookings and messages will be here when you're back online.</p>
+  <h1 lang="am">ኢንተርኔት የለም</h1>
+  <p lang="am">ኢንተርኔት ሲመለስ ቀጠሮዎችዎና መልእክቶችዎ እዚህ ይኖራሉ።</p>
+  <div class="card">
+    <p><strong>In danger? Call the police.</strong><br><span lang="am">አደጋ ላይ ነዎት? ፖሊስ ይደውሉ።</span></p>
+    <a class="btn danger" href="tel:991">📞 991</a>
+    <a class="btn retry" href="/">Try again · እንደገና ይሞክሩ</a>
+  </div>
+</main>
+</body>
+</html>

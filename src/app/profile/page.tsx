@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { changePasswordAction, logout, requestDeletionAction } from "@/app/actions/auth";
+import { InstallAgain } from "@/components/InstallApp";
 import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
@@ -116,6 +117,7 @@ export default async function ProfilePage() {
         <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
       </form>
 
+      <InstallAgain label={t("app.installRow")} />
       <form action={logout}>
         <button className="btn btn-ghost w-full" data-testid="logout">{t("pf.logout")}</button>
       </form>

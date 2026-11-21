@@ -546,6 +546,12 @@ export const en = {
   "sos.leave": "I need to leave",
   "sos.leaveNote": "Sends a quiet message to the safety team. They call you with a reason to go. The other person doesn't see anything.",
   "sos.leaveSent": "Sent. The safety team will call you in a few minutes with a reason to leave.",
+  "app.title": "Add Wedaj to your home screen",
+  "app.text": "Opens faster, full-screen, like an app. Free, no Play Store needed.",
+  "app.install": "Install",
+  "app.later": "Not now",
+  "app.ios": "In Safari, tap Share, then \"Add to Home Screen\".",
+  "app.installRow": "Install the Wedaj app",
 } as const;
 
 export type DictKey = keyof typeof en;

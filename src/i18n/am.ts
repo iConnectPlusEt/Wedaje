@@ -549,4 +549,10 @@ export const am: Partial<Record<DictKey, string>> = {
   "sos.leave": "መሄድ አለብኝ",
   "sos.leaveNote": "ለደህንነት ቡድኑ ጸጥ ያለ መልእክት ይልካል። ለመሄድ ምክንያት ይዘው ይደውሉልዎታል። ሌላኛው ሰው ምንም አያይም።",
   "sos.leaveSent": "ተልኳል። የደህንነት ቡድኑ በጥቂት ደቂቃዎች ውስጥ ለመሄድ ምክንያት ይዘው ይደውሉልዎታል።",
+  "app.title": "ወዳጅን በስልክዎ መነሻ ገጽ ላይ ያክሉ",
+  "app.text": "እንደ መተግበሪያ በፍጥነትና ሙሉ ገጽ ይከፈታል። ነጻ ነው፣ Play Store አያስፈልግም።",
+  "app.install": "ጫን",
+  "app.later": "አሁን አይደለም",
+  "app.ios": "በSafari ውስጥ Share ይጫኑ፣ ከዚያ \"Add to Home Screen\" ይምረጡ።",
+  "app.installRow": "የወዳጅ መተግበሪያን ጫን",
 };

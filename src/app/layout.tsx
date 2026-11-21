@@ -5,6 +5,7 @@ import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
 import { Flash } from "@/components/Flash";
+import { InstallApp } from "@/components/InstallApp";
 import { getCurrentUser } from "@/lib/auth";
 import { unreadCount } from "@/lib/messages";
 import { getT } from "@/i18n";
@@ -23,6 +24,8 @@ export async function generateMetadata(): Promise<Metadata> {
     : "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.";
   return {
     metadataBase: new URL(SITE_URL),
+    applicationName: "Wedaj",
+    appleWebApp: { capable: true, title: "Wedaj", statusBarStyle: "default" },
     title: { default: title, template: am ? "%s | ወዳጅ" : "%s | Wedaj" },
     description,
     openGraph: { title, description, siteName: "Wedaj", type: "website", locale: am ? "am_ET" : "en_US" },
@@ -62,6 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </nav>
           <p>Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.</p>
         </footer>
+        <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />
       </body>
     </html>

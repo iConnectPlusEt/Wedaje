@@ -5,7 +5,7 @@ coffee, a city tour, a museum, an event plus-one, language practice, help on you
 It works like RentAFriend, but safer: browsing is free, people message before they book, every companion's ID is checked,
 and meetings happen only in public places.
 
-Live: https://wedaj.netlify.app (English and Amharic).
+Live: https://wedaj.netlify.app (English and Amharic). It installs like an app: open it in Chrome on Android and tap **Install**, or on iPhone use Safari → Share → Add to Home Screen.
 
 ## What it does
 
