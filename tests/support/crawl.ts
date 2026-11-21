@@ -4,7 +4,9 @@ import type { Page } from "@playwright/test";
 // failed requests or JavaScript errors. Pages that change things (log out, language) are skipped.
 const SKIP = [/^\/api\//, /\/logout/, /^\/share\//, /\.(png|jpg|svg|ico)$/];
 
-export async function crawl(page: Page, start: string[], limit = 60) {
+// pauseMs: on the live site, wait between pages so Netlify's traffic protection doesn't block this one test machine
+// (every page also prefetches all its links, so a fast crawl looks like a flood).
+export async function crawl(page: Page, start: string[], limit = 60, pauseMs = 0) {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`JS error on ${page.url()}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error" && !/favicon|Failed to load resource: the server responded with a status of 404|net::ERR_(TUNNEL|PROXY|NAME|INTERNET|CONNECTION)/.test(m.text())) problems.push(`console on ${page.url()}: ${m.text()}`); });
@@ -18,6 +20,7 @@ export async function crawl(page: Page, start: string[], limit = 60) {
     const path = queue.shift()!;
     if (seen.has(path) || SKIP.some((s) => s.test(path))) continue;
     seen.add(path);
+    if (pauseMs) await page.waitForTimeout(pauseMs);
     const res = await page.goto(path);
     const status = res?.status() ?? 0;
     if (status >= 400) problems.push(`${status} ${path}`);

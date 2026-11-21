@@ -3,6 +3,7 @@
 // Set LIVE_ADMIN_SETUP_CODE to also test the one-time admin claim page (only runs while no admin exists).
 import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
+import { deleteProfilePhoto, storeProfilePhoto } from "../../src/lib/adapters/id-check";
 import { addisSlot, cameraPhoto, bookViaSteps, login, newPage, fillIdDetails } from "../e2e/helpers";
 import { FIXTURE_PASSWORD, makeFixtures } from "../support/fixtures";
 
@@ -11,11 +12,13 @@ const stamp = Math.floor(Math.random() * 900000) + 100000;
 const phone = `0975${stamp}`;
 const venueName = `Livetest Café ${stamp}`;
 let companion: Awaited<ReturnType<typeof fx.user>>;
+let fixturePhoto: string | null = null;
 let adminUser: Awaited<ReturnType<typeof fx.user>> | undefined;
 let bookingId = "";
 const signedUpPhones = [phone];
 
 test.afterAll(async () => {
+  await deleteProfilePhoto(fixturePhoto).catch(() => {});
   const people = await db.user.findMany({ where: { phone: { in: signedUpPhones } }, select: { id: true } });
   await fx.cleanup(people.map((p) => p.id));
   await db.venue.deleteMany({ where: { name: venueName } });
@@ -63,6 +66,10 @@ test.describe.serial("Public site, open to the public", () => {
 
   test("the safety team approves the ID (photo shown from the private bucket, deleted after) and adds a Safe Venue", async ({ browser, baseURL }) => {
     companion = await fx.user({ name: "Fixture Companion", role: "COMPANION", rate: 600 });
+    // Companions need an approved photo to be listed on the live site.
+    const photoName = await storeProfilePhoto(new File([new Uint8Array(await cameraPhoto())], "fixture.jpg", { type: "image/jpeg" }));
+    await db.user.update({ where: { id: companion.id }, data: { photo: photoName, photoStatus: "APPROVED" } });
+    fixturePhoto = photoName;
     adminUser = await fx.user({ name: "Fixture Admin", role: "ADMIN" });
     const admin = await newPage(browser, baseURL!);
     await login(admin, adminUser.email, FIXTURE_PASSWORD);
