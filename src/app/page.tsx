@@ -79,6 +79,30 @@ export default async function Home() {
         </p>
       </section>
 
+      {/* A made-up example (clearly labelled), following one booking from search to payment. */}
+      <section className="space-y-3 rounded-3xl bg-soft p-4 sm:p-6" data-testid="home-story">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="pill bg-white text-muted">{t("story.badge")}</span>
+          <h2 className="text-xl font-bold">{t("story.title")}</h2>
+        </div>
+        <p className="text-sm text-muted">{t("story.intro")}</p>
+        <ol className="relative space-y-4 border-l-2 border-brand/30 pl-5">
+          {(["1", "2", "3", "4", "5", "6"] as const).map((n) => (
+            <li key={n} className="relative">
+              <span aria-hidden="true" className="absolute -left-[29px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand ring-4 ring-soft" />
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t(`story.when${n}`)}</p>
+              <p>{t(`story.step${n}`)}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="grid grid-cols-3 gap-2 rounded-2xl bg-white p-3 text-center text-sm" data-testid="story-money">
+          <div><strong className="block text-base">{formatEtb(1500, lang)}</strong><span className="text-muted">{t("story.paid")}</span></div>
+          <div><strong className="block text-base">{formatEtb(1350, lang)}</strong><span className="text-muted">{t("story.kept")}</span></div>
+          <div><strong className="block text-base">{formatEtb(150, lang)}</strong><span className="text-muted">{t("story.fee")}</span></div>
+        </div>
+        <Link href="/companions?category=GUIDE" className="btn btn-primary w-full sm:w-auto">{t("story.cta")}</Link>
+      </section>
+
       <section className="space-y-3" data-testid="home-search">
         <form action="/companions" method="get" className="relative" role="search">
           <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
