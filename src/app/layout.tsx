@@ -56,6 +56,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto max-w-5xl px-4 py-6"><Flash />{children}</main>
         <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/how-it-works" className="hover:underline">{t("nav.how")}</Link>
             <Link href="/about" className="hover:underline">About</Link>
             <Link href="/safety" className="hover:underline">Safety</Link>
             <Link href="/terms" className="hover:underline">Terms</Link>

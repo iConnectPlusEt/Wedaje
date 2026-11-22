@@ -11,7 +11,7 @@ test("a customer signs up in one short step, verifies with phone photos later, a
   const photo = await cameraPhoto();
   const person = await newPage(browser, baseURL!);
   await person.goto("/");
-  await expect(person.getByTestId("home-examples")).toBeVisible();
+  await expect(person.getByTestId("home-search")).toBeVisible();
   await person.goto("/signup");
   await person.getByLabel("First name").fill("Liya");
   await person.getByLabel(/phone number/i).fill(phone);

@@ -117,6 +117,7 @@ export default async function ProfilePage() {
         <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
       </form>
 
+      <Link href="/how-it-works" className="btn btn-ghost w-full" data-testid="profile-how">ℹ️ {t("nav.how")}</Link>
       <InstallAgain label={t("app.installRow")} />
       <form action={logout}>
         <button className="btn btn-ghost w-full" data-testid="logout">{t("pf.logout")}</button>

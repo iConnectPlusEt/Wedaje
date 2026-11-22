@@ -5,7 +5,7 @@ const SITE = process.env.URL ?? "https://wedaj.netlify.app";
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const pages = ["", "/companions", "/experiences", "/earn", "/safety", "/about", "/terms", "/privacy", "/contact", "/request", "/verification"];
+  const pages = ["", "/how-it-works", "/companions", "/experiences", "/earn", "/safety", "/about", "/terms", "/privacy", "/contact", "/request", "/verification"];
   const companions = await listCompanions().catch(() => []);
   return [
     ...pages.map((p) => ({ url: `${SITE}${p}`, changeFrequency: "weekly" as const })),

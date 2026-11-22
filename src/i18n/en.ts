@@ -583,6 +583,16 @@ export const en = {
   "story.kept": "Hanna kept",
   "story.fee": "Wedaj fee",
   "story.cta": "Find a city guide",
+  "home3.howLink": "New here? See how Wedaj works",
+  "home3.joining": "Local friends are joining now. Here is what people book:",
+  "hiw.title": "How Wedaj works",
+  "hiw.safeTitle": "Safe by design",
+  "hiw.safe1": "Every local friend's ID and selfie are checked before anyone can see them.",
+  "hiw.safe2": "You meet only in public places, between 8 am and 9 pm.",
+  "hiw.safe3": "Phone numbers stay private: you chat inside the app.",
+  "hiw.safe4": "Share your meeting with family, and use SOS if anything feels wrong.",
+  "hiw.safeMore": "More about safety",
+  "nav.how": "How it works",
 } as const;
 
 export type DictKey = keyof typeof en;
