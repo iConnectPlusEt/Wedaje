@@ -21,7 +21,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     expect(photo.length).toBeGreaterThan(2_500_000);
     const companion = await newPage(browser, baseURL!);
     await companion.goto("/");
-    await companion.getByRole("link", { name: "Earn as a companion" }).first().click();
+    await companion.getByRole("link", { name: "Become a local friend and earn" }).first().click();
     await expect(companion.getByTestId("earn-page")).toBeVisible();
     await companion.getByTestId("earn-start").click();
     await expect(companion.getByTestId("signup-steps")).toContainText("Step 1 of 4");
@@ -264,11 +264,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
   test("7. home page and Amharic switch work on a phone", async ({ browser, baseURL }) => {
     const page = await newPage(browser, baseURL!);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Good company in Addis" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hire a local friend in Addis, by the hour." })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/shots/home-en.png", fullPage: true });
     await page.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(page.getByRole("heading", { name: /ጥሩ ጓደኝነት/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /ወዳጅ በሰዓት ይቅጠሩ/ })).toBeVisible();
     await page.screenshot({ path: "test-results/shots/home-am.png", fullPage: true });
   });
 });

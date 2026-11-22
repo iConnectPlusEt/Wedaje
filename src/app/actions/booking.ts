@@ -69,7 +69,7 @@ export async function requestBookingAction(form: FormData) {
     if (e instanceof BookingError) return backWith(back, "error", e.message);
     throw e;
   }
-  return backWith(`/bookings/${bookingId}`, "notice", "Request sent. You'll pay once the companion accepts.");
+  return backWith(`/bookings/${bookingId}`, "notice", "Request sent. You'll pay once the local friend accepts.");
 }
 
 export async function respondAction(form: FormData) {

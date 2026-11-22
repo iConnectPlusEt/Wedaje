@@ -14,12 +14,12 @@ const req = (profile: Record<string, unknown>, start: string, hours: number): Bo
 describe("companion boundaries", () => {
   it("daytime only: meetings end by 6 pm", () => {
     expect(validateBooking(req({ daytimeOnly: true }, "2027-05-10T16:00", 2))).toEqual([]);
-    expect(validateBooking(req({ daytimeOnly: true }, "2027-05-10T17:00", 2))).toContain("This companion meets only in the daytime, ending by 6:00 pm.");
+    expect(validateBooking(req({ daytimeOnly: true }, "2027-05-10T17:00", 2))).toContain("This local friend meets only in the daytime, ending by 6:00 pm.");
     expect(validateBooking(req({}, "2027-05-10T17:00", 2))).toEqual([]);
   });
   it("longest meeting", () => {
     expect(validateBooking(req({ maxHours: 2 }, "2027-05-10T12:00", 2))).toEqual([]);
-    expect(validateBooking(req({ maxHours: 2 }, "2027-05-10T12:00", 3))).toContain("This companion meets for at most 2 hour(s) at a time.");
+    expect(validateBooking(req({ maxHours: 2 }, "2027-05-10T12:00", 3))).toContain("This local friend meets for at most 2 hour(s) at a time.");
   });
 });
 

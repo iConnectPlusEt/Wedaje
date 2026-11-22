@@ -141,7 +141,7 @@ export default async function BookingPage({
           <p className="mb-2">{b.customer.name} ({t("browse.verified")}{b.customer.gender === "FEMALE" ? ", woman" : ""}) wants to meet. You can say no without giving a reason.</p>
           <p className="mb-3 text-sm muted" data-testid="customer-history">
             Member since {b.customer.createdAt.toISOString().slice(0, 10)} · {customerHistory.completed} completed meeting(s) on Wedaj
-            {customerHistory.reportsAgainst > 0 ? ` · ${customerHistory.reportsAgainst} report(s) by companions under review` : ""}
+            {customerHistory.reportsAgainst > 0 ? ` · ${customerHistory.reportsAgainst} report(s) by local friends under review` : ""}
           </p>
           <label className="mb-3 flex items-start gap-2 text-sm">
             <input type="checkbox" name="platonic" form={`respond-${b.id}`} className="mt-1 h-5 w-5" />

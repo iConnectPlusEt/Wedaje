@@ -18,10 +18,10 @@ export const SITE_URL = process.env.URL ?? "https://wedaj.netlify.app";
 export async function generateMetadata(): Promise<Metadata> {
   const { lang } = await getT();
   const am = lang === "am";
-  const title = am ? "ወዳጅ | በአዲስ አበባ የተረጋገጡ ጓደኞች" : "Wedaj | Safe, verified company in Addis Ababa";
+  const title = am ? "ወዳጅ | በአዲስ አበባ ወዳጅ በሰዓት ይቅጠሩ" : "Wedaj | Hire a local friend in Addis, by the hour";
   const description = am
-    ? "ለቡና፣ ለከተማ ጉብኝት፣ ለዝግጅት ወይም ለቋንቋ ልምምድ የተረጋገጠ የአካባቢ ሰው ይያዙ። ሁልጊዜ ወዳጅነት ብቻ፣ ሁልጊዜ በሕዝብ ቦታ።"
-    : "Book a verified local for coffee, a city tour, an event or conversation practice. Always platonic, always in a public place.";
+    ? "በአዲስ አበባ ወዳጅ በሰዓት ይቅጠሩ፦ ከተማዋን የሚያሳይዎ፣ እንግሊዝኛ የሚለማመድዎ ወይም ዝግጅት ላይ አብሮዎት የሚሄድ። መታወቂያቸው የተረጋገጠ፣ ሁልጊዜ በሕዝብ ቦታ፣ የፍቅር ቀጠሮ አይደለም።"
+    : "Hire a local friend in Addis Ababa by the hour: to show you around, practise English, or come with you to an event. ID-checked, always in public places, never dating.";
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "Wedaj",
@@ -61,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/terms" className="hover:underline">Terms</Link>
             <Link href="/privacy" className="hover:underline">Privacy</Link>
             <Link href="/contact" className="hover:underline">Contact</Link>
-            <Link href="/earn" className="hover:underline">Become a companion</Link>
+            <Link href="/earn" className="hover:underline">Become a local friend</Link>
           </nav>
           <p>Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.</p>
         </footer>

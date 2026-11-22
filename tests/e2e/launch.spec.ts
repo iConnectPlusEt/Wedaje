@@ -99,7 +99,7 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     await expect(page.getByRole("button", { name: "ፈልግ" })).toBeVisible();
     await expect(page).toHaveURL(/\/companions\?category=GUIDE/);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "በአዲስ አበባ ጥሩ ጓደኝነት" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "በአዲስ አበባ ወዳጅ በሰዓት ይቅጠሩ።" })).toBeVisible();
     await expect(page.getByTestId("home-categories")).toContainText("በተግባር ይፈልጉ");
     for (const path of ["/signup", "/signup?as=companion", "/companions", "/forgot", "/login"]) {
       await page.goto(path);

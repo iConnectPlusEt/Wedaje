@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS } from "@/lib/constants";
 import { cardPhoto } from "@/lib/photos";
+import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,20 @@ export default async function Home() {
   // Activities people actually offer come first, so the first taps find someone.
   const topCategories = CATEGORY_KEYS.map((k) => ({ k, n: all.filter((c) => c.profile.categories.split(",").includes(k)).length }))
     .filter((c) => c.n > 0).sort((a, b) => b.n - a.n).slice(0, 6);
+  // "What people book": concrete examples, each with the lowest price someone listed charges for it today.
+  const EXAMPLES = [
+    { k: "GUIDE", icon: "🏙️", text: t("ex.guide") },
+    { k: "CONVERSATION", icon: "🗣️", text: t("ex.english") },
+    { k: "EVENT", icon: "🎉", text: t("ex.event") },
+    { k: "AIRPORT", icon: "✈️", text: t("ex.airport") },
+    { k: "CLINIC", icon: "🏥", text: t("ex.clinic") },
+    { k: "FOOD", icon: "🍲", text: t("ex.food") },
+  ] as const;
+  const examples = EXAMPLES.map((e) => {
+    const offering = all.filter((c) => c.profile.categories.split(",").includes(e.k));
+    const from = offering.length ? Math.min(...offering.map((c) => c.profile.hourlyRate)) : null;
+    return { ...e, from, href: offering.length ? `/companions?category=${e.k}` : `/request?activity=${e.k}` };
+  });
   const HOW = [["🔎", t("simple.how1"), t("simple.how1t")], ["☕", t("simple.how2"), t("simple.how2t")], ["🤝", t("simple.how3"), t("simple.how3t")]];
   const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), joined: t("card.joined"), today: t("card.today"), photos: t("card.photos") };
   const chip = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand";
@@ -34,11 +49,34 @@ export default async function Home() {
             <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl">{t("simple.h1")}</h1>
             <p className="max-w-2xl text-lg text-muted">{t("simple.lead")}</p>
             <div className="flex flex-wrap gap-2 pt-1">
-              <Link href="/signup" className="btn btn-primary">{t("simple.signup")}</Link>
+              <Link href="/companions" className="btn btn-primary" data-testid="hero-find">{t("simple.find")}</Link>
               <Link href="/earn" className="btn btn-ghost">{t("simple.earn")}</Link>
             </div>
           </>
         )}
+      </section>
+
+      <section className="space-y-3" data-testid="home-examples">
+        <h2 className="text-xl font-bold">{t("ex.title")}</h2>
+        <ul className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+          {examples.map((e) => (
+            <li key={e.k} className="w-[70%] shrink-0 snap-start sm:w-auto">
+              <Link href={e.href} className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-4 shadow-sm hover:border-brand" data-testid={`example-${e.k}`}>
+                <span className="text-3xl" aria-hidden="true">{e.icon}</span>
+                <strong className="leading-snug">“{e.text}”</strong>
+                <span className="mt-auto text-sm text-muted">
+                  {lang === "am" ? CATEGORIES[e.k].labelAm : CATEGORIES[e.k].label} · {e.from != null
+                    ? `${t("ex.from")} ${formatEtb(e.from, lang)} ${t("browse.perHour")}`
+                    : `${t("ex.fromAbout")} ${formatEtb(400, lang)} ${t("browse.perHour")}`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm" data-testid="is-isnt">
+          <span className="text-brand">✓ {t("ex.is")}</span><br />
+          <span className="text-danger">✗ {t("ex.isnt")}</span>
+        </p>
       </section>
 
       <section className="space-y-3" data-testid="home-search">

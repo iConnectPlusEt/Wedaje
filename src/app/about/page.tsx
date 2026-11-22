@@ -13,7 +13,7 @@ export default function AboutPage() {
         { h: "Why Wedaj exists", items: [
           "Moving to Addis, visiting home after years abroad, practising a language, or wanting a parent to have good company: often you just need a friendly, trustworthy local for a few hours.",
           "Wedaj makes that safe and simple: verified people, public places, clear prices and a team that answers.",
-          "It also gives students, graduates and others a fair way to earn: companions set their own price and keep 90%.",
+          "It also gives students, graduates and others a fair way to earn: local friends set their own price and keep 90%.",
         ] },
         { h: "Who runs it", items: [
           <>Wedaj was founded in Addis Ababa by <strong>{founderName()}</strong>, who runs the safety team during the pilot.</>,

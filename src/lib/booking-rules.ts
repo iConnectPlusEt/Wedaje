@@ -54,17 +54,17 @@ export function validateBooking(req: BookingRequest): string[] {
   if (customer.verificationStatus !== "APPROVED") errors.push("Verify your ID before booking.");
   if (customer.id === companion.id) errors.push("You can't book yourself.");
 
-  if (companion.role !== "COMPANION" || !companion.profile) errors.push("This person is not a companion.");
+  if (companion.role !== "COMPANION" || !companion.profile) errors.push("This person is not a local friend.");
   else {
-    if (companion.banned || companion.verificationStatus !== "APPROVED") errors.push("This companion is not available.");
-    if (!companion.profile.available) errors.push("This companion is not taking bookings right now.");
-    if (companion.profile.womenOnly && customer.gender !== "FEMALE") errors.push("This companion only meets women.");
-    if (!companion.profile.categories.split(",").includes(category)) errors.push("This companion doesn't offer that service.");
+    if (companion.banned || companion.verificationStatus !== "APPROVED") errors.push("This local friend is not available.");
+    if (!companion.profile.available) errors.push("This local friend is not taking bookings right now.");
+    if (companion.profile.womenOnly && customer.gender !== "FEMALE") errors.push("This local friend only meets women.");
+    if (!companion.profile.categories.split(",").includes(category)) errors.push("This local friend doesn't offer that service.");
     // Booking Commitment: only the companion's open times can be requested.
     const slots = companion.profile.slots;
     if (slots && !Number.isNaN(startAt.getTime()) && Number.isInteger(hours) && hours > 0) {
-      if (slots.length === 0) errors.push("This companion hasn't set open times yet.");
-      else if (!fitsAvailability(slots, startAt, hours)) errors.push("Pick one of the companion's open times.");
+      if (slots.length === 0) errors.push("This local friend hasn't set open times yet.");
+      else if (!fitsAvailability(slots, startAt, hours)) errors.push("Pick one of the local friend's open times.");
     }
   }
 
@@ -75,13 +75,13 @@ export function validateBooking(req: BookingRequest): string[] {
   }
   if (hours > MAX_HOURS) errors.push(`Bookings can be at most ${MAX_HOURS} hours.`);
   else if (companion.profile?.maxHours && hours > companion.profile.maxHours) {
-    errors.push(`This companion meets for at most ${companion.profile.maxHours} hour(s) at a time.`);
+    errors.push(`This local friend meets for at most ${companion.profile.maxHours} hour(s) at a time.`);
   }
 
   if (!venue) errors.push("Choose a venue.");
   else if (!venue.safeVenue) errors.push("This place is not available for meetings.");
   else if (venue.partner === false && companion.profile && companion.profile.publicPlaces === false) {
-    errors.push("This companion meets only at partner venues.");
+    errors.push("This local friend meets only at partner venues.");
   }
 
   if (Number.isNaN(startAt.getTime())) {
@@ -96,7 +96,7 @@ export function validateBooking(req: BookingRequest): string[] {
   const endsLate = end.dateKey !== start.dateKey || end.hour > LATEST_END_HOUR || (end.hour === LATEST_END_HOUR && end.minute > 0);
   const after6 = end.hour > UNCHECKED_PLACE_END_HOUR || (end.hour === UNCHECKED_PLACE_END_HOUR && end.minute > 0);
   if (endsLate) errors.push("Meetings must end by 9:00 pm.");
-  else if (companion.profile?.daytimeOnly && after6) errors.push("This companion meets only in the daytime, ending by 6:00 pm.");
+  else if (companion.profile?.daytimeOnly && after6) errors.push("This local friend meets only in the daytime, ending by 6:00 pm.");
   else if (venue?.checked === false && (end.hour > UNCHECKED_PLACE_END_HOUR || (end.hour === UNCHECKED_PLACE_END_HOUR && end.minute > 0))) {
     errors.push("This place hasn't been checked by the safety team yet, so meetings there must end by 6:00 pm.");
   }
@@ -109,7 +109,7 @@ export function validateBooking(req: BookingRequest): string[] {
     const e = addHours(b.startAt, b.hours).getTime();
     return newStart < e && s < newEnd;
   });
-  if (clash) errors.push("The companion already has a booking at that time.");
+  if (clash) errors.push("The local friend already has a booking at that time.");
 
   return errors;
 }

@@ -167,7 +167,7 @@ export async function removePhotoAction() {
 /** Companions set their weekly open times (Addis time). Saving also confirms them for the next 14 days. */
 export async function saveAvailabilityAction(form: FormData) {
   const user = await requireUser("/dashboard");
-  if (!user.profile) return backWith("/dashboard", "error", "Only companions set open times.");
+  if (!user.profile) return backWith("/dashboard", "error", "Only local friends set open times.");
   const slots: { weekday: number; startMin: number; endMin: number }[] = [];
   for (let d = 0; d < 7; d++) {
     if (form.get(`on${d}`) !== "on") continue;
@@ -188,14 +188,14 @@ export async function saveAvailabilityAction(form: FormData) {
 
 export async function confirmAvailabilityAction() {
   const user = await requireUser("/dashboard");
-  if (!user.profile) return backWith("/dashboard", "error", "Only companions set open times.");
+  if (!user.profile) return backWith("/dashboard", "error", "Only local friends set open times.");
   await db.companionProfile.update({ where: { id: user.profile!.id }, data: { availabilityConfirmedAt: new Date() } });
   return backWith("/dashboard", "notice", "Thanks. Your open times are confirmed for 14 more days.");
 }
 
 export async function saveBoundariesAction(form: FormData) {
   const user = await requireUser("/dashboard");
-  if (!user.profile) return backWith("/dashboard", "error", "Only companions have these settings.");
+  if (!user.profile) return backWith("/dashboard", "error", "Only local friends have these settings.");
   await db.companionProfile.update({
     where: { id: user.profile!.id },
     data: {
@@ -239,7 +239,7 @@ export async function saveBasicProfileAction(form: FormData) {
 /** Companions add up to 5 extra photos. Each waits for the safety team; approved photos can still be reported. */
 export async function addGalleryPhotoAction(form: FormData) {
   const user = await requireUser("/profile");
-  if (!user.profile) return backWith("/profile", "error", "Only companions have a photo gallery.");
+  if (!user.profile) return backWith("/profile", "error", "Only local friends have a photo gallery.");
   const count = await db.galleryPhoto.count({ where: { userId: user.id } });
   if (count >= MAX_GALLERY_PHOTOS) return backWith("/profile#gallery", "error", `You can have up to ${MAX_GALLERY_PHOTOS} extra photos. Remove one first.`);
   const file = form.get("photo");

@@ -5,9 +5,9 @@ export const metadata = { title: "Safety | Wedaj", description: "How Wedaj keeps
 // Only what the product really does today. Nothing here may promise a feature that doesn't exist.
 const LAYERS = [
   { h: "Before you meet", items: [
-    "Every companion shows an ID (Fayda or passport), a selfie and their date of birth to our safety team before customers can see them. Customers do the same before they can book.",
+    "Every local friend shows an ID (Fayda or passport), a selfie and their date of birth to our safety team before customers can see them. Customers do the same before they can book.",
     "You can message first. Phone numbers, emails, social media handles and links are blocked in messages and profiles, so everything stays in Wedaj.",
-    "Companions choose who they meet and can say no without a reason. They can also limit meetings to daytime, to women, or to a maximum length.",
+    "Local friends choose who they meet and can say no without a reason. They can also limit meetings to daytime, to women, or to a maximum length.",
   ] },
   { h: "Where and when", items: [
     "Only public places: cafés, restaurants, parks, malls, museums. Never homes, offices or hotel rooms.",

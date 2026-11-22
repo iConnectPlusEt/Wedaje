@@ -232,7 +232,7 @@ export default async function AdminPage() {
 
       <section data-testid="admin-concierge" id="concierge">
         <h2 className="mb-2 text-xl font-bold">&quot;Tell us what you need&quot; requests ({conciergeOpen.length})</h2>
-        <p className="muted mb-2">Match these by hand: find a companion, then call or message the person.</p>
+        <p className="muted mb-2">Match these by hand: find a local friend, then call or message the person.</p>
         {conciergeOpen.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="space-y-2">
             {conciergeOpen.map((c) => (
@@ -284,7 +284,7 @@ export default async function AdminPage() {
 
       <section data-testid="admin-gallery" id="gallery">
         <h2 className="mb-2 text-xl font-bold">Extra photos to check ({gallery.length})</h2>
-        <p className="muted mb-2">New photos and photos members reported. Approve the companion&apos;s everyday photos (cafés, walks, places in Addis). Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
+        <p className="muted mb-2">New photos and photos members reported. Approve the local friend&apos;s everyday photos (cafés, walks, places in Addis). Remove anything suggestive, photos of someone else or of children, or photos showing a phone number or social handle.</p>
         {gallery.length === 0 ? <p className="muted">Nothing waiting.</p> : (
           <ul className="grid gap-3 sm:grid-cols-2">
             {gallery.map((g) => (
@@ -345,7 +345,7 @@ export default async function AdminPage() {
                 <form action={paymentAction} className="flex gap-2">
                   <input type="hidden" name="paymentId" value={p.id} />
                   {p.status === "HELD" && <button name="action" value="freeze" className="btn btn-ghost !min-h-0 !py-2">Freeze</button>}
-                  <button name="action" value="release" className="btn btn-primary !min-h-0 !py-2">Release to companion</button>
+                  <button name="action" value="release" className="btn btn-primary !min-h-0 !py-2">Release to local friend</button>
                   <button name="action" value="refund" className="btn btn-danger !min-h-0 !py-2">Refund customer</button>
                 </form>
               </li>

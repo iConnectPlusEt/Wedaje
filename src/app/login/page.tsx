@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="mb-2 font-bold">Demo logins (password <code>wedaj-demo-2026</code>)</p>
           <ul className="space-y-1">
             <li>Customer: <code>sara@wedaj.demo</code> or <code>michael@wedaj.demo</code></li>
-            <li>Companion: <code>0911000001</code> (Hanna) · <code>0911000002</code> (Dawit)</li>
+            <li>Local friend: <code>0911000001</code> (Hanna) · <code>0911000002</code> (Dawit)</li>
             <li>Admin: <code>admin@wedaj.demo</code></li>
           </ul>
         </div>

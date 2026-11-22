@@ -51,12 +51,12 @@ describe("validateBooking", () => {
   it("respects a companion's women-only setting", () => {
     const k = base().companion;
     const womenOnly = { ...k, profile: { ...k.profile!, womenOnly: true } };
-    expect(validateBooking(base({ companion: womenOnly }))).toContain("This companion only meets women.");
+    expect(validateBooking(base({ companion: womenOnly }))).toContain("This local friend only meets women.");
     expect(validateBooking(base({ companion: womenOnly, customer: { ...base().customer, gender: "FEMALE" } }))).toEqual([]);
   });
   it("refuses double-booking the companion", () => {
     const companionBookings = [{ startAt: parseAddisLocal("2027-05-10T15:00")!, hours: 2, status: "PAID" }];
-    expect(validateBooking(base({ companionBookings }))).toContain("The companion already has a booking at that time.");
+    expect(validateBooking(base({ companionBookings }))).toContain("The local friend already has a booking at that time.");
     const cancelled = [{ ...companionBookings[0], status: "CANCELLED" }];
     expect(validateBooking(base({ companionBookings: cancelled }))).toEqual([]);
   });
@@ -70,7 +70,7 @@ describe("public places added on the map", () => {
     expect(validateBooking(base({ venue: { safeVenue: true, partner: false } }))).toEqual([]);
     const partnerOnly = base({ venue: { safeVenue: true, partner: false } });
     partnerOnly.companion = { ...partnerOnly.companion, profile: { ...partnerOnly.companion.profile!, publicPlaces: false } };
-    expect(validateBooking(partnerOnly)).toContain("This companion meets only at partner venues.");
+    expect(validateBooking(partnerOnly)).toContain("This local friend meets only at partner venues.");
     const atPartner = { ...partnerOnly, venue: { safeVenue: true, partner: true } };
     expect(validateBooking(atPartner)).toEqual([]);
   });
@@ -97,8 +97,8 @@ describe("open times and request expiry", () => {
       return validateBooking(r);
     };
     expect(withSlots([{ weekday: 1, startMin: 13 * 60, endMin: 17 * 60 }])).toEqual([]);
-    expect(withSlots([{ weekday: 1, startMin: 15 * 60, endMin: 18 * 60 }])).toContain("Pick one of the companion's open times.");
-    expect(withSlots([])).toContain("This companion hasn't set open times yet.");
+    expect(withSlots([{ weekday: 1, startMin: 15 * 60, endMin: 18 * 60 }])).toContain("Pick one of the local friend's open times.");
+    expect(withSlots([])).toContain("This local friend hasn't set open times yet.");
   });
   it("expires after 12 hours, or 1 hour before a sooner start", () => {
     const now = new Date("2027-05-01T08:00:00Z");

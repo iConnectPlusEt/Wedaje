@@ -28,7 +28,7 @@ export default async function PhotoPage() {
       </div>
       <ul className="card list-disc space-y-1 pl-8 text-sm">
         <li>Use a clear, recent photo of your face. The safety team compares it with your ID selfie.</li>
-        <li>Companion photos show on their public profile. Customer photos are shown only to companions they book.</li>
+        <li>Local friend photos show on their public profile. Customer photos are shown only to local friends they book.</li>
       </ul>
       <form action={uploadPhotoAction} className="card space-y-3">
         <PhotoInput name="photo" label="Photo of your face" hint="Clear and recent. No sunglasses." capture="user" testId="profile-photo" />

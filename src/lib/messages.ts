@@ -18,7 +18,7 @@ export async function startConversation(user: CurrentUser, companionId: string, 
   if (user.id === companionId) throw new MessageError("You can't message yourself.");
   const companion = await db.user.findUnique({ where: { id: companionId }, select: { id: true, role: true, banned: true, verificationStatus: true } });
   if (!companion || companion.role !== "COMPANION" || companion.banned || companion.verificationStatus !== "APPROVED") {
-    throw new MessageError("This companion isn't available.");
+    throw new MessageError("This local friend isn't available.");
   }
   const existing = await db.conversation.findUnique({ where: { customerId_companionId: { customerId: user.id, companionId } } });
   if (existing) return existing;

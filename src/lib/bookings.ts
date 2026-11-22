@@ -50,12 +50,12 @@ export async function requestBooking(
 ) {
   await expireStaleRequests(now);
   const companion = await db.user.findUnique({ where: { id: input.companionId }, include: { profile: { include: { slots: true } } } });
-  if (!companion) throw new BookingError("Companion not found.");
+  if (!companion) throw new BookingError("Local friend not found.");
   if (companion.profile?.pauseRepeat && (await db.booking.count({ where: { customerId: user.id, companionId: companion.id } })) > 0) {
-    throw new BookingError("This companion isn't taking repeat bookings right now.");
+    throw new BookingError("This local friend isn't taking repeat bookings right now.");
   }
   const open = await db.booking.count({ where: { customerId: user.id, companionId: companion.id, status: "REQUESTED" } });
-  if (open > 0) throw new BookingError("You already have a request waiting for this companion.");
+  if (open > 0) throw new BookingError("You already have a request waiting for this local friend.");
   const venue = await db.venue.findUnique({ where: { id: input.venueId } });
   const companionBookings = await db.booking.findMany({
     where: { companionId: companion.id },
@@ -110,7 +110,7 @@ function confirmedStatus() {
 export async function respondToBooking(user: CurrentUser, bookingId: string, accept: boolean, now = new Date()) {
   await expireStaleRequests(now);
   const b = await loadBookingFor(user, bookingId);
-  if (b.companionId !== user.id) throw new BookingError("Only the companion can respond.");
+  if (b.companionId !== user.id) throw new BookingError("Only the local friend can respond.");
   if (b.status === "EXPIRED") throw new BookingError("This request expired before it was answered.");
   if (b.status !== "REQUESTED" || b.proposedStartAt) throw new BookingError("This request was already answered.");
   if (accept && (await companionFees(user.id, now)).overdue) {
@@ -123,7 +123,7 @@ export async function respondToBooking(user: CurrentUser, bookingId: string, acc
 export async function suggestTime(user: CurrentUser, bookingId: string, startAt: Date, now = new Date()) {
   await expireStaleRequests(now);
   const b = await loadBookingFor(user, bookingId);
-  if (b.companionId !== user.id) throw new BookingError("Only the companion can suggest a time.");
+  if (b.companionId !== user.id) throw new BookingError("Only the local friend can suggest a time.");
   if (b.status !== "REQUESTED") throw new BookingError("This request can't be changed now.");
   const companion = await db.user.findUniqueOrThrow({ where: { id: b.companionId }, include: { profile: { include: { slots: true } } } });
   const errors = validateBooking({

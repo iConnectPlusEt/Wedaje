@@ -224,7 +224,7 @@ export default async function DashboardPage() {
       {past.length > 0 && (<><h2 className="mb-2 text-lg font-bold">{t("dash.past")}</h2><ul className="space-y-3">{past.map(row)}</ul></>)}
       {favUsers.length > 0 && (
         <section className="mt-6" data-testid="saved">
-          <h2 className="mb-2 text-lg font-bold">Saved companions</h2>
+          <h2 className="mb-2 text-lg font-bold">Saved local friends</h2>
           <div className="flex flex-wrap gap-2">
             {favUsers.map((f) => <Link key={f.id} href={`/companions/${f.id}`} className="rounded-full border border-line bg-white px-3 py-2 text-sm">♥ {f.name}</Link>)}
           </div>

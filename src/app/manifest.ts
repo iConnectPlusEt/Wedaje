@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Wedaj ወዳጅ",
     short_name: "Wedaj",
-    description: "Book a verified local for coffee, a city tour, an event or conversation practice in Addis Ababa. Always platonic, always in a public place.",
+    description: "Hire a local friend in Addis Ababa by the hour: tours, English practice, events. ID-checked, always in public places, never dating.",
     id: "/",
     start_url: "/?source=app",
     scope: "/",

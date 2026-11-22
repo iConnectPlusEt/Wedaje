@@ -15,7 +15,7 @@ const STYLES: Record<string, string> = {
 };
 
 const LABELS: Record<string, string> = {
-  REQUESTED: "Waiting for companion",
+  REQUESTED: "Waiting for local friend",
   ACCEPTED: "Accepted: pay to confirm",
   PAID: "Confirmed",
   IN_PROGRESS: "Meeting in progress",

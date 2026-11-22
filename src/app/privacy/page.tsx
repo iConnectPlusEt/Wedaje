@@ -13,14 +13,14 @@ export default function PrivacyPage() {
         { h: "What we collect and why", items: [
           <><strong>Account:</strong> name, phone or email, password (stored scrambled), gender and date of birth, to run your account and keep Wedaj 18+.</>,
           <><strong>ID check:</strong> a photo of your ID and a selfie, only to confirm who you are. You agree to this separately, with its own checkbox.</>,
-          <><strong>Profile (companions):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
+          <><strong>Profile (local friends):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
           <><strong>Messages and bookings:</strong> to arrange meetings, screened automatically for contact details and risky requests.</>,
           <><strong>Location:</strong> only when you check in at a meeting, press SOS or &quot;I need to leave&quot;, or turn on live location for a meeting. For live location we keep only your latest point, never a route. Your trusted contact (through your share link) and, after an alert, the safety team can see it; the other person in the meeting cannot. It is deleted 12 hours after the meeting.</>,
         ] },
         { h: "Who can see it", items: [
           "Your phone number and email are never shown to other members.",
           "ID photos and selfies are seen only by the Wedaj safety team. Every time staff open them, it is logged.",
-          "Customer photos are shown only to companions they have booked.",
+          "Customer photos are shown only to local friends they have booked.",
         ] },
         { h: "How long we keep it", items: [
           "ID photos and selfies are deleted as soon as the check is done. We keep only the result.",
