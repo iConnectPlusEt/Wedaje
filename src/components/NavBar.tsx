@@ -11,11 +11,11 @@ export async function NavBar() {
   const { t, lang } = await getT();
   const link = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink hover:bg-soft";
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 py-2.5">
+    <header className="sticky top-0 z-30 border-b border-line/70 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 py-2">
         <Link href="/" className="mr-auto flex items-baseline gap-1.5 whitespace-nowrap" aria-label="Wedaj home">
-          <span className="text-2xl font-extrabold tracking-tight text-brand">Wedaj</span>
-          <span className="hidden text-xs font-semibold text-muted min-[420px]:inline">ወዳጅ</span>
+          <span className="text-xl font-bold tracking-tight text-ink">Wedaj</span>
+          <span className="hidden text-xs font-medium text-muted min-[420px]:inline">ወዳጅ</span>
         </Link>
         <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
           <Link className={link} href="/companions">{t("nav.browse")}</Link>
@@ -30,8 +30,8 @@ export async function NavBar() {
         <Suspense fallback={<span className="w-20" />}><LanguageSwitch lang={lang} /></Suspense>
         {!user && (
           <>
-            <Link className="whitespace-nowrap px-1.5 py-2 text-sm font-medium" href="/login">{t("nav.login")}</Link>
-            <Link className="btn btn-primary shrink-0 whitespace-nowrap !min-h-0 !px-3.5 !py-2 text-sm" href="/signup">{t("nav.signup")}</Link>
+            <Link className="whitespace-nowrap px-1.5 py-2 text-sm font-medium text-brand" href="/login">{t("nav.login")}</Link>
+            <Link className="inline-flex whitespace-nowrap rounded-full bg-ink px-3.5 py-1.5 text-sm font-semibold text-white" href="/signup">{t("nav.signup")}</Link>
           </>
         )}
       </div>

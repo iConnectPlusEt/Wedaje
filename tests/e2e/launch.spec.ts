@@ -80,8 +80,8 @@ test.describe.serial("Launch checks (phone-sized)", () => {
   test("21 activities: browse by activity, and an activity nobody offers yet still shows people", async ({ browser, baseURL }) => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
-    await expect(visitor.getByTestId("home-categories").locator("a[data-testid^=home-cat-]")).toHaveCount(6);
-    await visitor.getByTestId("home-categories").getByRole("link", { name: "More activities" }).click();
+    await expect(visitor.getByTestId("home-groups").locator("a[data-testid^=quick-]")).toHaveCount(5);
+    await visitor.getByTestId("home-groups").getByRole("link", { name: "More" }).click();
     await expect(visitor.locator("a[data-testid^=exp-]")).toHaveCount(21);
     await visitor.getByTestId("exp-MUSEUM").click();
     await expect(visitor.getByTestId("companion-Selam")).toBeVisible();
@@ -96,11 +96,11 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     // Switching language keeps you on the page you were on.
     await page.goto("/companions?category=GUIDE");
     await page.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(page.getByRole("button", { name: "ፈልግ" })).toBeVisible();
+    await expect(page.getByRole("searchbox").first()).toHaveAttribute("placeholder", /ሰዎችን/);
     await expect(page).toHaveURL(/\/companions\?category=GUIDE/);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "በአዲስ አበባ ወዳጅ በሰዓት ይቅጠሩ።" })).toBeVisible();
-    await expect(page.getByTestId("home-categories")).toContainText("በተግባር ይፈልጉ");
+    await expect(page.getByRole("heading", { name: "ፈልግ" })).toBeVisible();
+    await expect(page.getByTestId("home-groups")).toContainText("ቡና");
     for (const path of ["/signup", "/signup?as=companion", "/companions", "/forgot", "/login"]) {
       await page.goto(path);
       const text = await page.locator("main").innerText();
@@ -111,6 +111,6 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     await page.goto("/signup?as=companion");
     await expect(page.getByTestId("signup-steps")).toContainText("ደረጃ 1 ከ4");
     await page.goto("/companions");
-    await expect(page.getByRole("button", { name: "ፈልግ" })).toBeVisible();
+    await expect(page.getByRole("searchbox").first()).toHaveAttribute("placeholder", /ሰዎችን/);
   });
 });

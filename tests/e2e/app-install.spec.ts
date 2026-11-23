@@ -44,13 +44,15 @@ test.describe("installable app", () => {
     const p = await newPage(browser, baseURL!);
     await p.goto("/");
     await expect(p.getByTestId("install-card")).toHaveCount(0);
+    await p.reload(); // never on the first visit
+    await p.waitForLoadState("networkidle");
     await p.evaluate(() => {
       const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
       e.prompt = async () => { (window as unknown as { prompted: boolean }).prompted = true; };
       e.userChoice = Promise.resolve({ outcome: "accepted" });
       window.dispatchEvent(e);
     });
-    await expect(p.getByTestId("install-card")).toContainText("Add Wedaj to your home screen");
+    await expect(p.getByTestId("install-card")).toContainText("Get the Wedaj app");
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await p.getByTestId("install-button").click();
     expect(await p.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);

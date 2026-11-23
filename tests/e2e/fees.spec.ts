@@ -105,7 +105,8 @@ test("Earn page: calculator, 10% fee explained, start button goes to companion s
 test("browse by group: Help and care finds the newcomer helper", async ({ browser, baseURL }) => {
   const p = await newPage(browser, baseURL!);
   await p.goto("/");
-  await p.getByTestId("group-care").click();
+  await p.goto("/companions");
+  await p.getByTestId("gchip-care").click();
   await expect(p).toHaveURL(/group=care/);
   await expect(p.getByTestId("companion-Liya")).toBeVisible();
   await expect(p.getByTestId("companion-Hanna")).toHaveCount(0);

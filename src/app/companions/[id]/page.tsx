@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requestBookingAction } from "@/app/actions/booking";
 import { toggleFavoriteAction } from "@/app/actions/profile";
 import { startConversationAction } from "@/app/actions/messages";
-import { lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "@/lib/trust";
+import { responseRate } from "@/lib/trust";
 import { BookingStepper } from "@/components/BookingStepper";
 import { ethiopianTime, hoursAvailableFrom, openStarts } from "@/lib/availability";
 import { SERVICE_FEE_ETB, TRANSPORT_FEE_ETB } from "@/lib/pricing";
@@ -14,7 +14,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { AREAS, CATEGORIES, ageFrom, ageOn, isCategory } from "@/lib/constants";
 import { paymentsMode } from "@/lib/config";
 import { canSeePhoto, photoUrl } from "@/lib/photos";
-import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, TrustStats, WhatWeCanDo } from "@/components/ProfileParts";
+import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
 import { formatEtb } from "@/lib/pricing";
 
@@ -58,8 +58,6 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   const avg = count ? reviews.reduce((s, r) => s + r.stars, 0) / count : null;
   const history = await db.booking.findMany({ where: { companionId: u.id, createdAt: { gte: new Date(now.getTime() - 90 * 86400000) } }, select: { createdAt: true, respondedAt: true, status: true } });
   const rate = responseRate(history);
-  const reply = replyLabel(typicalReplyMinutes(history), lang);
-  const active = lastActiveLabel(u.lastActiveAt, now, lang);
   const completedCount = await db.booking.count({ where: { companionId: u.id, status: { in: ["COMPLETED", "ENDED_EARLY"] } } });
   const isFav = me ? !!(await db.favorite.findUnique({ where: { userId_companionId: { userId: me.id, companionId: u.id } } })) : false;
   const busy = await db.booking.findMany({
@@ -89,13 +87,12 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     ...gallery.filter((g) => canSeePhoto(me, { id: u.id, role: u.role, photo: g.name })).map((g) => ({ src: `/api/gallery/${g.id}`, galleryId: g.id })),
   ];
   const age = u.birthDate ? ageOn(u.birthDate, now) : ageFrom(p.birthYear, now);
-  const newBadge = count === 0 ? <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-dark">{t("trust.new")}</span> : null;
-  const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("browse.verified")} perHour={t("browse.perHour")} lang={lang} />;
+  const newBadge = null;
+  const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("pp.idOk")} perHour={t("tile.hr")} lang={lang} />;
   const signupHref = `/signup?next=${encodeURIComponent(`/companions/${u.id}`)}`;
-  const memberSince = new Intl.DateTimeFormat(lang === "am" ? "am-ET" : "en-GB", { month: "short", year: "numeric", timeZone: "Africa/Addis_Ababa" }).format(u.createdAt);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-16 sm:pb-0">
+    <div className="mx-auto max-w-2xl space-y-6 pb-40 sm:pb-0">
       <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} reportBack={me && me.id !== u.id ? `/companions/${u.id}` : undefined} />
       <div className="flex items-start justify-between gap-3">
         {header}
@@ -106,19 +103,11 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           </form>
         )}
       </div>
-      {count > 0 && <Stars value={avg!} count={count} />}
-      {/* Numbers only once there is something to count; a row of zeros makes a new companion look worse. */}
-      {completedCount > 0 ? (
-        <TrustStats items={[
-          { label: t("pp.meetings"), value: String(completedCount) },
-          { label: t("pp.response"), value: rate != null ? `${rate}%` : t("pp.new") },
-          { label: t("pp.replies"), value: reply ? reply.replace(/^Usually replies |^ብዙ ጊዜ /i, "") : t("pp.new") },
-          { label: t("pp.since"), value: memberSince },
-        ]} />
-      ) : (
-        <p className="text-sm muted" data-testid="member-since">{t("pp.since")}: {memberSince}</p>
+      {(count > 0 || completedCount > 0) && (
+        <p className="-mt-4 text-[15px] text-muted" data-testid="trust-line">
+          {count > 0 ? `★ ${avg!.toFixed(1)} (${count})` : ""}{count > 0 && completedCount > 0 ? " · " : ""}{completedCount > 0 ? `${completedCount} ${t("pp.meetings").toLowerCase()}` : ""}{rate != null ? ` · ${rate}% ${t("pp.response").toLowerCase()}` : ""}
+        </p>
       )}
-      {active && <p className="text-sm muted">{active}</p>}
       <div className="hidden gap-2 sm:flex">
         {me ? (
           <form action={startConversationAction} className="flex-1">
@@ -130,7 +119,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         )}
         <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
       </div>
-      <BookBar price={`${formatEtb(p.hourlyRate, lang)} / ${t("browse.perHour")}`} label={t("pp.book")}
+      <BookBar price={`${formatEtb(p.hourlyRate, lang)}/${t("tile.hr")}`} label={t("pp.book")}
         message={
           me ? (
             <form action={startConversationAction}>
@@ -145,10 +134,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
       <section id="book" className="scroll-mt-4">
         <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
         {!me ? (
-          <div className="card space-y-2 text-center" data-testid="profile-lock">
-            <p>{t("lock.why")}</p>
+          <div className="space-y-2 rounded-[20px] bg-soft p-4 text-center" data-testid="profile-lock">
             <Link href={signupHref} className="btn btn-primary w-full">{t("lock.signup")}</Link>
-            <Link href={`/login?next=/companions/${u.id}`} className="text-sm underline">{t("lock.login")}</Link>
+            <Link href={`/login?next=/companions/${u.id}`} className="text-sm text-brand">{t("lock.login")}</Link>
           </div>
         ) : me.verificationStatus !== "APPROVED" ? (
           <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>

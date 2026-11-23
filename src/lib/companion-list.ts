@@ -1,5 +1,5 @@
 // Who shows up for customers: every companion whose ID is approved, who is not banned, has not paused bookings,
-// and whose profile is ready (an approved photo and a real bio, see profile-quality.ts).
+// Complete profiles (approved photo and a real bio, see profile-quality.ts) come first.
 // New companions get default open times (10 am - 8 pm daily), so approval alone makes them visible.
 import { db } from "./db";
 import { availableToday } from "./availability";
@@ -49,8 +49,6 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
     .filter((u) => {
       if (paused.has(u.id)) return false;
       const p = u.profile!;
-      // Weak profiles (no approved photo, or a too-short or mashed bio) stay hidden until they're good.
-      if (!profileReady({ bio: p.bio, hasApprovedPhoto: !!u.photo || u._count.gallery > 0 })) return false;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
       const group = CATEGORY_GROUPS.find((g) => g.key === f.group);
       if (group && !p.categories.split(",").some((c) => (group.items as string[]).includes(c))) return false;
@@ -79,10 +77,13 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
         today: !!u.profile!.slotsSetAt && availableToday(u.profile!.slots, now),
         age: u.birthDate ? ageOn(u.birthDate, now) : ageFrom(u.profile!.birthYear, now),
         photos: u._count.gallery + (u.photo ? 1 : 0),
+        // Complete profiles (approved photo and a real bio) are shown first; everyone ID-approved is listed.
+        ready: profileReady({ bio: u.profile!.bio, hasApprovedPhoto: !!u.photo || u._count.gallery > 0 }, true),
       };
     })
     .filter((c) => matchesSearch(c, f.q));
-  return sortCompanions(list, isSort(f.sort) ? f.sort : "recommended");
+  const sorted = sortCompanions(list, isSort(f.sort) ? f.sort : "recommended");
+  return isSort(f.sort) && f.sort !== "recommended" ? sorted : [...sorted.filter((c) => c.ready), ...sorted.filter((c) => !c.ready)];
 }
 
 export type ListedCompanion = Awaited<ReturnType<typeof listCompanions>>[number];

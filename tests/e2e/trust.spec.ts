@@ -59,7 +59,7 @@ test.describe("trust fixes", () => {
     await expect(p.getByTestId("verify-pending")).toHaveCount(0);
   });
 
-  test("a companion with a mashed bio stays hidden and sees Draft", async ({ browser, baseURL }) => {
+  test("an ID-approved local friend with a mashed bio is still listed, with a tip to improve it", async ({ browser, baseURL }) => {
     const abel = await db.user.findFirstOrThrow({ where: { name: "Abel", role: "COMPANION" }, include: { profile: true } });
     const oldBio = abel.profile!.bio;
     await db.companionProfile.update({ where: { userId: abel.id }, data: { bio: "asdfghjkl qwerty zxcvbnm asdf jkl hello hi ok fine yes no maybe" } });
@@ -67,11 +67,11 @@ test.describe("trust fixes", () => {
       const visitor = await newPage(browser, baseURL!);
       await visitor.goto("/companions");
       await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
-      await expect(visitor.getByTestId("companion-Abel")).toHaveCount(0);
+      await expect(visitor.getByTestId("companion-Abel")).toBeVisible();
       const p = await newPage(browser, baseURL!);
       await login(p, abel.phone ?? abel.email!);
       await p.goto("/dashboard");
-      await expect(p.getByTestId("profile-status")).toHaveAttribute("data-status", "DRAFT");
+      await expect(p.getByTestId("profile-status")).toHaveAttribute("data-status", "LIVE");
       await expect(p.getByTestId("profile-missing")).toContainText("About me");
     } finally {
       await db.companionProfile.update({ where: { userId: abel.id }, data: { bio: oldBio } });

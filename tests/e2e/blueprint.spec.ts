@@ -18,7 +18,6 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     await visitor.goto("/experiences");
     await expect(visitor.getByTestId("exp-COFFEE")).toContainText(/\d/);
     await visitor.goto("/companions");
-    await expect(visitor.getByTestId("browse-free")).toBeVisible();
     await visitor.getByTestId("companion-Hanna").click();
     await expect(visitor.getByTestId("bio")).toBeVisible(); // visitors see the full profile
     await expect(visitor.getByTestId("profile-lock")).toContainText(/Create free account/);

@@ -67,7 +67,6 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto(`/companions/${hannaId}`);
-    await expect(sara.locator("main")).toContainText("Member since"); // stats row once there are meetings, else one line
     await expect(sara.getByTestId("ideal-meetup")).toContainText("meet Lucy");
     await expect(sara.getByTestId("favorite-spots")).toContainText("Entoto Park");
     await expect(sara.getByTestId("good-to-know")).toContainText("Happy to take your photos");
@@ -80,16 +79,16 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
     await visitor.getByTestId("home-search").getByRole("searchbox").fill("museum");
-    await visitor.getByTestId("home-search").getByRole("button", { name: "Search" }).click();
+    await visitor.getByTestId("home-search").getByRole("searchbox").press("Enter");
     await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
     await expect(visitor.getByTestId("companion-Abel")).toHaveCount(0);
-    await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-headline")).toHaveText("Piassa history lover and coffee guide");
+    await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-price")).toContainText("ETB/hr");
 
     await visitor.goto("/companions?q=football");
     await expect(visitor.getByTestId("companion-Abel")).toBeVisible();
     await expect(visitor.getByTestId("companion-Hanna")).toHaveCount(0);
 
-    await visitor.goto("/companions");
+    await visitor.goto("/companions?group=explore");
     await visitor.getByTestId("chip-GUIDE").click();
     await expect(visitor).toHaveURL(/category=GUIDE/);
     await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
@@ -100,7 +99,7 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await expect(visitor.getByTestId("no-results")).toBeVisible();
 
     await visitor.goto("/companions?sort=price");
-    const prices = (await visitor.getByTestId("card-price").allInnerTexts()).map((p) => Number(p.split(" ")[0].replace(/,/g, "")));
+    const prices = (await visitor.getByTestId("card-price").allInnerTexts()).map((p) => Number(/([\d,]+) ETB/.exec(p)![1].replace(/,/g, "")));
     expect(prices.length).toBeGreaterThan(2);
     expect(prices).toEqual([...prices].sort((x, y) => x - y));
   });

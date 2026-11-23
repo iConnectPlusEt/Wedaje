@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CompanionCard } from "@/components/CompanionCard";
+import { PersonTile } from "@/components/PersonTile";
 import { getT } from "@/i18n";
 import type { DictKey } from "@/i18n/en";
 import { AREAS, CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
@@ -22,7 +22,6 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
     q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
     maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
-  const labels = { verified: t("browse.verified"), perHour: t("browse.perHour"), joined: t("card.joined"), today: t("card.today"), photos: t("card.photos") };
   const href = (change: Partial<SP>) => {
     const next = new URLSearchParams(Object.entries({ ...sp, ...change }).filter(([, v]) => v) as [string, string][]);
     const qs = next.toString();
@@ -32,19 +31,19 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const anything = activeFilters > 0 || !!sp.q || !!sp.category || !!sp.group;
   const group = CATEGORY_GROUPS.find((g) => g.key === sp.group);
   const activityKeys = group ? group.items : CATEGORY_KEYS;
-  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold ${on ? "border-brand bg-brand text-white" : "border-line bg-white"}`;
+  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium ${on ? "bg-ink text-white" : "bg-soft text-ink"}`;
   const smallChip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${on ? "bg-brand-soft text-brand-dark ring-1 ring-brand" : "bg-soft text-ink"}`;
   const hidden = (keep: (keyof SP)[]) => keep.filter((k) => sp[k]).map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />);
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">{t("browse.title")}</h1>
+      <h1 className="large-title">{t("browse.title")}</h1>
 
-      <form method="get" className="flex gap-2" role="search" data-testid="search-form">
+      <form method="get" className="relative" role="search" data-testid="search-form">
         {hidden(["group", "category", ...FILTER_KEYS, "sort"])}
-        <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder={t("search.placeholder")} aria-label={t("search.go")}
-          className="!min-h-12 w-full flex-1 !rounded-full !bg-soft !px-5" />
-        <button className="btn btn-primary !px-5">{t("search.go")}</button>
+        <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
+          className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
       </form>
 
       <nav aria-label="Activity groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
@@ -55,16 +54,32 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
+      {(group || sp.category) && <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
         {activityKeys.map((k) => (
           <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`}>
             <span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
           </Link>
         ))}
-      </nav>
+      </nav>}
 
-      <details className="card" open={activeFilters > 0} data-testid="filters">
-        <summary className="cursor-pointer font-semibold">{t("search.filters")}{activeFilters ? ` (${activeFilters})` : ""}</summary>
+      <details className="ios-group" open={activeFilters > 0} data-testid="filters">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">
+          <span>{t("search.filters")}{activeFilters ? ` (${activeFilters})` : ""}</span>
+          <span className="text-sm font-normal text-muted" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}</span>
+        </summary>
+        <div className="space-y-3 bg-white p-4">
+        <nav aria-label={t("search.sort")} className="flex flex-wrap items-center gap-1.5" data-testid="sort">
+          <span className="text-xs font-semibold text-muted">{t("search.sort")}:</span>
+          {Object.keys(SORTS).map((k) => {
+            const on = (sp.sort ?? "recommended") === k;
+            return (
+              <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`}
+                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>
+                {t(`sort.${k}` as DictKey)}
+              </Link>
+            );
+          })}
+        </nav>
         <form method="get" className="mt-3 grid grid-cols-2 gap-3">
           {hidden(["q", "group", "category", "sort"])}
           <label className="text-sm">{t("search.area")}
@@ -83,25 +98,9 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="women" value="1" defaultChecked={sp.women === "1"} className="h-5 w-5" /> {t("browse.womenCompanions")}</label>
           <button className="btn btn-primary col-span-2">{t("browse.apply")}</button>
         </form>
+        </div>
       </details>
-
-      <div className="space-y-2">
-        <p className="text-sm" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}{anything && <> · <Link href="/companions" className="text-brand underline">{t("search.clear")}</Link></>}</p>
-        <nav aria-label={t("search.sort")} className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4" data-testid="sort">
-          <span className="shrink-0 text-xs font-semibold text-muted">{t("search.sort")}:</span>
-          {Object.keys(SORTS).map((k) => {
-            const on = (sp.sort ?? "recommended") === k;
-            return (
-              <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>
-                {t(`sort.${k}` as DictKey)}
-              </Link>
-            );
-          })}
-        </nav>
-      </div>
-
-      {!viewer && <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="browse-free">{t("profile.photoBlurred")} <Link href="/signup" className="underline">{t("lock.signup")}</Link></p>}
+      {anything && <Link href="/companions" className="inline-block text-sm text-brand">{t("search.clear")}</Link>}
 
       {list.length === 0 ? (
         <div className="space-y-4">
@@ -113,15 +112,15 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           {everyone.length > 0 && (
             <>
               <h2 className="text-lg font-bold">{t("search.others")}</h2>
-              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="suggestions">
-                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4" data-testid="suggestions">
+                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
               </ul>
             </>
           )}
         </div>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((c) => <li key={c.user.id}><CompanionCard c={c} photo={cardPhoto(viewer, c.user)} lang={lang} labels={labels} /></li>)}
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+          {list.map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
         </ul>
       )}
     </div>

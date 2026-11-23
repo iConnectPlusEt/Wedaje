@@ -25,7 +25,9 @@ describe("profile quality", () => {
     expect(profileStatus(base).status).toBe("LIVE");
     expect(profileStatus({ ...base, available: false }).status).toBe("PAUSED");
     expect(profileStatus({ ...base, verification: "PENDING" }).status).toBe("REVIEW");
-    expect(profileStatus({ ...base, hasApprovedPhoto: false, hasPendingPhoto: true }).status).toBe("REVIEW");
-    expect(profileStatus({ ...base, bio: "asdf" })).toEqual({ status: "DRAFT", missing: ["bio"] });
+    // A missing photo or a short bio are tips, not a reason to hide.
+    expect(profileStatus({ ...base, hasApprovedPhoto: false, hasPendingPhoto: true }).status).toBe("LIVE");
+    expect(profileStatus({ ...base, bio: "asdf" })).toEqual({ status: "LIVE", missing: ["bio"] });
+    expect(profileStatus({ ...base, verification: "NONE" }).status).toBe("DRAFT");
   });
 });

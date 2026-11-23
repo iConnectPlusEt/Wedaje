@@ -11,14 +11,13 @@ type P = {
 };
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
-const Chip = ({ children }: { children: React.ReactNode }) => <span className="rounded-full border border-line bg-white px-3 py-1 text-sm">{children}</span>;
 
 /** Swipeable photos, edge to edge on phones: the main photo first, then approved extra photos. Falls back to the initial. */
 export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
-      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-extrabold text-white/90 sm:mx-0 sm:mt-0 sm:rounded-3xl"
-        style={{ background: `linear-gradient(135deg, #0f766e, hsl(${hue} 55% 45%))` }}>
+      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-semibold text-white sm:mx-0 sm:mt-0 sm:rounded-3xl"
+        style={{ background: `linear-gradient(160deg, hsl(${hue} 45% 62%), hsl(${(hue + 40) % 360} 45% 45%))` }}>
         {name.slice(0, 1).toUpperCase()}
       </div>
     );
@@ -29,7 +28,7 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
         {photos.map(({ src, galleryId }, i) => (
           <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
-            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/5] w-full object-cover sm:rounded-3xl" />
+            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/3] w-full object-cover sm:aspect-[4/5] sm:rounded-3xl" />
             {galleryId && reportBack && (
               <form action={reportGalleryPhotoAction} className="absolute left-3 top-3">
                 <input type="hidden" name="photoId" value={galleryId} />
@@ -41,7 +40,6 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
           </li>
         ))}
       </ul>
-      {photos.length > 1 && <p className="px-4 pt-2 text-xs text-muted sm:px-0">{t("pp.swipe")}</p>}
     </div>
   );
 }
@@ -60,15 +58,16 @@ export function BookBar({ price, label, message }: { price: string; label: strin
 }
 
 export function ProfileHeader({ name, age, p, badge, verified, perHour, lang = "en" }: { name: string; age: number | null; p: P; badge: React.ReactNode; verified: string; perHour: string; lang?: string }) {
+  const area = list(p.areas)[0];
   return (
     <div className="space-y-1">
-      <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold [overflow-wrap:normal] sm:text-3xl">
+      <h1 className="flex flex-wrap items-center gap-2 text-[30px] font-extrabold leading-tight tracking-tight [overflow-wrap:normal]">
         <span>{name}{age ? `, ${age}` : ""}</span>{badge}
       </h1>
-      {p.headline && <p className="text-lg" data-testid="headline">{p.headline}</p>}
-      <p className="text-sm text-brand">✓ {verified}</p>
-      <p className="text-sm muted">{[p.occupation, list(p.areas).join(", ")].filter(Boolean).join(" · ")}</p>
-      <p className="font-bold">{formatEtb(p.hourlyRate, lang)} <span className="font-normal muted">/ {perHour}</span></p>
+      <p className="text-[15px] text-muted" data-testid="profile-facts">
+        <span className="text-brand">✓ {verified}</span>{area ? ` · ${area}` : ""} · <strong className="font-semibold text-ink">{formatEtb(p.hourlyRate, lang)}</strong>/{perHour}
+      </p>
+      {p.headline && <p className="pt-1 text-[17px]" data-testid="headline">{p.headline}</p>}
     </div>
   );
 }
@@ -112,54 +111,56 @@ export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slot
   const tags = list(p.goodToKnow).filter((k): k is keyof typeof GOOD_TO_KNOW => k in GOOD_TO_KNOW);
   const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
   const days = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, s: slots.filter((x) => x.weekday === d) }));
+  const more = !!p.idealMeetup || list(p.personality).length > 0 || list(p.interests).length > 0 || list(p.favoriteSpots).length > 0 || tags.length > 0;
   return (
     <div className="space-y-6">
-      <section className="space-y-2">
+      <section className="space-y-1">
         <h2 className="text-xl font-bold">{t("pp.about")}</h2>
-        <p className="whitespace-pre-line text-lg" data-testid="bio">{p.bio}</p>
+        <p className="whitespace-pre-line text-[17px] leading-relaxed" data-testid="bio">{p.bio}</p>
       </section>
 
-      {p.idealMeetup && (
-        <section className="rounded-3xl bg-brand-soft p-4" data-testid="ideal-meetup">
-          <h2 className="mb-1 font-bold text-brand-dark">{t("pp.meetup")}</h2>
-          <p>“{p.idealMeetup}”</p>
-        </section>
-      )}
-
-      <section className="card space-y-3">
-        {list(p.personality).length > 0 && (
-          <div><h3 className="mb-1 text-sm font-bold muted">{t("pp.personality")}</h3><div className="flex flex-wrap gap-2">{list(p.personality).map((x) => <Chip key={x}>{x}</Chip>)}</div></div>
-        )}
-        {list(p.interests).length > 0 && (
-          <div><h3 className="mb-1 text-sm font-bold muted">{t("pp.interests")}</h3><div className="flex flex-wrap gap-2">{list(p.interests).map((x) => <Chip key={x}>{x}</Chip>)}</div></div>
-        )}
-        {list(p.favoriteSpots).length > 0 && (
-          <div data-testid="favorite-spots"><h3 className="mb-1 text-sm font-bold muted">{t("pp.spots")}</h3><div className="flex flex-wrap gap-2">{list(p.favoriteSpots).map((x) => <Chip key={x}>📍 {x}</Chip>)}</div></div>
-        )}
-        <div><h3 className="mb-1 text-sm font-bold muted">{t("pp.languages")}</h3><div className="flex flex-wrap gap-2">{list(p.languages).map((x) => <Chip key={x}>{x}</Chip>)}</div></div>
-        <div><h3 className="mb-1 text-sm font-bold muted">{t("pp.meetsIn")}</h3><div className="flex flex-wrap gap-2">{list(p.areas).map((x) => <Chip key={x}>{x}</Chip>)}</div></div>
-      </section>
-
-      {tags.length > 0 && (
-        <section data-testid="good-to-know">
-          <h2 className="mb-2 text-xl font-bold">{t("pp.good")}</h2>
-          <ul className="grid gap-1 sm:grid-cols-2">{tags.map((k) => <li key={k}>✓ {lang === "am" ? GOOD_TO_KNOW[k].labelAm : GOOD_TO_KNOW[k].label}</li>)}</ul>
-        </section>
-      )}
+      <div className="ios-group text-[15px]">
+        <div className="flex justify-between gap-4 px-4 py-3"><span className="text-muted">{t("pp.languages")}</span><span className="text-right">{list(p.languages).join(", ")}</span></div>
+        <div className="flex justify-between gap-4 px-4 py-3"><span className="text-muted">{t("pp.meetsIn")}</span><span className="text-right">{list(p.areas).join(", ")}</span></div>
+      </div>
 
       {slots.length > 0 && (
         <section data-testid="free-times">
           <h2 className="mb-2 text-xl font-bold">{t("pp.free")}</h2>
-          <ul className="card divide-y divide-line !py-1">
+          <ul className="ios-group text-[15px]">
             {days.map(({ d, s }) => (
-              <li key={d} className="flex justify-between py-2 text-sm">
+              <li key={d} className="flex justify-between px-4 py-2.5">
                 <span>{lang === "am" ? WEEKDAYS_AM[d] : WEEKDAYS[d]}</span>
-                <span className={s.length ? "font-semibold" : "muted"}>{s.length ? s.map((x) => `${hhmm(x.startMin)}–${hhmm(x.endMin)}`).join(", ") : t("pp.notFree")}</span>
+                <span className={s.length ? "" : "text-muted"}>{s.length ? s.map((x) => `${hhmm(x.startMin)}–${hhmm(x.endMin)}`).join(", ") : t("pp.notFree")}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-xs muted">{t("pp.freeNote")}</p>
         </section>
+      )}
+
+      {more && (
+        <details className="ios-group" data-testid="profile-more">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">{t("pp.more")} <span aria-hidden="true" className="text-muted">›</span></summary>
+          <div className="space-y-4 bg-white px-4 py-4">
+            {p.idealMeetup && (
+              <div data-testid="ideal-meetup"><h3 className="text-sm font-semibold text-muted">{t("pp.meetup")}</h3><p>“{p.idealMeetup}”</p></div>
+            )}
+            {list(p.personality).length > 0 && (
+              <div><h3 className="text-sm font-semibold text-muted">{t("pp.personality")}</h3><p>{list(p.personality).join(" · ")}</p></div>
+            )}
+            {list(p.interests).length > 0 && (
+              <div><h3 className="text-sm font-semibold text-muted">{t("pp.interests")}</h3><p>{list(p.interests).join(" · ")}</p></div>
+            )}
+            {list(p.favoriteSpots).length > 0 && (
+              <div data-testid="favorite-spots"><h3 className="text-sm font-semibold text-muted">{t("pp.spots")}</h3><p>{list(p.favoriteSpots).map((x) => `📍 ${x}`).join("   ")}</p></div>
+            )}
+            {tags.length > 0 && (
+              <div data-testid="good-to-know"><h3 className="text-sm font-semibold text-muted">{t("pp.good")}</h3>
+                <ul>{tags.map((k) => <li key={k}>✓ {lang === "am" ? GOOD_TO_KNOW[k].labelAm : GOOD_TO_KNOW[k].label}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        </details>
       )}
     </div>
   );

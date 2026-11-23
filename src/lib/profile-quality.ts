@@ -52,17 +52,18 @@ export function profileReady(p: { bio: string; hasApprovedPhoto: boolean }, need
   return (p.hasApprovedPhoto || !needPhoto) && bioProblem(p.bio) === null;
 }
 
-/** One status for the companion dashboard, plus what is still missing. */
+/**
+ * One status for the companion dashboard. Being listed depends only on the ID check, availability and fees;
+ * a missing photo or a short bio are tips ("missing"), never a reason to hide someone.
+ */
 export function profileStatus(p: {
   bio: string; hasApprovedPhoto: boolean; hasPendingPhoto: boolean; verification: string; available: boolean; feeOverdue?: boolean;
-}, needPhoto = photoRequired()): { status: ProfileStatus; missing: Missing[] } {
+}): { status: ProfileStatus; missing: Missing[] } {
   const missing: Missing[] = [];
-  const photoOk = p.hasApprovedPhoto || !needPhoto;
-  if (!photoOk && !p.hasPendingPhoto) missing.push("photo");
+  if (!p.hasApprovedPhoto && !p.hasPendingPhoto) missing.push("photo");
   if (bioProblem(p.bio)) missing.push("bio");
-  if (p.verification === "NONE" || p.verification === "REJECTED") missing.push("id");
-  if (missing.length) return { status: "DRAFT", missing };
-  if (p.verification !== "APPROVED" || !photoOk) return { status: "REVIEW", missing };
+  if (p.verification === "NONE" || p.verification === "REJECTED") return { status: "DRAFT", missing: ["id", ...missing] };
+  if (p.verification !== "APPROVED") return { status: "REVIEW", missing };
   if (!p.available || p.feeOverdue) return { status: "PAUSED", missing };
   return { status: "LIVE", missing };
 }

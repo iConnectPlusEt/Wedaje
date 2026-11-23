@@ -3,6 +3,7 @@
 // Offers "Add Wedaj to your home screen". Android/Chrome: a real Install button. iPhone: how to do it in Safari.
 // Hidden once installed, or for 14 days after "Not now".
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 const KEY = "wedaj-install-dismissed";
@@ -12,6 +13,7 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
   const [prompt, setPrompt] = useState<PromptEvent | null>(null);
   const [ios, setIos] = useState(false);
   const [hidden, setHidden] = useState(true);
+  const path = usePathname();
 
   useEffect(() => {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
@@ -20,13 +22,17 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
     const installed = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone;
     let dismissed = false;
     try { dismissed = Date.now() - Number(localStorage.getItem(KEY) ?? 0) < DAYS_14; } catch { /* storage blocked */ }
+    // Not on the very first visit: let people look around first.
+    let visits = 0;
+    try { visits = Number(localStorage.getItem("wedaj-visits") ?? 0) + 1; localStorage.setItem("wedaj-visits", String(visits)); } catch { /* ignore */ }
     if (installed || dismissed) return;
+    const onOpen = () => setHidden(false);
+    window.addEventListener("wedaj:install", onOpen);
+    if (visits < 2) return () => window.removeEventListener("wedaj:install", onOpen);
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as PromptEvent); setHidden(false); };
     window.addEventListener("beforeinstallprompt", onPrompt);
     const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
     if (isIos) { setIos(true); setHidden(false); }
-    const onOpen = () => setHidden(false);
-    window.addEventListener("wedaj:install", onOpen);
     return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("wedaj:install", onOpen); };
   }, []);
 
@@ -42,20 +48,14 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
     setHidden(true);
   }
 
-  if (hidden || (!prompt && !ios)) return null;
+  // Only on the home page, so it never covers a form or the booking buttons.
+  if (hidden || (!prompt && !ios) || path !== "/") return null;
   return (
-    <div className="fixed inset-x-3 bottom-[72px] z-30 rounded-2xl border border-line bg-white p-3 shadow-lg sm:bottom-4 sm:left-auto sm:right-4 sm:w-80" role="dialog" aria-label={labels.title} data-testid="install-card">
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand text-xl font-extrabold text-white" aria-hidden="true">W</span>
-        <div className="min-w-0 flex-1">
-          <strong className="block">{labels.title}</strong>
-          <p className="text-sm text-muted">{ios && !prompt ? labels.ios : labels.text}</p>
-        </div>
-      </div>
-      <div className="mt-2 flex justify-end gap-2">
-        <button type="button" className="btn btn-ghost !min-h-10" onClick={later} data-testid="install-later">{labels.later}</button>
-        {prompt && <button type="button" className="btn btn-primary !min-h-10" onClick={() => void install()} data-testid="install-button">{labels.install}</button>}
-      </div>
+    <div className="fixed inset-x-3 bottom-[72px] z-30 flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 shadow-lg ring-1 ring-black/5 backdrop-blur sm:bottom-4 sm:left-auto sm:right-4 sm:w-96" role="dialog" aria-label={labels.title} data-testid="install-card">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand font-bold text-white" aria-hidden="true">W</span>
+      <p className="min-w-0 flex-1 text-sm leading-tight"><strong className="block">{labels.title}</strong><span className="text-muted">{ios && !prompt ? labels.ios : labels.text}</span></p>
+      {prompt && <button type="button" className="rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-white" onClick={() => void install()} data-testid="install-button">{labels.install}</button>}
+      <button type="button" className="px-1 text-xl leading-none text-muted" onClick={later} aria-label={labels.later} data-testid="install-later">×</button>
     </div>
   );
 }

@@ -42,12 +42,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang} className={geist.variable}>
       <body className="min-h-screen antialiased">
         {DEMO_MODE ? (
-          <div className="bg-brand-soft px-4 py-2 text-center text-xs text-brand-dark" role="note">
+          <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
             {t("demo.banner")}
           </div>
         ) : (
           paymentsMode() === "off" && (
-            <div className="bg-brand-soft px-4 py-2 text-center text-xs text-brand-dark" role="note">
+            <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
               {t("pilot.banner")}
             </div>
           )

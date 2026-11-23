@@ -87,6 +87,7 @@ test.describe.serial("Profile photos, map places, location check-in and sharing 
     await expect(hanna.getByText(/agree to the platonic-only rules/)).toBeVisible();
     await hanna.getByLabel(/strictly platonic/).check();
     await hanna.getByRole("button", { name: "Accept" }).click();
+    await expect(hanna.getByRole("button", { name: "Accept" })).toHaveCount(0);
     await sara.goto(`/bookings/${bookingId}`);
     await sara.getByRole("button", { name: /Pay now/ }).click();
     await expect(sara.getByText(/Payment received and held/)).toBeVisible();

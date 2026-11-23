@@ -3,15 +3,22 @@ import { db } from "../../src/lib/db";
 import { newPage } from "./helpers";
 
 test.describe.serial("home page: people first; explanations on How it works", () => {
-  test("home shows a short title, then search, then people; no story on home", async ({ browser, baseURL }) => {
+  test("home shows a short title, then search, then people in a 2-column grid; no story on home", async ({ browser, baseURL }) => {
     const p = await newPage(browser, baseURL!);
     await p.goto("/");
-    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Hire a local friend in Addis, by the hour.");
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Discover");
     const search = await p.getByTestId("home-search").boundingBox();
     const people = await p.getByTestId("home-companions").boundingBox();
     expect(search!.y).toBeLessThan(people!.y);
     expect(people!.y).toBeLessThan(851); // the people start on the first phone screen
-    await expect(p.getByTestId("home-companions").locator("[data-testid^=companion-]").first()).toBeVisible();
+    const tiles = p.getByTestId("home-companions").locator("[data-testid^=companion-]");
+    await expect(tiles.first()).toBeVisible();
+    const [a, b] = [await tiles.nth(0).boundingBox(), await tiles.nth(1).boundingBox()];
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(2); // side by side
+    await tiles.first().click();
+    await expect(p).toHaveURL(/\/companions\/[^/?]+$/);
+    await expect(p.getByTestId("profile-facts")).toContainText("ID verified");
+    await p.goBack();
     await expect(p.getByTestId("home-story")).toHaveCount(0);
     expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await p.screenshot({ path: "test-results/shots/people-first-en.png" });
@@ -30,7 +37,7 @@ test.describe.serial("home page: people first; explanations on How it works", ()
 
     await p.goto("/");
     await p.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(p.getByRole("heading", { level: 1 })).toHaveText("በአዲስ አበባ ወዳጅ በሰዓት ይቅጠሩ።");
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("ፈልግ");
     await expect(p.getByTestId("how-link")).toContainText("እንዴት");
     await p.screenshot({ path: "test-results/shots/people-first-am.png" });
     await p.goto("/how-it-works");
