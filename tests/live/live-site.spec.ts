@@ -32,7 +32,7 @@ test.describe.serial("Public site, open to the public", () => {
     expect(await db.user.count({ where: { id: { startsWith: "usr_" } } })).toBe(0);
     const page = await newPage(browser, baseURL!);
     await page.goto("/");
-    await expect(page.getByRole("note")).toContainText(/does not collect money online/i);
+    await expect(page.getByRole("note")).toContainText(/pay your local friend in person/i);
     await expect(page.getByText(/demo/i)).toHaveCount(0);
     await expect(page.getByText(/held until/i)).toHaveCount(0);
     await page.goto("/login");
