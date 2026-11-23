@@ -96,5 +96,5 @@ export function rankForYou<T extends { candidate: Candidate }>(items: T[], p: Pr
   return items
     .map((it, i) => ({ ...it, match: matchScore(p, it.candidate), i }))
     .sort((a, b) => b.match.score - a.match.score || a.i - b.i)
-    .map(({ i: _i, ...rest }) => rest as T & { match: ReturnType<typeof matchScore> });
+    .map((r) => { const { i, ...rest } = r; void i; return rest as T & { match: ReturnType<typeof matchScore> }; });
 }

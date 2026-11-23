@@ -627,4 +627,10 @@ export const am: Partial<Record<DictKey, string>> = {
   "foryou.everyone": "ሁሉም",
   "foryou.edit": "አስተካክል",
   "sort.match": "ምርጥ ተዛማጅ",
+  "cf.priceHelp": "የፈለጉትን ዋጋ። 90% የእርስዎ ነው።",
+  "cf.perActivity": "ለአንዳንድ ተግባራት የተለየ ዋጋ?",
+  "price.pwyw": "የፈለጉትን ይክፈሉ",
+  "price.title": "ዋጋ",
+  "price.main": "የተለመደ ዋጋ",
+  "price.note": "ከተገናኙ በኋላ ለወዳጅዎ በአካል ይከፍላሉ። ለውጥ ካለ በውይይት አስቀድመው ይስማሙ።",
 };

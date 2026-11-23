@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { deleteProfilePhoto, storeProfilePhoto, storeVerificationImage } from "@/lib/adapters/id-check";
-import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS, parseBirthDate, validName } from "@/lib/constants";
+import { AREAS, CATEGORY_KEYS, GOOD_TO_KNOW_KEYS, LANGUAGES, MAX_GALLERY_PHOTOS, parseBirthDate, validName, CATEGORIES, type CategoryKey } from "@/lib/constants";
+import { MIN_RATE, validRate } from "@/lib/pricing";
 import { checkMessage } from "@/lib/contact-filter";
 import { DEFAULT_SLOTS } from "@/lib/availability";
 import { backWith, safeNext, str } from "./helpers";
@@ -59,7 +60,16 @@ export async function saveCompanionProfile(form: FormData) {
   if (bio.length < 60) errors.push("Write at least 60 characters about yourself (what you'd do together, your areas).");
   if (!categories.length) errors.push("Pick at least one thing you offer.");
   if (!areas.length) errors.push("Pick your area.");
-  if (!Number.isInteger(hourlyRate) || hourlyRate < 200 || hourlyRate > 3000) errors.push("Set a price between 200 and 3,000 ETB an hour.");
+  if (!validRate(hourlyRate)) errors.push(`Set your price per hour (any whole number from ${MIN_RATE} ETB).`);
+  // A different price for some activities, or "pay what you want" (0). Empty means the main price.
+  const activityPrices: Record<string, number> = {};
+  for (const k of categories) {
+    if (form.get(`pwyw_${k}`) === "on") { activityPrices[k] = 0; continue; }
+    const raw = str(form, `price_${k}`);
+    if (!raw) continue;
+    const n = Number(raw);
+    if (validRate(n)) { if (n !== hourlyRate) activityPrices[k] = n; } else errors.push(`Check the price for ${CATEGORIES[k as CategoryKey]?.label ?? k}.`);
+  }
   if (!editing && !hasNewPhoto && !user.photo && !user.pendingPhoto) errors.push("Add a photo of your face.");
   if (editing && name.length < 2) errors.push("Enter your first name.");
   else if (editing && !validName(name)) errors.push("Use letters only for your first name (spaces, hyphens and apostrophes are fine).");
@@ -106,6 +116,7 @@ export async function saveCompanionProfile(form: FormData) {
     languages: (languages.length ? languages : ["Amharic", "English"]).join(","),
     areas: areas.join(","),
     hourlyRate,
+    ...(form.has("pricesForm") ? { activityPrices: Object.keys(activityPrices).length ? JSON.stringify(activityPrices) : "" } : {}),
     ...optional("personality"),
     ...optional("interests"),
     ...rich,

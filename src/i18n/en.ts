@@ -624,6 +624,12 @@ export const en = {
   "foryou.everyone": "Everyone",
   "foryou.edit": "Edit",
   "sort.match": "Best match",
+  "cf.priceHelp": "Any price you like. You keep 90%.",
+  "cf.perActivity": "Different price for some activities?",
+  "price.pwyw": "Pay what you want",
+  "price.title": "Price",
+  "price.main": "Usual price",
+  "price.note": "You pay your local friend in person, after you meet. Agree any changes in chat first.",
 } as const;
 
 export type DictKey = keyof typeof en;

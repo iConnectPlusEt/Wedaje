@@ -18,6 +18,6 @@ describe("priceBooking", () => {
   it("rejects invalid hours and rates", () => {
     expect(() => priceBooking(500, 0)).toThrow();
     expect(() => priceBooking(500, 1.5)).toThrow();
-    expect(() => priceBooking(0, 2)).toThrow();
+    expect(() => priceBooking(-1, 2)).toThrow();
   });
 });

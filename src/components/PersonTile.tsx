@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { CATEGORIES, isCategory } from "@/lib/constants";
-import { formatEtb } from "@/lib/pricing";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -13,7 +12,7 @@ function shortLabel(label: string): string {
  * A photo tile for the 2-column people grid: photo, name and age, area and price, a one-line bio and a few tags.
  * When the viewer told us what they like, a short teal reason says why this person fits.
  */
-export function PersonTile({ c, photo, lang, perHour, reason }: { c: ListedCompanion; photo: string | null; lang: string; perHour: string; reason?: string }) {
+export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; photo: string | null; lang: string; reason?: string }) {
   const p = c.profile;
   const area = p.areas.split(",")[0];
   const bio = (p.headline || p.bio).trim();
@@ -40,7 +39,7 @@ export function PersonTile({ c, photo, lang, perHour, reason }: { c: ListedCompa
           <span className="truncate">{c.user.name}{c.age ? `, ${c.age}` : ""}</span>
           <span className="shrink-0 text-brand" aria-label="ID verified" title="ID verified">✓</span>
         </p>
-        <p className="truncate text-sm text-muted" data-testid="card-price">{[area, `${formatEtb(p.hourlyRate, lang)}/${perHour}`].filter(Boolean).join(" · ")}</p>
+        {area && <p className="truncate text-sm text-muted" data-testid="card-area">{area}</p>}
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
         {bio && <p className="line-clamp-2 text-[13px] leading-snug text-ink/80" data-testid="tile-bio">{bio}</p>}
         {(acts.length > 0 || interests.length > 0) && (

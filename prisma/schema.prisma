@@ -118,7 +118,8 @@ model CompanionProfile {
   categories              String // comma-separated category keys
   languages               String // comma-separated
   areas                   String // comma-separated
-  hourlyRate              Int // ETB
+  hourlyRate              Int // ETB, the main price per hour
+  activityPrices          String    @default("") // JSON {"COFFEE":300,"EVENT":0}: a different price per activity; 0 = pay what you want
   womenOnly               Boolean        @default(false)
   available               Boolean        @default(true)
   avatarHue               Int            @default(200) // placeholder illustration colour

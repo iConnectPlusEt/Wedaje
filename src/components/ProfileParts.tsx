@@ -1,7 +1,6 @@
 // Building blocks of a companion's public profile: photo strip, header, facts and the "about" sections.
 import { CATEGORIES, GOOD_TO_KNOW, isCategory, type CategoryKey } from "@/lib/constants";
 import { WEEKDAYS, WEEKDAYS_AM } from "@/lib/availability";
-import { formatEtb } from "@/lib/pricing";
 import type { T } from "@/i18n";
 import { reportGalleryPhotoAction } from "@/app/actions/profile";
 
@@ -45,11 +44,10 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
 }
 
 /** Phones: Message and Book stay at the bottom of the screen, above the tab bar. */
-export function BookBar({ price, label, message }: { price: string; label: string; message: React.ReactNode }) {
+export function BookBar({ label, message }: { label: string; message: React.ReactNode }) {
   return (
     <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
-      <div className="flex items-center gap-2">
-        <strong className="mr-auto text-sm">{price}</strong>
+      <div className="flex items-center gap-2 [&>*]:flex-1 [&_button]:w-full">
         {message}
         <a href="#book" className="btn btn-primary !min-h-11 !px-5">{label}</a>
       </div>
@@ -57,7 +55,7 @@ export function BookBar({ price, label, message }: { price: string; label: strin
   );
 }
 
-export function ProfileHeader({ name, age, p, badge, verified, perHour, lang = "en" }: { name: string; age: number | null; p: P; badge: React.ReactNode; verified: string; perHour: string; lang?: string }) {
+export function ProfileHeader({ name, age, p, badge, verified }: { name: string; age: number | null; p: P; badge: React.ReactNode; verified: string }) {
   const area = list(p.areas)[0];
   return (
     <div className="space-y-1">
@@ -65,7 +63,7 @@ export function ProfileHeader({ name, age, p, badge, verified, perHour, lang = "
         <span>{name}{age ? `, ${age}` : ""}</span>{badge}
       </h1>
       <p className="text-[15px] text-muted" data-testid="profile-facts">
-        <span className="text-brand">✓ {verified}</span>{area ? ` · ${area}` : ""} · <strong className="font-semibold text-ink">{formatEtb(p.hourlyRate, lang)}</strong>/{perHour}
+        <span className="text-brand">✓ {verified}</span>{area ? ` · ${area}` : ""}
       </p>
       {p.headline && <p className="pt-1 text-[17px]" data-testid="headline">{p.headline}</p>}
     </div>
@@ -98,7 +96,6 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
               <strong className="block"><span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
               <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
             </span>
-            <span className="shrink-0 text-right text-sm"><strong className="block">{formatEtb(p.hourlyRate * CATEGORIES[k].minHours, lang)}</strong><span className="muted">{CATEGORIES[k].minHours} {t("pp.min")}</span></span>
           </li>
         ))}
       </ul>

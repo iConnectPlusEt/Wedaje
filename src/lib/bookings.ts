@@ -2,7 +2,7 @@ import { isAdmin } from "./admin-access";
 // Booking workflow on top of the database. Every function checks who is acting.
 import { db } from "./db";
 import { requestExpiry, validateBooking } from "./booking-rules";
-import { priceBooking } from "./pricing";
+import { priceBooking, priceFor } from "./pricing";
 import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
 import { addHours } from "./time";
 import { purgeOldLocations } from "./live-location";
@@ -72,7 +72,7 @@ export async function requestBooking(
     companionBookings,
   });
   if (errors.length) throw new BookingError(errors.join(" "));
-  const price = priceBooking(companion.profile!.hourlyRate, input.hours);
+  const price = priceBooking(priceFor(companion.profile!, input.category), input.hours);
   return db.booking.create({
     data: {
       customerId: user.id,
@@ -178,7 +178,7 @@ export async function cancelBooking(user: CurrentUser, bookingId: string, now = 
 export async function markPaid(bookingId: string, provider: "MOCK" | "CHAPA", ref: string) {
   const b = await db.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { companion: { include: { profile: true } } } });
   if (b.status !== "ACCEPTED") return;
-  const price = priceBooking(b.companion.profile!.hourlyRate, b.hours);
+  const price = priceBooking(priceFor(b.companion.profile!, b.category), b.hours);
   await db.$transaction([
     db.payment.upsert({
       where: { bookingId: b.id },

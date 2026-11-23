@@ -128,14 +128,14 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
             <>
               <h2 className="text-lg font-bold">{t("search.others")}</h2>
               <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4" data-testid="suggestions">
-                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
+                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} /></li>)}
               </ul>
             </>
           )}
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
-          {list.map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
+          {list.map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} /></li>)}
         </ul>
       )}
     </div>
