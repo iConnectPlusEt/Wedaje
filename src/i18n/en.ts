@@ -520,7 +520,7 @@ export const en = {
   "cf.prompt1": "What would we do together?",
   "cf.prompt2": "Your neighbourhoods and favourite places",
   "cf.prompt3": "How you keep meetings comfortable",
-  "cf.bioRule": "At least 60 characters, in real sentences. Profiles without a real \"About me\" stay hidden.",
+  "cf.bioRule": "At least 60 characters, in real sentences. A good \"About me\" gets more bookings.",
   "common.saving": "Saving…",
   "common.sending": "Sending…",
   "cc.cta": "Tell us what you need",
@@ -630,6 +630,8 @@ export const en = {
   "price.title": "Price",
   "price.main": "Usual price",
   "price.note": "You pay your local friend in person, after you meet. Agree any changes in chat first.",
+  "ph.gallery": "Choose from gallery",
+  "ph.camera": "Take a photo",
 } as const;
 
 export type DictKey = keyof typeof en;

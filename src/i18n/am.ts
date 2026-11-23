@@ -523,7 +523,7 @@ export const am: Partial<Record<DictKey, string>> = {
   "cf.prompt1": "አብረን ምን እናደርጋለን?",
   "cf.prompt2": "ሰፈሮችዎና የሚወዷቸው ቦታዎች",
   "cf.prompt3": "ቀጠሮዎችን እንዴት ምቹ ያደርጋሉ",
-  "cf.bioRule": "ቢያንስ 60 ፊደል፣ በእውነተኛ ዓረፍተ ነገሮች። እውነተኛ \"ስለ እኔ\" የሌላቸው መገለጫዎች ተደብቀው ይቆያሉ።",
+  "cf.bioRule": "ቢያንስ 60 ፊደል፣ በእውነተኛ ዓረፍተ ነገሮች። ጥሩ \"ስለ እኔ\" ብዙ ቀጠሮ ያስገኛል።",
   "common.saving": "እያስቀመጥን ነው…",
   "common.sending": "እየላክን ነው…",
   "cc.cta": "የሚፈልጉትን ይንገሩን",
@@ -633,4 +633,6 @@ export const am: Partial<Record<DictKey, string>> = {
   "price.title": "ዋጋ",
   "price.main": "የተለመደ ዋጋ",
   "price.note": "ከተገናኙ በኋላ ለወዳጅዎ በአካል ይከፍላሉ። ለውጥ ካለ በውይይት አስቀድመው ይስማሙ።",
+  "ph.gallery": "ከጋለሪ ምረጥ",
+  "ph.camera": "ፎቶ አንሳ",
 };

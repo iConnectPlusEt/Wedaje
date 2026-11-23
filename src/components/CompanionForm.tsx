@@ -33,7 +33,7 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
 export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T; birthDate?: string }) {
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
   const picked = p?.categories.split(",") ?? [];
   const offer = (
     <div className="field" data-testid="offer-groups">

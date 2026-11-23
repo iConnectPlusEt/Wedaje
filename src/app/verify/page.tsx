@@ -17,7 +17,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const next = sp.next ? safeNext(sp.next, "") : "";
   const companion = user.role === "COMPANION" || !!user.profile;
   const steps = companion ? COMPANION_STEPS : CUSTOMER_STEPS;
-  const photoTexts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const photoTexts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
 
   if (user.verificationStatus === "APPROVED" || user.verificationStatus === "PENDING") {
     const approved = user.verificationStatus === "APPROVED";

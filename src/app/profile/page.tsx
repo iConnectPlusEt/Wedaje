@@ -26,7 +26,7 @@ export default async function ProfilePage() {
   const gallery = p ? await db.galleryPhoto.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }) : [];
   const strength = p ? profileStrength(p, !!(user.photo || user.pendingPhoto), gallery.length) : null;
   const status = { APPROVED: t("pf.idVerified"), PENDING: t("pf.idPending"), REJECTED: t("pf.idRejected") }[user.verificationStatus] ?? t("pf.idNone");
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
   const row = "flex justify-between p-4";
 
   return (
