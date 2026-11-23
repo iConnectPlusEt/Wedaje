@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 
-export const metadata = { title: "Privacy | Wedaj", description: "What Wedaj collects, why, how long we keep it and how to delete it." };
+export const metadata = { title: "Privacy", description: "What Wedaj collects, why, how long we keep it and how to delete it." };
 
 export default function PrivacyPage() {
   return (

@@ -14,7 +14,7 @@ import { photoUrl } from "@/lib/photos";
 import { profileStrength } from "@/lib/profile-strength";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Profile | Wedaj" };
+export const metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
   const user = await requireUser("/profile");

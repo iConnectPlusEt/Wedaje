@@ -7,7 +7,7 @@ import { feeRate } from "@/lib/fees";
 import { contactPhone, telLink } from "@/lib/contact-info";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Earn with Wedaj", description: "Get paid to be good company in Addis Ababa. Free to join, verified customers, public places only." };
+export const metadata = { title: { absolute: "Earn with Wedaj" }, description: "Get paid to be good company in Addis Ababa. Free to join, verified customers, public places only." };
 
 export default async function EarnPage() {
   const { t, lang } = await getT();

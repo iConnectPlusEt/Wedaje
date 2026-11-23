@@ -6,7 +6,7 @@ import { listConversations } from "@/lib/messages";
 import { photoUrl } from "@/lib/photos";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Messages | Wedaj" };
+export const metadata = { title: "Messages" };
 
 export default async function MessagesPage() {
   const user = await requireUser("/messages");

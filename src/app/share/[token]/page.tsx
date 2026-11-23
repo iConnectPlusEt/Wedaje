@@ -7,7 +7,7 @@ import { formatAddis } from "@/lib/time";
 import { addHours } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Shared meeting | Wedaj", robots: { index: false, follow: false } };
+export const metadata = { title: "Shared meeting", robots: { index: false, follow: false } };
 
 const STATUS: Record<string, string> = {
   REQUESTED: "Requested, not confirmed yet",

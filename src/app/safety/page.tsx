@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { contactPhone, contactTelegram, telLink } from "@/lib/contact-info";
-export const metadata = { title: "Safety | Wedaj", description: "How Wedaj keeps meetings platonic, public and safe." };
+export const metadata = { title: "Safety", description: "How Wedaj keeps meetings platonic, public and safe." };
 
 // Only what the product really does today. Nothing here may promise a feature that doesn't exist.
 const LAYERS = [

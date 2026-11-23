@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { founderName } from "@/lib/contact-info";
 
-export const metadata = { title: "About | Wedaj", description: "Who runs Wedaj and why." };
+export const metadata = { title: "About", description: "Who runs Wedaj and why." };
 
 export default function AboutPage() {
   return (

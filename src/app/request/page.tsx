@@ -4,7 +4,7 @@ import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { AREAS, CATEGORIES, CATEGORY_KEYS } from "@/lib/constants";
 
-export const metadata = { title: "Tell us what you need | Wedaj" };
+export const metadata = { title: "Tell us what you need" };
 
 export default async function RequestPage({ searchParams }: { searchParams: Promise<{ activity?: string }> }) {
   const { activity } = await searchParams;

@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/LegalPage";
 import { contactPhone } from "@/lib/contact-info";
 import { feeRate } from "@/lib/fees";
 
-export const metadata = { title: "Terms | Wedaj", description: "The rules everyone agrees to on Wedaj: platonic, public, respectful." };
+export const metadata = { title: "Terms", description: "The rules everyone agrees to on Wedaj: platonic, public, respectful." };
 
 export default function TermsPage() {
   const fee = Math.round(feeRate() * 100);

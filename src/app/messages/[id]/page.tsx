@@ -10,7 +10,7 @@ import { photoUrl } from "@/lib/photos";
 import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Conversation | Wedaj" };
+export const metadata = { title: "Conversation" };
 
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
