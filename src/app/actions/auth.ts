@@ -102,7 +102,8 @@ const LOGIN_WINDOW_MS = 15 * 60_000;
 
 /** Customers browse and message first; the ID check is asked only when they book. */
 function welcome(next: string) {
-  return backWith(next || "/", "notice", "Welcome to Wedaj! Look around and message anyone. We'll ask for a quick ID check when you book.");
+  // Straight back to the profile they came from; otherwise a quick "What do you like?" for better matches.
+  return backWith(next || "/preferences", "notice", "Welcome to Wedaj! Look around and message anyone. We'll ask for a quick ID check when you book.");
 }
 
 export async function login(form: FormData) {

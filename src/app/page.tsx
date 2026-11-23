@@ -6,6 +6,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
 import { CATEGORIES } from "@/lib/constants";
 import { cardPhoto } from "@/lib/photos";
+import { db } from "@/lib/db";
+import { hasPrefs, rankForYou } from "@/lib/match";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +15,28 @@ export const dynamic = "force-dynamic";
 const QUICK = ["COFFEE", "GUIDE", "CONVERSATION", "EVENT", "AIRPORT"] as const;
 
 /** Home: people first. A title, a search field, a row of activities, then the people. Almost no words. */
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
-  const all = await listCompanions();
+  const { all: everyone } = await searchParams;
+  let all = await listCompanions();
+  // "For you": signed-in people who told us what they like see the best matches first, with the reason.
+  const isCustomer = !!viewer && viewer.role !== "COMPANION";
+  const personal = isCustomer && hasPrefs(viewer!) && everyone !== "1";
+  const reasons = new Map<string, string>();
+  if (personal) {
+    const [favs, booked] = await Promise.all([
+      db.favorite.findMany({ where: { userId: viewer!.id }, select: { companionId: true } }),
+      db.booking.findMany({ where: { customerId: viewer!.id }, select: { category: true }, take: 50 }),
+    ]);
+    const ranked = rankForYou(all.filter((c) => c.user.id !== viewer!.id).map((c) => ({ c, candidate: {
+      id: c.user.id, categories: c.profile.categories, interests: c.profile.interests, personality: c.profile.personality,
+      bio: c.profile.bio, headline: c.profile.headline, languages: c.profile.languages, areas: c.profile.areas,
+      hourlyRate: c.profile.hourlyRate, ready: c.ready,
+    } })), { ...viewer!, savedIds: favs.map((f) => f.companionId), pastCategories: booked.map((b) => b.category) });
+    all = ranked.map((r) => r.c);
+    for (const r of ranked) if (r.match.reasons[0]) reasons.set(r.c.user.id, r.match.reasons[0].text[lang === "am" ? "am" : "en"]);
+  }
   const shown = all.slice(0, 12);
   const chip = "shrink-0 whitespace-nowrap rounded-full bg-soft px-4 py-2 text-sm font-medium text-ink hover:bg-line";
 
@@ -44,6 +64,21 @@ export default async function Home() {
         </nav>
       </div>
 
+      {isCustomer && !hasPrefs(viewer!) && (
+        <Link href="/preferences" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="prefs-nudge">
+          <span>✨ {t("pref.nudge")}</span><span aria-hidden="true">›</span>
+        </Link>
+      )}
+      {isCustomer && hasPrefs(viewer!) && (
+        <div className="flex items-center justify-between pt-2" data-testid="for-you-bar">
+          <h2 className="text-xl font-bold">{personal ? t("foryou.title") : t("foryou.everyone")}</h2>
+          <div className="flex gap-3 text-sm">
+            <Link href={personal ? "/?all=1" : "/"} className="text-brand" data-testid="for-you-toggle">{personal ? t("foryou.everyone") : t("foryou.title")}</Link>
+            <Link href="/preferences" className="text-brand">{t("foryou.edit")}</Link>
+          </div>
+        </div>
+      )}
+
       <section className="pt-2" data-testid="home-companions">
         {shown.length === 0 ? (
           <div className="space-y-4 py-4" data-testid="no-companions">
@@ -54,7 +89,7 @@ export default async function Home() {
         ) : (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
             {shown.map((c) => (
-              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>
+              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} reason={reasons.get(c.user.id)} /></li>
             ))}
           </ul>
         )}

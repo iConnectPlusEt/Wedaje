@@ -30,6 +30,12 @@ model User {
   pendingPhoto       String? // new photo waiting for the safety team to compare it with the ID selfie / current photo
   photoStatus        String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
   birthDate          DateTime? // full date of birth (18+ to the day); compared with the ID by the safety team
+  likes              String    @default("") // "What do you like?": activity keys, comma-separated
+  interests          String    @default("") // free interest tags, comma-separated
+  prefLanguages      String    @default("")
+  prefArea           String?
+  budget             Int? // most they want to pay per hour (only adds points, never hides anyone)
+  prefsSetAt         DateTime?
   createdAt          DateTime  @default(now())
 
   profile             CompanionProfile?

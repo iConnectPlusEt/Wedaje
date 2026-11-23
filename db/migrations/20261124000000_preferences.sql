@@ -1,0 +1,7 @@
+-- "What do you like?": optional customer preferences used to recommend local friends.
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "likes" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "interests" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "prefLanguages" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "prefArea" TEXT;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "budget" INTEGER;
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "prefsSetAt" TIMESTAMP(3);

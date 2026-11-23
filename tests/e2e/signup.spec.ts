@@ -21,7 +21,7 @@ test("a customer signs up in one short step, verifies with phone photos later, a
   await person.getByLabel(/6-digit code/i).fill(code);
   await person.getByRole("button", { name: "Continue" }).click();
 
-  await expect(person).toHaveURL(/\/$/); // customers browse first; ID is asked when they book
+  await expect(person).toHaveURL(/\/preferences/); // a quick "What do you like?" first; ID is asked when they book
   await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
   await person.goto("/verify");
   await expect(person.getByTestId("signup-steps")).toContainText("Step 2 of 3");

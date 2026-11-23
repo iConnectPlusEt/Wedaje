@@ -607,6 +607,23 @@ export const en = {
   "quick.AIRPORT": "Airport",
   "pp.more": "More about them",
   "pp.idOk": "ID verified",
+  "pref.title": "What do you like?",
+  "pref.sub": "Pick a few. We'll show local friends who fit you. You can change this anytime.",
+  "pref.activities": "Things to do",
+  "pref.interests": "Interests",
+  "pref.languages": "Languages you speak",
+  "pref.area": "Your area",
+  "pref.anywhere": "Anywhere",
+  "pref.budget": "Budget per hour",
+  "pref.any": "Any",
+  "pref.save": "Show my matches",
+  "pref.skip": "Skip for now",
+  "pref.row": "What I like",
+  "pref.nudge": "Tell us what you like for better matches",
+  "foryou.title": "For you",
+  "foryou.everyone": "Everyone",
+  "foryou.edit": "Edit",
+  "sort.match": "Best match",
 } as const;
 
 export type DictKey = keyof typeof en;
