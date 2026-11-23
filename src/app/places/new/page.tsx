@@ -7,7 +7,7 @@ import { AREAS, PLACE_KINDS } from "@/lib/constants";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Add a meeting place | Wedaj" };
+export const metadata = { title: "Add a meeting place" };
 
 export default async function NewPlacePage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams;

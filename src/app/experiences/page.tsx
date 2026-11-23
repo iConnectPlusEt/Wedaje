@@ -4,7 +4,7 @@ import { listCompanions } from "@/lib/companion-list";
 import { CATEGORIES, CATEGORY_GROUPS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Activities | Wedaj" };
+export const metadata = { title: "Activities" };
 
 export default async function ExperiencesPage() {
   const { t, lang } = await getT();

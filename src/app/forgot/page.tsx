@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requestPasswordHelp } from "@/app/actions/auth";
 import { getT } from "@/i18n";
 
-export const metadata = { title: "Forgot password | Wedaj" };
+export const metadata = { title: "Forgot password" };
 
 export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ sent?: string; error?: string }> }) {
   const { sent } = await searchParams;

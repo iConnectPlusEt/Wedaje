@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Set up the safety team | Wedaj" };
+export const metadata = { title: "Set up the safety team" };
 
 export default async function ClaimPage() {
   await requireUser("/admin/claim");

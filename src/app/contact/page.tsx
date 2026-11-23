@@ -1,7 +1,7 @@
 import { LegalPage } from "@/components/LegalPage";
 import { contactPhone, contactTelegram, telLink } from "@/lib/contact-info";
 
-export const metadata = { title: "Contact | Wedaj", description: "Call or message the Wedaj team." };
+export const metadata = { title: "Contact", description: "Call or message the Wedaj team." };
 
 export default function ContactPage() {
   const tg = contactTelegram();

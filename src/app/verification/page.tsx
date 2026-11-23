@@ -3,7 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "How we verify | Wedaj" };
+export const metadata = { title: "How we verify" };
 
 type Level = { name: string; what: string; who: string; done: boolean | null; href?: string };
 

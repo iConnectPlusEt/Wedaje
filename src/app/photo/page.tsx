@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { photoUrl } from "@/lib/photos";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Your photo | Wedaj" };
+export const metadata = { title: "Your photo" };
 
 const STATUS: Record<string, string> = {
   NONE: "You have no photo yet.",
