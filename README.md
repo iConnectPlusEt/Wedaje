@@ -55,6 +55,8 @@ npm run verify:postgres   # the Postgres migrations and a full booking, against 
 | `WEDAJ_TELEBIRR`, `WEDAJ_FEE_RATE` | Where companions send the Wedaj fee, and the rate (default 0.10) |
 | `SIGNUP_VERIFICATION` | `none` skips the SMS code at sign-up (pilot) |
 | `PHOTO_ACCESS` | Who sees companion photos: `public` (default), `members` or `verified` |
+| (none needed) Telegram alerts | An admin pastes the @BotFather token at `/admin/telegram`; it is stored encrypted and the webhook is set automatically |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional: phone-notification keys. Without them the app makes its own key pair once and stores it encrypted |
 | `DEMO_MODE`, `PAYMENTS_MODE`, `SAFETY_TELEGRAM` | Demo banner, payments (`off` while people pay in person), safety-team Telegram link |
 
 Never commit `.env*` files; `.gitignore` already excludes them.

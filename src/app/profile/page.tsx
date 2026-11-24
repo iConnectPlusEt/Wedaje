@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { changePasswordAction, logout, requestDeletionAction } from "@/app/actions/auth";
 import { InstallAgain } from "@/components/InstallApp";
+import { NotificationSettings } from "@/components/NotificationSettings";
 import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
@@ -42,6 +43,8 @@ export default async function ProfilePage() {
       </section>
 
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full">{t("pf.verifyMe")}</Link>}
+
+      <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
 
       {strength && (
         <section className="card space-y-2" data-testid="profile-strength">

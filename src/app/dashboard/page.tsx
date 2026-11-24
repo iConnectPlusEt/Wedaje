@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NotificationSettings } from "@/components/NotificationSettings";
 import { saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
@@ -218,6 +219,8 @@ export default async function DashboardPage() {
           </form>
         </section>
       )}
+
+      {user.profile && <div className="mb-6"><NotificationSettings user={user} t={t} back="/dashboard" /></div>}
 
       <h2 className="mb-2 text-lg font-bold">{t("dash.active")}</h2>
       {active.length === 0 ? <p className="mb-6 muted">{t("dash.none")}</p> : <ul className="mb-6 space-y-3">{active.map(row)}</ul>}

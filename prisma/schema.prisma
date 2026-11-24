@@ -36,6 +36,8 @@ model User {
   prefArea           String?
   budget             Int? // most they want to pay per hour (only adds points, never hides anyone)
   prefsSetAt         DateTime?
+  telegramChatId     String? // set when they tap Start in the Wedaj Telegram bot; alerts go there
+  telegramLinkCode   String?   @unique // one-time code inside the t.me/<bot>?start=<code> link
   createdAt          DateTime  @default(now())
 
   profile             CompanionProfile?
@@ -209,6 +211,7 @@ model Booking {
   respondedAt        DateTime? // when the companion accepted, declined or suggested a time
   proposedStartAt    DateTime? // companion suggested another time; the customer accepts or not
   cancelReason       String?
+  reminderSentAt     DateTime? // the 1-hour reminder went out (sent once)
   createdAt          DateTime  @default(now())
 
   payment  Payment?
@@ -285,6 +288,7 @@ model SafetyAlert {
   lat       Float?
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED
+  notifiedAt DateTime? // when the safety team was told (Telegram / phone); empty = still to send
   createdAt DateTime @default(now())
 }
 
@@ -322,4 +326,23 @@ model MeetingLocation {
   at        DateTime @default(now())
 
   @@unique([bookingId, userId])
+}
+
+/// Settings changed from the admin pages (for example the Telegram bot token, stored encrypted).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/// A phone or browser that turned on notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

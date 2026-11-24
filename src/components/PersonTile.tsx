@@ -45,12 +45,12 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
         {(acts.length > 0 || interests.length > 0) && (
           <div className="flex gap-1 overflow-hidden" data-testid="tile-tags">
             {acts.map((k) => (
-              <span key={k} className="shrink-0 whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">
+              <span key={k} className="min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">
                 {CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm.split(" ")[0] : shortLabel(CATEGORIES[k].label)}
               </span>
             ))}
             {interests.map((x) => (
-              <span key={x} className="truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">{x}</span>
+              <span key={x} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">{x}</span>
             ))}
           </div>
         )}

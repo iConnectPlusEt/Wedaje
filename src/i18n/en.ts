@@ -632,6 +632,18 @@ export const en = {
   "price.note": "You pay your local friend in person, after you meet. Agree any changes in chat first.",
   "ph.gallery": "Choose from gallery",
   "ph.camera": "Take a photo",
+  "nt.title": "Notifications",
+  "nt.sub": "Get told about new bookings, answers, messages and meeting reminders, even when Wedaj is closed.",
+  "nt.subSafety": "Safety alerts (SOS, \"I need to leave\", missed check-ins) reach you here straight away.",
+  "nt.tg": "Get alerts on Telegram",
+  "nt.tgOn": "Telegram connected",
+  "nt.tgOff": "Disconnect",
+  "nt.push": "Turn on phone notifications",
+  "nt.pushOn": "Phone notifications on",
+  "nt.pushOff": "Turn off",
+  "nt.pushIos": "On iPhone, first add Wedaj to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on notifications.",
+  "nt.pushBlocked": "Notifications are blocked for Wedaj in this browser. Allow them in your browser settings, or use Telegram.",
+  "nt.pushNo": "This browser can't show notifications. Use Telegram instead.",
 } as const;
 
 export type DictKey = keyof typeof en;

@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { logoutTo } from "@/app/actions/auth";
 import { sweepMissedCheckins } from "@/lib/bookings";
+import { telegramBot } from "@/lib/settings";
 import { REPORT_REPLY_MINUTES, ageOn } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatAddis } from "@/lib/time";
@@ -36,6 +37,7 @@ export default async function AdminPage() {
   }
   
   await sweepMissedCheckins();
+  const telegram = await telegramBot();
 
   const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs, unpaidFees, paidThisMonth] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
@@ -102,6 +104,15 @@ export default async function AdminPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl font-bold">Safety team dashboard</h1>
+
+      {!telegram ? (
+        <Link href="/admin/telegram" className="card flex items-center justify-between gap-3 border-danger bg-red-50" data-testid="telegram-setup-nudge">
+          <span><strong>Set up instant safety alerts.</strong> Right now nobody is told when someone presses SOS. Connect Telegram (2 minutes).</span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      ) : (
+        <p className="text-sm"><Link href="/admin/telegram" className="text-brand underline">Telegram alerts: @{telegram.username} ✓</Link>{me.telegramChatId ? "" : " (connect your own Telegram to get them)"}</p>
+      )}
 
       <nav aria-label="Queue" className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="admin-queue">
         {queue.map((q) => (
