@@ -9,7 +9,7 @@ import { telegramBot } from "@/lib/settings";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Telegram alerts | Wedaj" };
+export const metadata = { title: "Telegram alerts" };
 
 export default async function TelegramAdminPage() {
   const me = await requireAdmin();
