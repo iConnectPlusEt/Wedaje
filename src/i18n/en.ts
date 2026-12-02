@@ -236,7 +236,7 @@ export const en = {
   "su.subCompanion": "Meet people for coffee or a walk in Addis, and get paid.",
   "su.sub": "Takes one minute.",
   "su.iWant": "I want to",
-  "su.book": "Book company",
+  "su.book": "Meet a local friend",
   "su.be": "Be a local friend",
   "su.name": "First name",
   "su.phone": "Phone number (or email)",
@@ -644,6 +644,12 @@ export const en = {
   "nt.pushIos": "On iPhone, first add Wedaj to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on notifications.",
   "nt.pushBlocked": "Notifications are blocked for Wedaj in this browser. Allow them in your browser settings, or use Telegram.",
   "nt.pushNo": "This browser can't show notifications. Use Telegram instead.",
+  "ft.about": "About",
+  "ft.contact": "Contact",
+  "ft.terms": "Terms",
+  "ft.privacy": "Privacy",
+  "ft.platonic": "Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.",
+  "dash.findCta": "Find a local friend",
 } as const;
 
 export type DictKey = keyof typeof en;

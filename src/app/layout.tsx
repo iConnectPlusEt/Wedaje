@@ -56,15 +56,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto max-w-5xl px-4 py-6"><Flash />{children}</main>
         <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/how-it-works" className="hover:underline">{t("nav.how")}</Link>
-            <Link href="/about" className="hover:underline">About</Link>
-            <Link href="/safety" className="hover:underline">Safety</Link>
-            <Link href="/terms" className="hover:underline">Terms</Link>
-            <Link href="/privacy" className="hover:underline">Privacy</Link>
-            <Link href="/contact" className="hover:underline">Contact</Link>
-            <Link href="/earn" className="hover:underline">Become a local friend</Link>
+            <Link href="/how-it-works" className="hover:underline" data-testid="how-link">{t("nav.how")}</Link>
+            {user?.role !== "COMPANION" && <Link href="/earn" className="hover:underline" data-testid="home-earn">{t("home4.earn")}</Link>}
+            <Link href="/safety" className="hover:underline">{t("nav.safety")}</Link>
+            <Link href="/about" className="hover:underline">{t("ft.about")}</Link>
+            <Link href="/contact" className="hover:underline">{t("ft.contact")}</Link>
+            <Link href="/terms" className="hover:underline">{t("ft.terms")}</Link>
+            <Link href="/privacy" className="hover:underline">{t("ft.privacy")}</Link>
           </nav>
-          <p>Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.</p>
+          <p>{t("ft.platonic")}</p>
         </footer>
         <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />

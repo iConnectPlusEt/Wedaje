@@ -223,7 +223,12 @@ export default async function DashboardPage() {
       {user.profile && <div className="mb-6"><NotificationSettings user={user} t={t} back="/dashboard" /></div>}
 
       <h2 className="mb-2 text-lg font-bold">{t("dash.active")}</h2>
-      {active.length === 0 ? <p className="mb-6 muted">{t("dash.none")}</p> : <ul className="mb-6 space-y-3">{active.map(row)}</ul>}
+      {active.length === 0 ? (
+        <div className="mb-6 space-y-3" data-testid="dash-empty">
+          <p className="muted">{t("dash.none")}</p>
+          {!user.profile && <Link href="/" className="btn btn-primary w-full sm:w-auto" data-testid="dash-find">{t("dash.findCta")}</Link>}
+        </div>
+      ) : <ul className="mb-6 space-y-3">{active.map(row)}</ul>}
       {past.length > 0 && (<><h2 className="mb-2 text-lg font-bold">{t("dash.past")}</h2><ul className="space-y-3">{past.map(row)}</ul></>)}
       {favUsers.length > 0 && (
         <section className="mt-6" data-testid="saved">

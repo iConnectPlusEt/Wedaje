@@ -17,7 +17,7 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
   const area = p.areas.split(",")[0];
   const bio = (p.headline || p.bio).trim();
   const acts = p.categories.split(",").filter(isCategory).slice(0, 2);
-  const interests = p.interests.split(",").map((x) => x.trim()).filter(Boolean).slice(0, acts.length >= 2 ? 1 : 2);
+  const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 16).slice(0, 2);
   return (
     <Link href={`/companions/${c.user.id}`} className="group block" data-testid={`companion-${c.user.name}`}>
       <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
@@ -42,15 +42,16 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
         {area && <p className="truncate text-sm text-muted" data-testid="card-area">{area}</p>}
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
         {bio && <p className="line-clamp-2 text-[13px] leading-snug text-ink/80" data-testid="tile-bio">{bio}</p>}
+        {/* Tags wrap onto a hidden second line instead of being cut off: whatever fits on one line shows in full. */}
         {(acts.length > 0 || interests.length > 0) && (
-          <div className="flex gap-1 overflow-hidden" data-testid="tile-tags">
+          <div className="flex h-[22px] flex-wrap gap-1 overflow-hidden" data-testid="tile-tags">
             {acts.map((k) => (
-              <span key={k} className="min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">
+              <span key={k} className="max-w-full truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">
                 {CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm.split(" ")[0] : shortLabel(CATEGORIES[k].label)}
               </span>
             ))}
             {interests.map((x) => (
-              <span key={x} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">{x}</span>
+              <span key={x} className="max-w-full truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">{x}</span>
             ))}
           </div>
         )}

@@ -96,11 +96,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         {all.length > shown.length && <Link href="/companions" className="btn btn-ghost mt-6 w-full">{t("home4.showAll")}</Link>}
       </section>
 
-      <nav className="mt-10 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-line pt-5 text-sm" aria-label="More">
-        <Link href="/how-it-works" className="text-brand" data-testid="how-link">{t("nav.how")}</Link>
-        {viewer?.role !== "COMPANION" && <Link href="/earn" className="text-brand" data-testid="home-earn">{t("home4.earn")}</Link>}
-        <Link href="/safety" className="text-brand">{t("nav.safety")}</Link>
-      </nav>
     </div>
   );
 }

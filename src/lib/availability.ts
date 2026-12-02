@@ -81,3 +81,20 @@ export function hoursAvailableFrom(slots: Slot[], startAt: Date, cap = 8): numbe
 
 /** Every new companion starts open every day 10 am – 8 pm; they can change it on their dashboard. */
 export const DEFAULT_SLOTS: Slot[] = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, startMin: 10 * 60, endMin: 20 * 60 }));
+
+/**
+ * Groups the week (Monday first) into runs of days with the same times, so a profile shows
+ * "Monday – Friday 8:00–21:00" instead of five identical rows. `times` is "" for a day with no open times.
+ */
+export function groupWeek(slots: { weekday: number; startMin: number; endMin: number }[]): { from: number; to: number; times: string }[] {
+  const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const out: { from: number; to: number; times: string }[] = [];
+  for (const d of order) {
+    const times = slots.filter((x) => x.weekday === d).sort((a, b) => a.startMin - b.startMin).map((x) => `${hhmm(x.startMin)}–${hhmm(x.endMin)}`).join(", ");
+    const last = out[out.length - 1];
+    if (last && last.times === times) last.to = d;
+    else out.push({ from: d, to: d, times });
+  }
+  return out;
+}

@@ -61,9 +61,9 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
 }
 
 /** A button elsewhere (the Profile tab) that opens the install card again. */
-export function InstallAgain({ label }: { label: string }) {
+export function InstallAgain({ label, className = "btn btn-ghost w-full" }: { label: string; className?: string }) {
   return (
-    <button type="button" className="btn btn-ghost w-full" onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } window.dispatchEvent(new Event("wedaj:install")); }} data-testid="install-again">
+    <button type="button" className={className} onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } window.dispatchEvent(new Event("wedaj:install")); }} data-testid="install-again">
       📲 {label}
     </button>
   );

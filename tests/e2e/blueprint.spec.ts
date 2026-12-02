@@ -113,6 +113,7 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     await login(hanna, "0911000001");
     await hanna.goto(`/bookings/${done.id}`);
     await hanna.getByRole("button", { name: "Submit" }).click();
+    await expect.poll(() => db.review.count({ where: { bookingId: done.id } })).toBe(2);
     await sara.goto(`/companions/${hId}`);
     await expect(sara.getByText("Unique blind review text 7731")).toBeVisible();
 

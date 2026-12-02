@@ -105,6 +105,9 @@ export default async function ProfilePage() {
         {!p && <Link href="/become-companion" className={row}>{t("pf.becomeCompanion")} <span aria-hidden="true">›</span></Link>}
         {isAdmin(user) && <Link href="/admin" className={row}>{t("pf.admin")} <span aria-hidden="true">›</span></Link>}
         <Link href="/safety" className={row}>{t("pf.safety")} <span aria-hidden="true">›</span></Link>
+        {user.role !== "COMPANION" && <Link href="/preferences" className={row} data-testid="profile-prefs">✨ {t("pref.row")} <span aria-hidden="true">›</span></Link>}
+        <Link href="/how-it-works" className={row} data-testid="profile-how">{t("nav.how")} <span aria-hidden="true">›</span></Link>
+        <InstallAgain label={t("app.installRow")} className={`${row} w-full text-left`} />
       </nav>
 
       <details className="card scroll-mt-4" id="password" data-testid="change-password">
@@ -116,15 +119,12 @@ export default async function ProfilePage() {
         </form>
       </details>
 
-      <form action={requestDeletionAction}>
-        <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
-      </form>
-
-      {user.role !== "COMPANION" && <Link href="/preferences" className="btn btn-ghost w-full" data-testid="profile-prefs">✨ {t("pref.row")}</Link>}
-      <Link href="/how-it-works" className="btn btn-ghost w-full" data-testid="profile-how">ℹ️ {t("nav.how")}</Link>
-      <InstallAgain label={t("app.installRow")} />
       <form action={logout}>
         <button className="btn btn-ghost w-full" data-testid="logout">{t("pf.logout")}</button>
+      </form>
+
+      <form action={requestDeletionAction}>
+        <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
       </form>
     </div>
   );
