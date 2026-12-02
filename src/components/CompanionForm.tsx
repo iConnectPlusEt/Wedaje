@@ -3,10 +3,11 @@ import type { T } from "@/i18n";
 import { DraftSaver } from "./DraftSaver";
 import { SubmitButton } from "./SubmitButton";
 import { PhotoInput } from "@/components/PhotoInput";
-import { AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, latestBirthDate } from "@/lib/constants";
+import { MAX_RATE, MIN_RATE, parseActivityPrices } from "@/lib/pricing";
+import { isCategory, type CategoryKey, AREAS, CATEGORIES, CATEGORY_GROUPS, GOOD_TO_KNOW, GOOD_TO_KNOW_KEYS, LANGUAGES, latestBirthDate } from "@/lib/constants";
 
 type Profile = {
-  bio: string; categories: string; areas: string; languages: string; hourlyRate: number; personality: string; interests: string;
+  bio: string; categories: string; areas: string; languages: string; hourlyRate: number; activityPrices?: string; personality: string; interests: string;
   headline?: string; birthYear?: number | null; occupation?: string; favoriteSpots?: string; idealMeetup?: string; goodToKnow?: string;
 } | null;
 
@@ -32,7 +33,7 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
 export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T; birthDate?: string }) {
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
   const picked = p?.categories.split(",") ?? [];
   const offer = (
     <div className="field" data-testid="offer-groups">
@@ -57,8 +58,28 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
   const price = (
     <div className="field">
       <label className="label" htmlFor="hourlyRate">{t("cf.price")}</label>
-      <input id="hourlyRate" name="hourlyRate" type="number" inputMode="numeric" min={200} max={3000} step={50} required defaultValue={p?.hourlyRate ?? 500} />
+      <input id="hourlyRate" name="hourlyRate" type="number" inputMode="numeric" min={MIN_RATE} max={MAX_RATE} step={1} required defaultValue={p?.hourlyRate ?? 500} />
+      <p className="mt-1 text-xs muted">{t("cf.priceHelp")}</p>
     </div>
+  );
+  // Editing only: a different price per activity they offer, or "pay what you want".
+  const own = parseActivityPrices(p?.activityPrices);
+  const offered = (p?.categories ?? "").split(",").filter(isCategory) as CategoryKey[];
+  const activityPrices = offered.length > 0 && (
+    <details className="ios-group mb-4" data-testid="activity-prices" open={Object.keys(own).length > 0}>
+      <summary className="cursor-pointer list-none px-4 py-3 font-semibold">{t("cf.perActivity")} <span className="text-muted">›</span></summary>
+      <input type="hidden" name="pricesForm" value="1" />
+      <ul className="bg-white">
+        {offered.map((k) => (
+          <li key={k} className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5">
+            <span className="min-w-0 flex-1 text-sm">{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
+            <input name={`price_${k}`} type="number" inputMode="numeric" min={MIN_RATE} max={MAX_RATE} step={1} placeholder={String(p?.hourlyRate ?? "")}
+              defaultValue={own[k] ? own[k] : ""} aria-label={`${CATEGORIES[k].label} price`} className="!min-h-10 !w-28" data-testid={`price-${k}`} />
+            <label className="flex items-center gap-1 text-xs"><input type="checkbox" name={`pwyw_${k}`} defaultChecked={own[k] === 0} className="h-4 w-4" data-testid={`pwyw-${k}`} /> {t("price.pwyw")}</label>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
   const bio = (rows: number) => (
     <div className="field">
@@ -93,6 +114,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
         {offer}
         {area}
         {price}
+        {activityPrices}
         <details className="field">
           <summary className="cursor-pointer text-sm text-brand">{t("cf.more")}</summary>
           <div className="mt-3 space-y-3">
@@ -130,6 +152,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
         {offer}
         {area}
         {price}
+        {activityPrices}
       </Section>
       <Section title={t("cf.personalitySection")}>
         {languages}

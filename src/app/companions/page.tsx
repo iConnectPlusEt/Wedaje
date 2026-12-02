@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PersonTile } from "@/components/PersonTile";
+import { hasPrefs, rankForYou } from "@/lib/match";
 import { getT } from "@/i18n";
 import type { DictKey } from "@/i18n/en";
 import { AREAS, CATEGORIES, CATEGORY_GROUPS, CATEGORY_KEYS, LANGUAGES } from "@/lib/constants";
@@ -18,10 +19,18 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
   const everyone = await listCompanions();
-  const list = await listCompanions({
+  let list = await listCompanions({
     q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
     maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
+  // "Best match": only for people who told us what they like.
+  const canMatch = !!viewer && viewer.role !== "COMPANION" && hasPrefs(viewer);
+  if (canMatch && sp.sort === "match") {
+    list = rankForYou(list.map((c) => ({ c, candidate: {
+      id: c.user.id, categories: c.profile.categories, interests: c.profile.interests, personality: c.profile.personality,
+      bio: c.profile.bio, headline: c.profile.headline, languages: c.profile.languages, areas: c.profile.areas, hourlyRate: c.profile.hourlyRate, ready: c.ready,
+    } })), viewer!).map((r) => r.c);
+  }
   const href = (change: Partial<SP>) => {
     const next = new URLSearchParams(Object.entries({ ...sp, ...change }).filter(([, v]) => v) as [string, string][]);
     const qs = next.toString();
@@ -79,6 +88,12 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
               </Link>
             );
           })}
+          {canMatch && (
+            <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match"
+              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>
+              ✨ {t("sort.match")}
+            </Link>
+          )}
         </nav>
         <form method="get" className="mt-3 grid grid-cols-2 gap-3">
           {hidden(["q", "group", "category", "sort"])}
@@ -113,14 +128,14 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
             <>
               <h2 className="text-lg font-bold">{t("search.others")}</h2>
               <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4" data-testid="suggestions">
-                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
+                {everyone.slice(0, 6).map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} /></li>)}
               </ul>
             </>
           )}
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
-          {list.map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} perHour={t("tile.hr")} /></li>)}
+          {list.map((c) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} /></li>)}
         </ul>
       )}
     </div>

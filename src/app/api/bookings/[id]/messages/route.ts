@@ -4,6 +4,7 @@ import { getCurrentUser, isAdmin as isAdminUser } from "@/lib/auth";
 import { BookingError, loadBookingFor, sweepMissedCheckins } from "@/lib/bookings";
 import { moderateMessage } from "@/lib/ai-moderation";
 import { checkMessage } from "@/lib/contact-filter";
+import { notifyMessage } from "@/lib/notify";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +69,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
         warning: `Not sent: ${result.reasons.join(", ")}. To keep you protected, contact details can't be shared. Plan the meeting here instead.`,
       });
     }
+    await notifyMessage(booking.customerId === user.id ? booking.companionId : booking.customerId, user.name, `booking-${booking.id}`, `/bookings/${booking.id}`);
     return NextResponse.json({ blocked: false });
   } catch (e) {
     if (e instanceof BookingError) return NextResponse.json({ error: e.message }, { status: 404 });

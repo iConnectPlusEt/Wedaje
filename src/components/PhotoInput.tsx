@@ -31,7 +31,7 @@ async function shrink(file: File): Promise<File> {
   return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
 }
 
-const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo" };
+const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo", gallery: "Choose from gallery", camera: "Take a photo" };
 
 /** Profile photos (never ID photos) can be kept in this tab, so an error on the form doesn't lose the picked photo. */
 const photoKey = (name: string) => `wedaj-photo:${location.pathname}:${name}`;
@@ -43,10 +43,14 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   capture?: "user" | "environment";
   required?: boolean;
   testId?: string;
-  texts?: { ready: string; done: string; tap: string };
+  texts?: { ready: string; done: string; tap: string; gallery?: string; camera?: string };
   remember?: boolean;
 }) {
+  // The real form field has NO `capture`, so phones offer Gallery, Files and Camera.
+  // `capture` forces the camera on Android and many iPhones, which is why people couldn't pick a photo before.
+  // A separate "Take a photo" button opens the camera directly and puts its photo into the same field.
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -69,6 +73,22 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
     const el = input.current;
     const file = el?.files?.[0];
     if (!el || !file) return setPreview(null);
+    await applyFile(el, file);
+  }
+
+  async function onCamera() {
+    const el = input.current;
+    const file = camera.current?.files?.[0];
+    if (!el || !file) return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      el.files = dt.files; // put the camera photo into the real field, then shrink it as usual
+    } catch { /* very old browser: they can still use "Choose from gallery" */ }
+    await applyFile(el, file);
+  }
+
+  async function applyFile(el: HTMLInputElement, file: File) {
     setBusy(true);
     el.setCustomValidity(texts.ready); // the form can't be sent until the photo is ready
     try {
@@ -90,6 +110,8 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
     }
   }
 
+  const gallery = texts.gallery ?? DEFAULT_TEXTS.gallery;
+  const cameraLabel = texts.camera ?? DEFAULT_TEXTS.camera;
   return (
     <div className="field">
       <label htmlFor={name} className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-3">
@@ -102,8 +124,13 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
           <span className="text-sm muted">{busy ? texts.ready : preview ? texts.done : hint ?? texts.tap}</span>
         </span>
       </label>
-      <input ref={input} id={name} name={name} type="file" accept="image/*" capture={capture} required={required}
+      <input ref={input} id={name} name={name} type="file" accept="image/*" required={required}
         onChange={onChange} className="sr-only" data-testid={testId} />
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <label htmlFor={name} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-gallery` : undefined}>🖼️ {gallery}</label>
+        <label htmlFor={`${name}-camera`} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-camera` : undefined}>📷 {cameraLabel}</label>
+      </div>
+      <input ref={camera} id={`${name}-camera`} type="file" accept="image/*" capture={capture ?? "user"} onChange={onCamera} className="sr-only" tabIndex={-1} aria-hidden="true" />
     </div>
   );
 }

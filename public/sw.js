@@ -1,6 +1,6 @@
 // Wedaj app service worker. Pages always come from the network; with no connection an offline page shows.
 // Only build files and icons are cached. Private pages and data (messages, bookings, admin, API) are never cached.
-const VERSION = "wedaj-v1";
+const VERSION = "wedaj-v2";
 const OFFLINE = "/offline.html";
 const NEVER_CACHE = ["/api/", "/admin", "/messages", "/bookings", "/share/", "/profile", "/dashboard", "/verify", "/checkin", "/photo"];
 const CACHE_FIRST = ["/_next/static/", "/icons/"];
@@ -41,4 +41,30 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
   }
+});
+
+// Phone notifications (Web Push): show them, and open the right page when tapped.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: "Wedaj", body: event.data ? event.data.text() : "" }; }
+  const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/";
+  event.waitUntil(self.registration.showNotification(data.title || "Wedaj", {
+    body: data.body || "",
+    tag: data.tag || undefined,
+    renotify: Boolean(data.tag),
+    icon: "/icons/192",
+    badge: "/icons/192",
+    data: { url },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+    for (const w of wins) {
+      if (new URL(w.url).origin === self.location.origin && "focus" in w) { w.navigate(url); return w.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

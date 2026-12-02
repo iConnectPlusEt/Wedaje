@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { changePasswordAction, logout, requestDeletionAction } from "@/app/actions/auth";
 import { InstallAgain } from "@/components/InstallApp";
+import { NotificationSettings } from "@/components/NotificationSettings";
 import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
@@ -26,7 +27,7 @@ export default async function ProfilePage() {
   const gallery = p ? await db.galleryPhoto.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }) : [];
   const strength = p ? profileStrength(p, !!(user.photo || user.pendingPhoto), gallery.length) : null;
   const status = { APPROVED: t("pf.idVerified"), PENDING: t("pf.idPending"), REJECTED: t("pf.idRejected") }[user.verificationStatus] ?? t("pf.idNone");
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
   const row = "flex justify-between p-4";
 
   return (
@@ -42,6 +43,8 @@ export default async function ProfilePage() {
       </section>
 
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full">{t("pf.verifyMe")}</Link>}
+
+      <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
 
       {strength && (
         <section className="card space-y-2" data-testid="profile-strength">
@@ -117,6 +120,7 @@ export default async function ProfilePage() {
         <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
       </form>
 
+      {user.role !== "COMPANION" && <Link href="/preferences" className="btn btn-ghost w-full" data-testid="profile-prefs">✨ {t("pref.row")}</Link>}
       <Link href="/how-it-works" className="btn btn-ghost w-full" data-testid="profile-how">ℹ️ {t("nav.how")}</Link>
       <InstallAgain label={t("app.installRow")} />
       <form action={logout}>

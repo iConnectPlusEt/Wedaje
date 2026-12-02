@@ -82,7 +82,8 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await visitor.getByTestId("home-search").getByRole("searchbox").press("Enter");
     await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
     await expect(visitor.getByTestId("companion-Abel")).toHaveCount(0);
-    await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-price")).toContainText("ETB/hr");
+    await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-area")).toBeVisible();
+    await expect(visitor.getByTestId("companion-Hanna")).not.toContainText("ETB"); // price comes last, on the profile
 
     await visitor.goto("/companions?q=football");
     await expect(visitor.getByTestId("companion-Abel")).toBeVisible();
@@ -99,7 +100,9 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await expect(visitor.getByTestId("no-results")).toBeVisible();
 
     await visitor.goto("/companions?sort=price");
-    const prices = (await visitor.getByTestId("card-price").allInnerTexts()).map((p) => Number(/([\d,]+) ETB/.exec(p)![1].replace(/,/g, "")));
+    const names = (await visitor.locator("[data-testid^=companion-]").evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")!.replace("companion-", ""))));
+    const rates = new Map((await db.user.findMany({ where: { name: { in: names } }, include: { profile: true } })).map((u) => [u.name, u.profile?.hourlyRate ?? 0]));
+    const prices = names.map((n) => rates.get(n)!);
     expect(prices.length).toBeGreaterThan(2);
     expect(prices).toEqual([...prices].sort((x, y) => x - y));
   });

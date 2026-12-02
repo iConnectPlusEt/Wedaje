@@ -4,6 +4,7 @@ import { isAdmin } from "./admin-access";
 import { db } from "./db";
 import { checkMessage } from "./contact-filter";
 import type { CurrentUser } from "./auth";
+import { notifyMessage } from "./notify";
 
 export class MessageError extends Error {}
 /** The message has words the safety team watches for: the sender is asked "Are you sure?" before it goes. */
@@ -63,6 +64,7 @@ export async function sendDirectMessage(user: CurrentUser, conversationId: strin
     db.directMessage.create({ data: { conversationId: c.id, senderId: user.id, text, flagged: check.flagged } }),
     db.conversation.update({ where: { id: c.id }, data: { lastMessageAt: now, ...mine } }),
   ]);
+  await notifyMessage(c.customerId === user.id ? c.companionId : c.customerId, user.name, `conv-${c.id}`, `/messages/${c.id}`, now);
   return msg;
 }
 

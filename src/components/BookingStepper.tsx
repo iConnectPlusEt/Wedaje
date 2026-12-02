@@ -8,7 +8,7 @@ export type StepperProps = {
   action: (form: FormData) => void | Promise<void>;
   companionId: string;
   companionName: string;
-  activities: { key: string; label: string; detail: string; minHours: number }[];
+  activities: { key: string; label: string; detail: string; minHours: number; rate?: number }[];
   starts: { value: string; day: string; dayLabel: string; label: string; ethiopian: string; maxHours: number }[];
   places: { id: string; name: string; tag: string; partner: boolean }[];
   pickedPlace?: string;
@@ -43,7 +43,10 @@ export function BookingStepper(p: StepperProps) {
   // Either a place from the list or one they typed (agreed in messages): name and area are enough.
   const typed = !picked && placeName.trim().length >= 3 ? { name: `${placeName.trim()} (${placeArea})` } : null;
   const where = picked ?? typed;
-  const companionFee = p.rate * h;
+  // Each activity can have its own price; 0 means "pay what you want" (agreed together, no fixed total).
+  const rate = act?.rate ?? p.rate;
+  const pwyw = rate === 0;
+  const companionFee = rate * h;
   const total = companionFee + (p.fees ? p.fees.service + p.fees.transport : 0);
   const names = [p.labels.stepActivity, p.labels.stepTime, p.labels.stepDuration, p.labels.stepPlace, p.labels.stepConfirm];
   const canNext = (step === 1 && !!act) || (step === 2 && !!chosen) || step === 3 || (step === 4 && !!where);
@@ -161,9 +164,15 @@ export function BookingStepper(p: StepperProps) {
             <p><strong>{act?.label}</strong> · {p.companionName}</p>
             <p>{chosen.label} ({chosen.ethiopian}) · {h} h</p>
             <p>{where.name}</p>
-            <p className="flex justify-between border-t border-line pt-2"><span>{etb(p.rate)} × {h} h</span><span>{etb(companionFee)}</span></p>
-            {p.fees && <p className="flex justify-between muted"><span>{p.labels.fees}</span><span>{etb(p.fees.service + p.fees.transport)}</span></p>}
-            <p className="flex justify-between text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{etb(total)}</span></p>
+            {pwyw ? (
+              <p className="flex justify-between border-t border-line pt-2 text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{p.labels.pwyw}</span></p>
+            ) : (
+              <>
+                <p className="flex justify-between border-t border-line pt-2"><span>{etb(rate)} × {h} h</span><span>{etb(companionFee)}</span></p>
+                {p.fees && <p className="flex justify-between muted"><span>{p.labels.fees}</span><span>{etb(p.fees.service + p.fees.transport)}</span></p>}
+                <p className="flex justify-between text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{etb(total)}</span></p>
+              </>
+            )}
           </div>
           <p className="text-sm">{p.fees ? p.labels.policyPaid : p.labels.policyPilot}</p>
           <label className="block text-sm">{p.labels.note}

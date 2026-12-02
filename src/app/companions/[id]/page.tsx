@@ -16,7 +16,7 @@ import { paymentsMode } from "@/lib/config";
 import { canSeePhoto, photoUrl } from "@/lib/photos";
 import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
-import { formatEtb } from "@/lib/pricing";
+import { formatEtb, priceFor } from "@/lib/pricing";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -88,7 +88,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   ];
   const age = u.birthDate ? ageOn(u.birthDate, now) : ageFrom(p.birthYear, now);
   const newBadge = null;
-  const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("pp.idOk")} perHour={t("tile.hr")} lang={lang} />;
+  const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("pp.idOk")} />;
   const signupHref = `/signup?next=${encodeURIComponent(`/companions/${u.id}`)}`;
 
   return (
@@ -119,7 +119,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         )}
         <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
       </div>
-      <BookBar price={`${formatEtb(p.hourlyRate, lang)}/${t("tile.hr")}`} label={t("pp.book")}
+      <BookBar label={t("pp.book")}
         message={
           me ? (
             <form action={startConversationAction}>
@@ -130,6 +130,21 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         } />
       <WhatWeCanDo p={p} lang={lang} t={t} />
       <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
+
+      {/* Price comes last: people get to know the person first. */}
+      <section className="space-y-2" data-testid="price-section">
+        <h2 className="text-xl font-bold">{t("price.title")}</h2>
+        <ul className="ios-group text-[15px]">
+          <li className="flex justify-between gap-4 px-4 py-3"><span>{t("price.main")}</span><strong>{formatEtb(p.hourlyRate, lang)}/{t("tile.hr")}</strong></li>
+          {categories.filter((c) => priceFor(p, c) !== p.hourlyRate).map((c) => (
+            <li key={c} className="flex justify-between gap-4 px-4 py-3" data-testid={`price-row-${c}`}>
+              <span>{CATEGORIES[c].icon} {lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>
+              <strong>{priceFor(p, c) === 0 ? t("price.pwyw") : `${formatEtb(priceFor(p, c), lang)}/${t("tile.hr")}`}</strong>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted">{t("price.note")}</p>
+      </section>
 
       <section id="book" className="scroll-mt-4">
         <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
@@ -145,7 +160,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             action={requestBookingAction}
             companionId={u.id}
             companionName={u.name}
-            activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours }))}
+            activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours, rate: priceFor(p, c) }))}
             starts={starts}
             areas={[...p.areas.split(",").filter(Boolean), ...AREAS.filter((a) => !p.areas.split(",").includes(a))]}
             places={[...partnerVenues, ...publicPlaces].slice(0, 10).map((v) => ({ id: v.id, name: `${v.name} (${v.area})`, partner: v.partner, tag: v.partner ? t("profile.partnerVenues") : v.checked ? t("profile.publicPlaces") : t("booking.newPlace") }))}
@@ -160,7 +175,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
               addPlace: t("profile.addPlace"), placeHelp: t("place.help"), placeName: t("place.name"), placeArea: t("place.area"),
               placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
               policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
-              back: t("step.back"), next: t("step.next"), send: t("profile.send"),
+              back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
             }}
           />
         )}

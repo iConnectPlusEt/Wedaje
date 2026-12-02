@@ -30,6 +30,14 @@ model User {
   pendingPhoto       String? // new photo waiting for the safety team to compare it with the ID selfie / current photo
   photoStatus        String    @default("NONE") // NONE | PENDING | APPROVED | REJECTED: result shown to the owner
   birthDate          DateTime? // full date of birth (18+ to the day); compared with the ID by the safety team
+  likes              String    @default("") // "What do you like?": activity keys, comma-separated
+  interests          String    @default("") // free interest tags, comma-separated
+  prefLanguages      String    @default("")
+  prefArea           String?
+  budget             Int? // most they want to pay per hour (only adds points, never hides anyone)
+  prefsSetAt         DateTime?
+  telegramChatId     String? // set when they tap Start in the Wedaj Telegram bot; alerts go there
+  telegramLinkCode   String?   @unique // one-time code inside the t.me/<bot>?start=<code> link
   createdAt          DateTime  @default(now())
 
   profile             CompanionProfile?
@@ -112,7 +120,8 @@ model CompanionProfile {
   categories              String // comma-separated category keys
   languages               String // comma-separated
   areas                   String // comma-separated
-  hourlyRate              Int // ETB
+  hourlyRate              Int // ETB, the main price per hour
+  activityPrices          String    @default("") // JSON {"COFFEE":300,"EVENT":0}: a different price per activity; 0 = pay what you want
   womenOnly               Boolean        @default(false)
   available               Boolean        @default(true)
   avatarHue               Int            @default(200) // placeholder illustration colour
@@ -202,6 +211,7 @@ model Booking {
   respondedAt        DateTime? // when the companion accepted, declined or suggested a time
   proposedStartAt    DateTime? // companion suggested another time; the customer accepts or not
   cancelReason       String?
+  reminderSentAt     DateTime? // the 1-hour reminder went out (sent once)
   createdAt          DateTime  @default(now())
 
   payment  Payment?
@@ -278,6 +288,7 @@ model SafetyAlert {
   lat       Float?
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED
+  notifiedAt DateTime? // when the safety team was told (Telegram / phone); empty = still to send
   createdAt DateTime @default(now())
 }
 
@@ -315,4 +326,23 @@ model MeetingLocation {
   at        DateTime @default(now())
 
   @@unique([bookingId, userId])
+}
+
+/// Settings changed from the admin pages (for example the Telegram bot token, stored encrypted).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+/// A phone or browser that turned on notifications (Web Push).
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
 }

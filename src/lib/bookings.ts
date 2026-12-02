@@ -2,7 +2,7 @@ import { isAdmin } from "./admin-access";
 // Booking workflow on top of the database. Every function checks who is acting.
 import { db } from "./db";
 import { requestExpiry, validateBooking } from "./booking-rules";
-import { priceBooking } from "./pricing";
+import { priceBooking, priceFor } from "./pricing";
 import { nextEscrowStatus, type EscrowStatus, type EscrowEvent } from "./escrow";
 import { addHours } from "./time";
 import { purgeOldLocations } from "./live-location";
@@ -11,6 +11,7 @@ import { paymentsMode } from "./config";
 import { checkinProblem } from "./geo";
 import { feeFor, feeSummary, meetingEnd, shouldAutoComplete, canReportNotHappened } from "./fees";
 import type { CurrentUser } from "./auth";
+import { notifyBooking, notifySafetyAlert } from "./notify";
 
 export class BookingError extends Error {}
 
@@ -72,8 +73,8 @@ export async function requestBooking(
     companionBookings,
   });
   if (errors.length) throw new BookingError(errors.join(" "));
-  const price = priceBooking(companion.profile!.hourlyRate, input.hours);
-  return db.booking.create({
+  const price = priceBooking(priceFor(companion.profile!, input.category), input.hours);
+  const created = await db.booking.create({
     data: {
       customerId: user.id,
       companionId: companion.id,
@@ -91,6 +92,8 @@ export async function requestBooking(
       wedajFee: paymentsMode() === "off" ? feeFor(price.companionFee) : 0,
     },
   });
+  await notifyBooking(created.id, "BOOKING_REQUEST", user.id);
+  return created;
 }
 
 /** A companion's Wedaj fees: what they owe and whether they are paused for not paying. */
@@ -117,6 +120,7 @@ export async function respondToBooking(user: CurrentUser, bookingId: string, acc
     throw new BookingError("Please pay your Wedaj fee first (see your dashboard). You can accept requests again as soon as it is confirmed.");
   }
   await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmedStatus() : "DECLINED", respondedAt: now } });
+  await notifyBooking(b.id, accept ? "BOOKING_ACCEPTED" : "BOOKING_DECLINED", user.id);
 }
 
 /** The companion suggests another start time; the request waits for the customer's answer. */
@@ -132,6 +136,7 @@ export async function suggestTime(user: CurrentUser, bookingId: string, startAt:
   }).filter((e) => e !== "Verify your ID before booking.");
   if (errors.length) throw new BookingError(errors.join(" "));
   await db.booking.update({ where: { id: b.id }, data: { proposedStartAt: startAt, respondedAt: now, expiresAt: requestExpiry(now, startAt) } });
+  await notifyBooking(b.id, "TIME_SUGGESTED", user.id);
 }
 
 /** The customer accepts or turns down the companion's suggested time. */
@@ -145,6 +150,7 @@ export async function answerSuggestion(user: CurrentUser, bookingId: string, acc
   } else {
     await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", cancelReason: "The suggested time didn't suit the customer.", endedById: user.id } });
   }
+  await notifyBooking(b.id, accept ? "BOOKING_ACCEPTED" : "BOOKING_CANCELLED", user.id);
 }
 
 /** Requests nobody answered in time expire, so nobody waits forever (Booking Commitment). Safe to call often. */
@@ -163,12 +169,14 @@ export async function cancelBooking(user: CurrentUser, bookingId: string, now = 
   if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Only the people in this booking can cancel it.");
   if (b.status === "REQUESTED" || b.status === "ACCEPTED") {
     await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
+    await notifyBooking(b.id, "BOOKING_CANCELLED", user.id);
     return;
   }
   if (b.status === "PAID") {
     if (now >= b.startAt) throw new BookingError("The meeting has started. Use Leave now or report a no-show instead.");
     if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
     await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
+    await notifyBooking(b.id, "BOOKING_CANCELLED", user.id);
     return;
   }
   throw new BookingError("This booking can't be cancelled now.");
@@ -178,7 +186,7 @@ export async function cancelBooking(user: CurrentUser, bookingId: string, now = 
 export async function markPaid(bookingId: string, provider: "MOCK" | "CHAPA", ref: string) {
   const b = await db.booking.findUniqueOrThrow({ where: { id: bookingId }, include: { companion: { include: { profile: true } } } });
   if (b.status !== "ACCEPTED") return;
-  const price = priceBooking(b.companion.profile!.hourlyRate, b.hours);
+  const price = priceBooking(priceFor(b.companion.profile!, b.category), b.hours);
   await db.$transaction([
     db.payment.upsert({
       where: { bookingId: b.id },
@@ -223,7 +231,10 @@ export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SO
       update: { lat: lat!, lng: lng!, at: now },
     });
   }
-  return db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null } });
+  const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null } });
+  // The safety team is told straight away (Telegram and phone). "I need to leave" is never sent to the other person.
+  await notifySafetyAlert(alert.id);
+  return alert;
 }
 
 export const raiseSos = (user: CurrentUser, bookingId: string, lat?: number, lng?: number) => raiseAlert(user, bookingId, "SOS", lat, lng);
@@ -272,7 +283,8 @@ export async function sweepMissedCheckins(now = new Date()) {
   for (const b of live) {
     const due = new Date(halfwayTime(b).getTime() + MISSED_CHECKIN_GRACE_MINUTES * 60_000);
     if (now > due && b.alerts.length === 0) {
-      await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
+      const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
+      await notifySafetyAlert(alert.id);
     }
   }
 }
