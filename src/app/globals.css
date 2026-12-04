@@ -110,6 +110,9 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .label { display: block; font-weight: 600; margin-bottom: var(--space-xs); }
 .field { margin-bottom: var(--space-md); }
 .muted { color: var(--color-muted); }
+/* Chart hover columns: invisible until pointed at, then a faint band marks the day the tooltip describes. */
+.chart-hit { fill: transparent; }
+.chart-hit:hover { fill: color-mix(in oklab, var(--color-ink) 6%, transparent); }
 }
 
 /* Phones: the top bar and the bottom tab bar (plus the Book bar) are fixed, so anything scrolled to must stay clear of them. */

@@ -13,10 +13,12 @@ import { REPORT_REPLY_MINUTES, ageOn } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatAddis } from "@/lib/time";
 import { formatEtb } from "@/lib/pricing";
+import { loadOverview, parseRange } from "@/lib/admin-stats";
+import { AdminOverview } from "@/components/admin/Overview";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const me = await requireUser("/admin");
   if (!isAdmin(me)) {
     // Logged in, but not with the safety-team account: say so instead of silently going home.
@@ -38,6 +40,7 @@ export default async function AdminPage() {
   
   await sweepMissedCheckins();
   const telegram = await telegramBot();
+  const overview = await loadOverview(parseRange((await searchParams).range));
 
   const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs, unpaidFees, paidThisMonth] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
@@ -149,6 +152,8 @@ export default async function AdminPage() {
           </ul>
         )}
       </section>
+
+      <AdminOverview o={overview} />
 
       <section data-testid="admin-verifications">
         <h2 className="mb-2 text-xl font-bold">ID checks waiting ({verifications.length})</h2>
