@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Inter, Noto_Sans_Ethiopic } from "next/font/google";
+import { Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
@@ -11,9 +11,7 @@ import { unreadCount } from "@/lib/messages";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["700", "800"] });
-const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"], weight: ["400", "500", "700"] });
+const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"], weight: ["500", "600"] });
 
 export const SITE_URL = process.env.URL ?? "https://wedaj.netlify.app";
 
@@ -35,13 +33,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#fbf7f0" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f8f5ec" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { t, lang } = await getT();
   const user = await getCurrentUser();
   return (
-    <html lang={lang} className={`${inter.variable} ${bricolage.variable} ${ethiopic.variable}`}>
+    <html lang={lang} className={ethiopic.variable}>
+      <head>
+        {/* Chillax, Hum's one face, from Fontshare (free for commercial use). Amharic falls back to Noto Sans Ethiopic. */}
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" />
+      </head>
       <body className="min-h-screen antialiased">
         {DEMO_MODE ? (
           <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">

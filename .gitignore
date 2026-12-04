@@ -55,3 +55,6 @@ next-env.d.ts
 /prisma/schema.postgres.prisma
 .neon
 shadow.db*
+
+# Hallmark design-run records and screenshots
+.hallmark/

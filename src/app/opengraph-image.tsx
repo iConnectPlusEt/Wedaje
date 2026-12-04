@@ -9,7 +9,7 @@ export const contentType = "image/png";
 export default function OpengraphImage() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: 80, background: BRAND.cream, color: BRAND.buna }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: 80, background: BRAND.paper, color: BRAND.buna }}>
         <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
           <svg width="128" height="128" viewBox="0 0 64 64">
             <rect width="64" height="64" rx="18" fill={BRAND.green} />

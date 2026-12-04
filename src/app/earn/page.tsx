@@ -43,9 +43,9 @@ export default async function EarnPage() {
         <div className="space-y-3">
           {CATEGORY_GROUPS.map((g) => (
             <div key={g.key}>
-              <h3 className="mb-1 text-sm font-bold text-muted">{g.icon} {lang === "am" ? g.labelAm : g.label}</h3>
+              <h3 className="mb-1 text-sm font-bold text-muted">{lang === "am" ? g.labelAm : g.label}</h3>
               <div className="flex flex-wrap gap-2">
-                {g.items.map((k) => <span key={k} className="rounded-full border border-line bg-white px-3 py-1 text-sm">{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>)}
+                {g.items.map((k) => <span key={k} className="rounded-full border border-line bg-white px-3 py-1 text-sm">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>)}
               </div>
             </div>
           ))}

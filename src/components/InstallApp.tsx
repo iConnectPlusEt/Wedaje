@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
+import { Icon } from "@/components/Icon";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 const KEY = "wedaj-install-dismissed";
@@ -65,7 +66,7 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
 export function InstallAgain({ label, className = "btn btn-ghost w-full" }: { label: string; className?: string }) {
   return (
     <button type="button" className={className} onClick={() => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } window.dispatchEvent(new Event("wedaj:install")); }} data-testid="install-again">
-      📲 {label}
+      <Icon name="download" />{label}
     </button>
   );
 }

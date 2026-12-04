@@ -7,12 +7,12 @@ import { CATEGORIES } from "@/lib/constants";
 import { formatEtb } from "@/lib/pricing";
 
 const EXAMPLES = [
-  { k: "GUIDE", icon: "🏙️", key: "ex.guide" },
-  { k: "CONVERSATION", icon: "🗣️", key: "ex.english" },
-  { k: "EVENT", icon: "🎉", key: "ex.event" },
-  { k: "AIRPORT", icon: "✈️", key: "ex.airport" },
-  { k: "CLINIC", icon: "🏥", key: "ex.clinic" },
-  { k: "FOOD", icon: "🍲", key: "ex.food" },
+  { k: "GUIDE", key: "ex.guide" },
+  { k: "CONVERSATION", key: "ex.english" },
+  { k: "EVENT", key: "ex.event" },
+  { k: "AIRPORT", key: "ex.airport" },
+  { k: "CLINIC", key: "ex.clinic" },
+  { k: "FOOD", key: "ex.food" },
 ] as const;
 
 export function ExampleCards({ all, t, lang }: { all: ListedCompanion[]; t: T; lang: string }) {
@@ -24,11 +24,10 @@ export function ExampleCards({ all, t, lang }: { all: ListedCompanion[]; t: T; l
         const href = offering.length ? `/companions?category=${e.k}` : `/request?activity=${e.k}`;
         return (
           <li key={e.k} className="w-[70%] shrink-0 snap-start sm:w-auto">
-            <Link href={href} className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-white p-4 shadow-sm hover:border-brand" data-testid={`example-${e.k}`}>
-              <span className="text-3xl" aria-hidden="true">{e.icon}</span>
-              <strong className="leading-snug">“{t(e.key)}”</strong>
+            <Link href={href} className="flex h-full flex-col gap-2 rounded-[var(--radius-card)] border border-line bg-card p-4 shadow-[var(--shadow-card)] transition-colors hover:border-brand" data-testid={`example-${e.k}`}>
+              <strong className="font-display text-lg leading-snug">“{t(e.key)}”</strong>
               <span className="mt-auto text-sm text-muted">
-                {lang === "am" ? CATEGORIES[e.k].labelAm : CATEGORIES[e.k].label} · {from != null
+                <span className="block">{lang === "am" ? CATEGORIES[e.k].labelAm : CATEGORIES[e.k].label}</span>{from != null
                   ? `${t("ex.from")} ${formatEtb(from, lang)} ${t("browse.perHour")}`
                   : `${t("ex.fromAbout")} ${formatEtb(400, lang)} ${t("browse.perHour")}`}
               </span>

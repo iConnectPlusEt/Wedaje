@@ -41,9 +41,9 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
       <div className="space-y-3">
         {CATEGORY_GROUPS.map((g) => (
           <div key={g.key}>
-            <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{g.icon} {lang === "am" ? g.labelAm : g.label}</p>
+            <p className="mb-1 text-sm font-medium text-muted">{lang === "am" ? g.labelAm : g.label}</p>
             <Chips name="categories" selected={picked}
-              options={g.items.map((k) => ({ value: k, label: `${CATEGORIES[k].icon} ${lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}` }))} />
+              options={g.items.map((k) => ({ value: k, label: `$${lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}` }))} />
           </div>
         ))}
       </div>
@@ -72,7 +72,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
       <ul className="bg-white">
         {offered.map((k) => (
           <li key={k} className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-2.5">
-            <span className="min-w-0 flex-1 text-sm">{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
+            <span className="min-w-0 flex-1 text-sm">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
             <input name={`price_${k}`} type="number" inputMode="numeric" min={MIN_RATE} max={MAX_RATE} step={1} placeholder={String(p?.hourlyRate ?? "")}
               defaultValue={own[k] ? own[k] : ""} aria-label={`${CATEGORIES[k].label} price`} className="!min-h-10 !w-28" data-testid={`price-${k}`} />
             <label className="flex items-center gap-1 text-xs"><input type="checkbox" name={`pwyw_${k}`} defaultChecked={own[k] === 0} className="h-4 w-4" data-testid={`pwyw-${k}`} /> {t("price.pwyw")}</label>

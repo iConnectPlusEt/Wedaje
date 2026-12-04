@@ -94,7 +94,7 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
         {cats.map((k) => (
           <li key={k} className="card flex items-center justify-between gap-3 !p-3">
             <span>
-              <strong className="block"><span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
+              <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
               <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
             </span>
           </li>

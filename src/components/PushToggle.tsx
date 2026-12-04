@@ -2,6 +2,7 @@
 
 // "Turn on phone notifications" (Web Push). On iPhone this only works once Wedaj is on the Home Screen (iOS 16.4+).
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 type State = "loading" | "unsupported" | "ios" | "blocked" | "off" | "on" | "busy";
 
@@ -60,20 +61,20 @@ export function PushToggle({ publicKey, labels }: {
   }
 
   if (state === "loading") return <div className="h-11" aria-hidden="true" />;
-  if (state === "ios") return <p className="text-sm muted" data-testid="push-ios">📱 {labels.ios}</p>;
+  if (state === "ios") return <p className="text-sm muted" data-testid="push-ios">{labels.ios}</p>;
   if (state === "unsupported") return <p className="text-sm muted" data-testid="push-unsupported">{labels.unsupported}</p>;
   if (state === "blocked") return <p className="text-sm muted" data-testid="push-blocked">{labels.blocked}</p>;
   if (state === "on") {
     return (
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-brand" data-testid="push-on">🔔 {labels.on}</span>
+        <span className="text-sm font-medium text-brand" data-testid="push-on"><Icon name="bell" className="mr-1.5 inline" />{labels.on}</span>
         <button type="button" onClick={turnOff} className="text-sm text-muted underline">{labels.turnOff}</button>
       </div>
     );
   }
   return (
     <button type="button" onClick={turnOn} disabled={state === "busy"} className="btn btn-secondary w-full" data-testid="push-on-button">
-      🔔 {labels.turnOn}
+      <Icon name="bell" />{labels.turnOn}
     </button>
   );
 }

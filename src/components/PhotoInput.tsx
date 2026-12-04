@@ -4,6 +4,7 @@
 // (usually 200–500 KB) in the browser before the form is sent, so big camera photos and HEIC files upload fine.
 // If the browser can't shrink it, the original file is sent and the server checks it.
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 const MAX_SIDE = 1600;
 
@@ -114,10 +115,10 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   const cameraLabel = texts.camera ?? DEFAULT_TEXTS.camera;
   return (
     <div className="field">
-      <label htmlFor={name} className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-line bg-white p-3">
+      <label htmlFor={name} className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-edge bg-card p-3">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft text-2xl" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : "📷"}
+          {preview ? <img src={preview} alt="" className="h-full w-full object-cover" /> : <Icon name="camera" size={28} className="text-muted" />}
         </span>
         <span>
           <strong className="block">{label}</strong>
@@ -127,8 +128,8 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
       <input ref={input} id={name} name={name} type="file" accept="image/*" required={required}
         onChange={onChange} className="sr-only" data-testid={testId} />
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <label htmlFor={name} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-gallery` : undefined}>🖼️ {gallery}</label>
-        <label htmlFor={`${name}-camera`} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-camera` : undefined}>📷 {cameraLabel}</label>
+        <label htmlFor={name} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-gallery` : undefined}><Icon name="image" />{gallery}</label>
+        <label htmlFor={`${name}-camera`} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-camera` : undefined}><Icon name="camera" />{cameraLabel}</label>
       </div>
       <input ref={camera} id={`${name}-camera`} type="file" accept="image/*" capture={capture ?? "user"} onChange={onCamera} className="sr-only" tabIndex={-1} aria-hidden="true" />
     </div>

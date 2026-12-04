@@ -142,7 +142,7 @@ export function BookingStepper(p: StepperProps) {
           </div>
           {p.places.length > 0 && (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted">{p.labels.orPick}</p>
+              <p className="text-sm font-medium text-muted">{p.labels.orPick}</p>
               <div className="flex flex-wrap gap-2">
                 {p.places.map((x) => (
                   <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); }} data-testid="place-option"

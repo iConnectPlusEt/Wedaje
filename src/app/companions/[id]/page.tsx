@@ -112,10 +112,10 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         {me ? (
           <form action={startConversationAction} className="flex-1">
             <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-secondary w-full" data-testid="message-btn">💬 {t("msg.button")} {u.name}</button>
+            <button className="btn btn-secondary w-full" data-testid="message-btn">{t("msg.button")} {u.name}</button>
           </form>
         ) : (
-          <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">💬 {t("msg.button")} {u.name}</Link>
+          <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">{t("msg.button")} {u.name}</Link>
         )}
         <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
       </div>
@@ -124,9 +124,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           me ? (
             <form action={startConversationAction}>
               <input type="hidden" name="companionId" value={u.id} />
-              <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">💬 {t("msg.button")}</button>
+              <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</button>
             </form>
-          ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">💬 {t("msg.button")}</Link>
+          ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</Link>
         } />
       <WhatWeCanDo p={p} lang={lang} t={t} />
       <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
@@ -138,7 +138,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           <li className="flex justify-between gap-4 px-4 py-3"><span>{t("price.main")}</span><strong>{formatEtb(p.hourlyRate, lang)}/{t("tile.hr")}</strong></li>
           {categories.filter((c) => priceFor(p, c) !== p.hourlyRate).map((c) => (
             <li key={c} className="flex justify-between gap-4 px-4 py-3" data-testid={`price-row-${c}`}>
-              <span>{CATEGORIES[c].icon} {lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>
+              <span>{lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>
               <strong>{priceFor(p, c) === 0 ? t("price.pwyw") : `${formatEtb(priceFor(p, c), lang)}/${t("tile.hr")}`}</strong>
             </li>
           ))}

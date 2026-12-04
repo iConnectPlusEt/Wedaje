@@ -19,7 +19,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
           <label className="label" htmlFor="activity">{t("cc.what")}</label>
           <select id="activity" name="activity" defaultValue={activity ?? ""}>
             <option value="">{t("cc.other")}</option>
-            {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</option>)}
+            {CATEGORY_KEYS.map((k) => <option key={k} value={k}>{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</option>)}
           </select>
           <input name="activityOther" type="text" maxLength={60} className="mt-2" placeholder={t("cc.otherPh")} aria-label={t("cc.other")} />
         </div>

@@ -2,6 +2,7 @@
 
 // Check in at a public place with the phone's location (there is no counter code there).
 import { useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 export function LocationCheckin({ action, bookingId, labels }: {
   action: (form: FormData) => void | Promise<void>;
@@ -34,7 +35,7 @@ export function LocationCheckin({ action, bookingId, labels }: {
       <input ref={lat} type="hidden" name="lat" defaultValue="" />
       <input ref={lng} type="hidden" name="lng" defaultValue="" />
       <button type="button" className="btn btn-primary w-full" onClick={locate} disabled={state === "locating"}>
-        📍 {state === "locating" ? labels.locating : labels.button}
+        <Icon name="pin" />{state === "locating" ? labels.locating : labels.button}
       </button>
       {state === "denied" && <p className="text-sm text-danger">{labels.denied}</p>}
     </form>

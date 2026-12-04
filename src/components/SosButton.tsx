@@ -4,6 +4,7 @@
 // turns on live location for the trusted contact, and shows big call buttons.
 // "I need to leave" sends a quiet alert; the safety team calls with a reason to go. The other person sees nothing.
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 const HOLD_MS = 2000;
 
@@ -75,8 +76,8 @@ export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string
       {state === "sent" ? (
         <div className="space-y-2">
           <p role="status" className="font-bold text-danger" data-testid="sos-sent">{labels.sent}</p>
-          <a href="tel:991" className="btn btn-danger w-full text-lg" data-testid="call-police">📞 {labels.callPolice}</a>
-          <a href={tel(wedajPhone)} className="btn btn-secondary w-full text-lg" data-testid="call-wedaj">📞 {labels.callWedaj} {wedajPhone}</a>
+          <a href="tel:991" className="btn btn-danger w-full text-lg" data-testid="call-police"><Icon name="phone" />{labels.callPolice}</a>
+          <a href={tel(wedajPhone)} className="btn btn-secondary w-full text-lg" data-testid="call-wedaj"><Icon name="phone" />{labels.callWedaj} {wedajPhone}</a>
         </div>
       ) : (
         <button
@@ -88,8 +89,8 @@ export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string
           aria-label={`${labels.sos}. ${armed ? labels.confirm : labels.hold}`}
           data-testid="sos-button"
         >
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 bg-black/25" style={{ width: `${progress * 100}%` }} />
-          <span className="relative">🆘 {labels.sos} · {state === "sending" ? "…" : armed ? labels.confirm : labels.hold}</span>
+          <span aria-hidden="true" className="absolute inset-0 origin-left bg-ink/25" style={{ transform: `scaleX(${progress})` }} />
+          <span className="relative flex flex-col items-center leading-tight"><span>{labels.sos}</span><span className="text-sm font-medium">{state === "sending" ? "…" : armed ? labels.confirm : labels.hold}</span></span>
         </button>
       )}
       {state === "error" && <p role="alert" className="text-danger">{labels.error} <a className="underline" href="tel:991">991</a></p>}

@@ -8,6 +8,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { cardPhoto } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
+import { Icon } from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <Link href="/companions" className={`${chip} !bg-ink !text-white`}>{t("search.all")}</Link>
           {QUICK.map((k) => (
             <Link key={k} href={`/companions?category=${k}`} className={chip} data-testid={`quick-${k}`}>
-              {CATEGORIES[k].icon} {t(`quick.${k}`)}
+              {t(`quick.${k}`)}
             </Link>
           ))}
           <Link href="/experiences" className={chip}>{t("home4.more")}</Link>
@@ -70,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
       {isCustomer && !hasPrefs(viewer!) && (
         <Link href="/preferences" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="prefs-nudge">
-          <span>✨ {t("pref.nudge")}</span><span aria-hidden="true">›</span>
+          <span className="flex items-center gap-2"><Icon name="heart" />{t("pref.nudge")}</span>
         </Link>
       )}
       {isCustomer && hasPrefs(viewer!) && (
