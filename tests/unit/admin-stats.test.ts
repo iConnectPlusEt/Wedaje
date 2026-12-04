@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { change, countByDay, dayKey, dayKeys, outcomes, parseRange, topActivities } from "@/lib/admin-stats";
+import { change, countByDay, dayKey, dayKeys, outcomes, parseRange, periodStart, topActivities } from "@/lib/admin-stats";
 
 describe("admin overview numbers", () => {
   it("counts a day in Addis time, not UTC", () => {
@@ -13,6 +13,13 @@ describe("admin overview numbers", () => {
     expect(keys).toHaveLength(7);
     expect(keys[0]).toBe("2026-11-28");
     expect(keys[6]).toBe("2026-12-04");
+  });
+
+  it("starts the period at Addis midnight of the first charted day", () => {
+    const now = new Date("2026-12-04T09:00:00Z");
+    // 7 days ending 4 Dec start at 00:00 Addis on 28 Nov = 21:00 UTC on 27 Nov.
+    expect(periodStart(7, now).toISOString()).toBe("2026-11-27T21:00:00.000Z");
+    expect(dayKey(periodStart(7, now))).toBe(dayKeys(7, now)[0]);
   });
 
   it("buckets dates by day and ignores ones outside the range", () => {

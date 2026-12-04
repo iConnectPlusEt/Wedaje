@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, newPage } from "./helpers";
+import { PASSWORD, login, newPage } from "./helpers";
 
 test("the admin finds a local friend on the People page, disapproves them, then approves them again", async ({ browser, baseURL }) => {
   const admin = await newPage(browser, baseURL!);
@@ -48,4 +48,15 @@ test("a local friend can't open the People page", async ({ browser, baseURL }) =
   await login(p, "0911000001");
   await p.goto("/admin/people");
   await expect(p.getByTestId("people-admin")).toHaveCount(0);
+});
+
+test("opening People while logged out returns there after logging in", async ({ browser, baseURL }) => {
+  const p = await newPage(browser, baseURL!);
+  await p.goto("/admin/people");
+  await expect(p).toHaveURL(/\/login\?next=%2Fadmin%2Fpeople/);
+  await p.getByLabel(/phone number or email/i).fill("admin@wedaj.demo");
+  await p.getByLabel(/password/i).first().fill(PASSWORD);
+  await p.getByRole("button", { name: /log in/i }).first().click();
+  await expect(p).toHaveURL(/\/admin\/people$/);
+  await expect(p.getByTestId("people-admin")).toBeVisible();
 });

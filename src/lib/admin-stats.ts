@@ -18,6 +18,12 @@ export function dayKey(d: Date): string {
 }
 
 /** The last `days` Addis days, oldest first, ending today. */
+/** Midnight (Addis) at the start of the first of the last `days` days, as a UTC moment. */
+export function periodStart(days: number, now: Date): Date {
+  const first = dayKey(new Date(now.getTime() - (days - 1) * DAY));
+  return new Date(new Date(`${first}T00:00:00Z`).getTime() - ADDIS);
+}
+
 export function dayKeys(days: number, now: Date): string[] {
   return Array.from({ length: days }, (_, i) => dayKey(new Date(now.getTime() - (days - 1 - i) * DAY)));
 }
@@ -46,7 +52,7 @@ const OUTCOMES: { label: string; statuses: string[] }[] = [
   { label: "Met", statuses: HELD },
   { label: "Meeting now", statuses: ["IN_PROGRESS"] },
   { label: "Accepted, not met yet", statuses: ["ACCEPTED", "PAID"] },
-  { label: "Waiting for an answer", statuses: ["REQUESTED", "TIME_SUGGESTED"] },
+  { label: "Waiting for an answer", statuses: ["REQUESTED"] },
   { label: "Declined", statuses: ["DECLINED"] },
   { label: "Expired (no answer)", statuses: ["EXPIRED"] },
   { label: "Cancelled", statuses: ["CANCELLED", "CANCELLED_BEFORE_START"] },
@@ -72,14 +78,15 @@ export function topActivities(categories: string[], keep = 6): { label: string; 
 export type Overview = Awaited<ReturnType<typeof loadOverview>>;
 
 export async function loadOverview(range: Range, now = new Date()) {
-  const start = new Date(now.getTime() - range * DAY);
-  const prevStart = new Date(now.getTime() - 2 * range * DAY);
+  // Whole Addis days: the headline numbers and the daily charts count exactly the same bookings.
+  const start = periodStart(range, now);
+  const prevStart = new Date(start.getTime() - range * DAY);
   const inPrev = (d: Date) => d >= prevStart && d < start;
   const inCur = (d: Date) => d >= start;
 
   const [users, bookings, reviews, alerts, friends, approved, withPhoto, available, recent] = await Promise.all([
     db.user.findMany({ where: { role: { not: "ADMIN" }, createdAt: { gte: prevStart } }, select: { createdAt: true, role: true } }),
-    db.booking.findMany({ where: { createdAt: { gte: prevStart } }, select: { createdAt: true, startAt: true, status: true, category: true, total: true, wedajFee: true } }),
+    db.booking.findMany({ where: { createdAt: { gte: prevStart } }, select: { createdAt: true, startAt: true, status: true, category: true, total: true, wedajFee: true, respondedAt: true } }),
     db.review.findMany({ where: { createdAt: { gte: prevStart } }, select: { createdAt: true, stars: true } }),
     db.safetyAlert.findMany({ where: { createdAt: { gte: prevStart } }, select: { createdAt: true, type: true } }),
     db.user.count({ where: { role: "COMPANION", banned: false } }),
@@ -98,8 +105,11 @@ export async function loadOverview(range: Range, now = new Date()) {
   const held = (list: typeof bookings) => list.filter((b) => HELD.includes(b.status));
   const fees = (list: typeof bookings) => held(list).reduce((s, b) => s + b.wedajFee, 0);
   const value = (list: typeof bookings) => held(list).reduce((s, b) => s + b.total, 0);
-  const answered = cur.bookings.filter((b) => !["REQUESTED", "TIME_SUGGESTED", "EXPIRED"].includes(b.status));
-  const accepted = answered.filter((b) => !["DECLINED"].includes(b.status));
+  // Only requests the local friend actually answered yes or no to. A customer cancelling first, or a request
+  // left to expire, is not an answer. Suggesting another time sets respondedAt but leaves the booking REQUESTED:
+  // that is not a yes or a no yet.
+  const answered = cur.bookings.filter((b) => b.respondedAt && b.status !== "REQUESTED");
+  const accepted = answered.filter((b) => b.status !== "DECLINED");
 
   const keys = dayKeys(range, now);
   return {
@@ -107,10 +117,10 @@ export async function loadOverview(range: Range, now = new Date()) {
     from: start,
     to: now,
     kpis: {
-      signups: { value: cur.users.length, change: change(cur.users.length, prev.users.length), friends: cur.users.filter((u) => u.role === "COMPANION").length },
-      requests: { value: cur.bookings.length, change: change(cur.bookings.length, prev.bookings.length) },
-      held: { value: held(cur.bookings).length, change: change(held(cur.bookings).length, held(prev.bookings).length) },
-      fees: { value: fees(cur.bookings), change: change(fees(cur.bookings), fees(prev.bookings)), meetingValue: value(cur.bookings) },
+      signups: { value: cur.users.length, prev: prev.users.length, change: change(cur.users.length, prev.users.length), friends: cur.users.filter((u) => u.role === "COMPANION").length },
+      requests: { value: cur.bookings.length, prev: prev.bookings.length, change: change(cur.bookings.length, prev.bookings.length) },
+      held: { value: held(cur.bookings).length, prev: held(prev.bookings).length, change: change(held(cur.bookings).length, held(prev.bookings).length) },
+      fees: { value: fees(cur.bookings), prev: fees(prev.bookings), change: change(fees(cur.bookings), fees(prev.bookings)), meetingValue: value(cur.bookings) },
     },
     side: {
       rating: cur.reviews.length ? Math.round((cur.reviews.reduce((s, r) => s + r.stars, 0) / cur.reviews.length) * 10) / 10 : null,

@@ -29,6 +29,9 @@ describe("notification texts", () => {
       { kind: "TIME_SUGGESTED", bookingId: "b", by: "A", when: "w" },
       { kind: "BOOKING_CANCELLED", bookingId: "b", by: "A", when: "w" },
       { kind: "REMINDER", bookingId: "b", with: "A", when: "w", place: "Tomoca" },
+      { kind: "ID_APPROVED", companion: true },
+      { kind: "ID_APPROVED", companion: false },
+      { kind: "ID_REJECTED" },
     ] as const;
     for (const e of events) {
       expect(notificationText(e, "en").title).toMatch(/[a-z]/i);

@@ -13,6 +13,13 @@ import { makeVenueCode } from "@/lib/admin-setup";
 import { validLatLng } from "@/lib/geo";
 import { coordinatesFromMapsLink } from "@/lib/maps-link";
 import { backWith, str } from "./helpers";
+import { notifyUser } from "@/lib/notify";
+
+/** Tell the person (Telegram / phone, if they connected one) that their ID was approved or not. Never throws. */
+async function tellIdDecision(userId: string, approve: boolean) {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
+  await notifyUser(userId, approve ? { kind: "ID_APPROVED", companion: u?.role === "COMPANION" } : { kind: "ID_REJECTED" });
+}
 
 /** Where an admin form returns to: its own `back` field when that is an /admin page, otherwise /admin. */
 function backTo(form: FormData): string {
@@ -44,6 +51,7 @@ export async function reviewVerificationAction(form: FormData) {
     }
   }
   await audit(admin.id, approve ? "verification.approve" : "verification.reject", v.userId);
+  await tellIdDecision(v.userId, approve);
   redirect(backTo(form));
 }
 
@@ -238,6 +246,7 @@ export async function profileDecisionAction(form: FormData) {
     await db.user.update({ where: { id: user.id }, data: { verificationStatus: "REJECTED" } });
   }
   await audit(admin.id, approve ? "profile.approve" : "profile.reject", user.id);
+  await tellIdDecision(user.id, approve);
   return backWith(back, "notice", approve ? `${user.name} is approved.` : `${user.name} is not approved. They can send their ID again from their profile.`);
 }
 

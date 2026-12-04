@@ -26,8 +26,8 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdmin();
   const { id } = await params;
+  await requireAdmin(`/admin/people/${encodeURIComponent(id)}`);
   const u = await db.user.findUnique({
     where: { id },
     include: {
@@ -38,10 +38,20 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     },
   });
   if (!u || isAdmin(u)) notFound();
-  const [bookings, reports, alerts] = await Promise.all([
+  const [bookings, reports, alerts, upcoming] = await Promise.all([
     db.booking.findMany({ where: { OR: [{ customerId: id }, { companionId: id }] }, orderBy: { createdAt: "desc" }, take: 8, include: { customer: { select: { name: true } }, companion: { select: { name: true } } } }),
     db.report.count({ where: { booking: { OR: [{ customerId: id }, { companionId: id }] } } }),
     db.safetyAlert.count({ where: { booking: { OR: [{ customerId: id }, { companionId: id }] } } }),
+    db.booking.findMany({
+      where: {
+        AND: [
+          { OR: [{ customerId: id }, { companionId: id }] },
+          { status: { in: ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"] } },
+          { OR: [{ status: "IN_PROGRESS" }, { startAt: { gte: new Date() } }] },
+        ],
+      },
+      orderBy: { startAt: "asc" }, include: { customer: { select: { name: true } }, companion: { select: { name: true } } },
+    }),
   ]);
   const back = `/admin/people/${u.id}`;
   const pending = u.verifications.find((v) => v.status === "PENDING");
@@ -120,6 +130,16 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
               </div>
             </form>
           </>
+        )}
+        {upcoming.length > 0 && (
+          <div className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="person-upcoming">
+            <p className="font-semibold">{upcoming.length} upcoming meeting{upcoming.length === 1 ? "" : "s"}. Disapproving or banning does not cancel {upcoming.length === 1 ? "it" : "them"}:</p>
+            <ul className="mt-1 space-y-1">
+              {upcoming.map((b) => (
+                <li key={b.id}><Link href={`/bookings/${b.id}`} className="text-brand underline">{formatAddis(b.startAt)}</Link>, {b.customer.name} with {b.companion.name}. Call the other person if it should not go ahead.</li>
+              ))}
+            </ul>
+          </div>
         )}
         <div className="flex flex-wrap gap-2 border-t border-line pt-3">
           <form action={userAction} className="flex flex-wrap gap-2">

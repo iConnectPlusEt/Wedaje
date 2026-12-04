@@ -11,7 +11,7 @@ export const metadata = { title: "People | Wedaj" };
 const PAGE = 50;
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  await requireAdmin();
+  await requireAdmin("/admin/people");
   const sp = await searchParams;
   const f: PeopleFilter = {
     q: (sp.q ?? "").trim().slice(0, 60),

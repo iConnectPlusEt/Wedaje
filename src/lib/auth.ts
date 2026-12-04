@@ -25,8 +25,8 @@ export async function requireUser(next?: string) {
 export { isAdmin, adminAccounts, normalizePhone } from "./admin-access";
 import { isAdmin } from "./admin-access";
 
-export async function requireAdmin() {
-  const user = await requireUser("/admin");
+export async function requireAdmin(next = "/admin") {
+  const user = await requireUser(next);
   if (!isAdmin(user)) redirect("/");
   return user;
 }

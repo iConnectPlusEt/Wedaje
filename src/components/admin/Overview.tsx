@@ -18,8 +18,8 @@ function niceMax(n: number) {
   return [1, 2, 5, 10].map((m) => m * p).find((m) => m >= n)!;
 }
 
-function Change({ pct }: { pct: number | null }) {
-  if (pct === null) return <span className="text-sm text-muted">No earlier period to compare</span>;
+function Change({ pct, prev, fmt }: { pct: number | null; prev: number; fmt: (n: number) => string }) {
+  if (pct === null) return <span className="text-sm text-muted">{fmt(prev)} in the period before</span>;
   const up = pct >= 0;
   return (
     <span className={`text-sm font-semibold ${up ? "text-brand" : "text-danger"}`}>
@@ -28,12 +28,12 @@ function Change({ pct }: { pct: number | null }) {
   );
 }
 
-function Kpi({ label, value, pct, note, testid }: { label: string; value: string; pct: number | null; note?: string; testid: string }) {
+function Kpi({ label, value, pct, prev, fmt = (n) => n.toLocaleString("en-US"), note, testid }: { label: string; value: string; pct: number | null; prev: number; fmt?: (n: number) => string; note?: string; testid: string }) {
   return (
     <div className="card flex flex-col gap-1" data-testid={testid}>
       <span className="text-sm font-medium text-muted">{label}</span>
       <strong className="text-3xl leading-tight tabular-nums">{value}</strong>
-      <Change pct={pct} />
+      <Change pct={pct} prev={prev} fmt={fmt} />
       {note && <span className="text-sm text-muted">{note}</span>}
     </div>
   );
@@ -177,7 +177,7 @@ export function AdminOverview({ o }: { o: Overview }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">How Wedaj is doing</h2>
-          <p className="text-sm text-muted">{fmtDay(daily.keys[0])} to {fmtDay(daily.keys[daily.keys.length - 1])}, Addis time. Live from the database.</p>
+          <p className="text-sm text-muted">{fmtDay(daily.keys[0])} to {fmtDay(daily.keys[daily.keys.length - 1])}, Addis time. Live from the database. Each booking counts on the day it was requested.</p>
         </div>
         <nav aria-label="Time range" className="flex rounded-full bg-soft p-1" data-testid="overview-range">
           {RANGES.map((r) => (
@@ -190,16 +190,16 @@ export function AdminOverview({ o }: { o: Overview }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi testid="kpi-signups" label="New sign-ups" value={kpis.signups.value.toLocaleString("en-US")} pct={kpis.signups.change} note={`${kpis.signups.friends} local friends`} />
-        <Kpi testid="kpi-requests" label="Booking requests" value={kpis.requests.value.toLocaleString("en-US")} pct={kpis.requests.change} />
-        <Kpi testid="kpi-held" label="Meetings held" value={kpis.held.value.toLocaleString("en-US")} pct={kpis.held.change}
+        <Kpi testid="kpi-signups" label="New sign-ups" value={kpis.signups.value.toLocaleString("en-US")} pct={kpis.signups.change} prev={kpis.signups.prev} note={`${kpis.signups.friends} local friends`} />
+        <Kpi testid="kpi-requests" label="Booking requests" value={kpis.requests.value.toLocaleString("en-US")} pct={kpis.requests.change} prev={kpis.requests.prev} />
+        <Kpi testid="kpi-held" label="Meetings held" value={kpis.held.value.toLocaleString("en-US")} pct={kpis.held.change} prev={kpis.held.prev}
           note={kpis.requests.value ? `${Math.round((kpis.held.value / kpis.requests.value) * 100)}% of requests` : undefined} />
-        <Kpi testid="kpi-fees" label="Wedaj fees earned" value={formatEtb(kpis.fees.value)} pct={kpis.fees.change} note={`on ${formatEtb(kpis.fees.meetingValue)} of meetings`} />
+        <Kpi testid="kpi-fees" label="Wedaj fees earned" value={formatEtb(kpis.fees.value)} pct={kpis.fees.change} prev={kpis.fees.prev} fmt={(n) => formatEtb(n)} note={`on ${formatEtb(kpis.fees.meetingValue)} of meetings`} />
       </div>
 
       <dl className="card grid grid-cols-2 gap-3 !py-3 text-sm sm:grid-cols-4" data-testid="overview-side">
         <div><dt className="text-muted">Average rating</dt><dd className="text-lg font-semibold">{side.rating ?? "–"}{side.rating ? <span className="text-sm font-medium text-muted"> / 5 · {side.reviews} reviews</span> : null}</dd></div>
-        <div><dt className="text-muted">Requests accepted</dt><dd className="text-lg font-semibold">{side.acceptRate === null ? "–" : `${side.acceptRate}%`}<span className="text-sm font-medium text-muted"> of answered</span></dd></div>
+        <div><dt className="text-muted">Requests accepted</dt><dd className="text-lg font-semibold">{side.acceptRate === null ? "–" : `${side.acceptRate}%`}<span className="text-sm font-medium text-muted"> of yes-or-no answers</span></dd></div>
         <div><dt className="text-muted">Safety alerts</dt><dd className="text-lg font-semibold">{side.alerts}<span className="text-sm font-medium text-muted"> · {side.sos} SOS</span></dd></div>
         <div><dt className="text-muted">Bookable local friends</dt><dd className="text-lg font-semibold">{o.supply[3].n}<span className="text-sm font-medium text-muted"> of {o.supply[0].n}</span></dd></div>
       </dl>
