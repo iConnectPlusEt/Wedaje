@@ -40,12 +40,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
   return (
     <html lang={lang} className={ethiopic.variable}>
-      <head>
-        {/* Chillax, Hum's one face, from Fontshare (free for commercial use). Amharic falls back to Noto Sans Ethiopic. */}
-        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" />
-      </head>
       <body className="min-h-screen antialiased">
+        {/* Chillax, Hum's one face, from Fontshare (free for commercial use). Amharic falls back to Noto Sans Ethiopic.
+            `precedence` lets React hoist it into <head> once, so server and client markup match. */}
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" precedence="default" />
         {DEMO_MODE ? (
           <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
             {t("demo.banner")}
