@@ -7,7 +7,8 @@ import { BottomNav } from "@/components/BottomNav";
 import { Flash } from "@/components/Flash";
 import { InstallApp } from "@/components/InstallApp";
 import { getCurrentUser } from "@/lib/auth";
-import { unreadCount } from "@/lib/messages";
+import { listConversations } from "@/lib/messages";
+import { LiveUnread } from "@/components/LiveUnread";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
@@ -38,6 +39,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { t, lang } = await getT();
   const user = await getCurrentUser();
+  const unread = user ? (await listConversations(user.id)).filter((c) => c.unread) : [];
   return (
     <html lang={lang} className={ethiopic.variable}>
       <body className="min-h-screen antialiased">
@@ -71,7 +73,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <p>{t("ft.platonic")}</p>
         </footer>
         <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
-        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />
+        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
+        {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
       </body>
     </html>
   );

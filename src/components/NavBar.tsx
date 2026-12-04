@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UnreadBadge } from "@/components/LiveUnread";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
@@ -21,7 +22,7 @@ export async function NavBar() {
         <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
           <Link className={link} href="/companions">{t("nav.browse")}</Link>
           <Link className={link} href="/earn">{t("earn.nav")}</Link>
-          {user && <Link className={link} href="/messages">{t("msg.tab")}</Link>}
+          {user && <Link className={link} href="/messages">{t("msg.tab")}<UnreadBadge /></Link>}
           {user && <Link className={link} href="/dashboard">{t("nav.dashboard")}</Link>}
           {isAdmin(user) && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
           <Link className={link} href="/safety">{t("nav.safety")}</Link>
