@@ -349,7 +349,7 @@ export default async function BookingPage({
               <label className="label" htmlFor="comment">Comment (optional, shown once you have both reviewed)</label>
               <textarea id="comment" name="comment" maxLength={500} />
             </div>
-            <button className="btn btn-primary">{t("booking.submit")}</button>
+            <button className="btn btn-primary">{t("booking.sendReview")}</button>
           </form>
         </section>
       )}
@@ -389,7 +389,7 @@ export default async function BookingPage({
                 <label className="label" htmlFor="description">Tell us more</label>
                 <textarea id="description" name="description" required minLength={5} maxLength={2000} />
               </div>
-              <button className="btn btn-danger">{t("booking.submit")}</button>
+              <button className="btn btn-danger">{t("booking.sendReport")}</button>
             </form>
           </details>
           {b.reports.length > 0 && <p className="mt-2 text-sm">Reports on this booking: {b.reports.length} ({b.reports[0].status.toLowerCase()})</p>}

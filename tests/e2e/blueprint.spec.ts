@@ -101,7 +101,7 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     await qs.locator('input[name="paidAsAgreed"][value="no"]').check();
     await qs.locator('input[name="feltSafe"][value="yes"]').check();
     await sara.getByLabel(/^Comment/).fill("Unique blind review text 7731");
-    await sara.getByRole("button", { name: "Submit" }).click();
+    await sara.getByRole("button", { name: "Send review" }).click();
     await expect(sara.getByText(/appears once the other person has reviewed/)).toBeVisible();
     const r = await db.review.findFirstOrThrow({ where: { bookingId: done.id, authorId: sId } });
     expect(r.paidAsAgreed).toBe(false);
@@ -112,7 +112,7 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     const hanna = await newPage(browser, baseURL!);
     await login(hanna, "0911000001");
     await hanna.goto(`/bookings/${done.id}`);
-    await hanna.getByRole("button", { name: "Submit" }).click();
+    await hanna.getByRole("button", { name: "Send review" }).click();
     await expect.poll(() => db.review.count({ where: { bookingId: done.id } })).toBe(2);
     await sara.goto(`/companions/${hId}`);
     await expect(sara.getByText("Unique blind review text 7731")).toBeVisible();

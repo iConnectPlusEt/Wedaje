@@ -6,7 +6,7 @@ test.describe.serial("home page: people first; explanations on How it works", ()
   test("home shows a short title, then search, then people in a 2-column grid; no story on home", async ({ browser, baseURL }) => {
     const p = await newPage(browser, baseURL!);
     await p.goto("/");
-    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Discover");
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("Find your person in Addis");
     const search = await p.getByTestId("home-search").boundingBox();
     const people = await p.getByTestId("home-companions").boundingBox();
     expect(search!.y).toBeLessThan(people!.y);
@@ -37,7 +37,7 @@ test.describe.serial("home page: people first; explanations on How it works", ()
 
     await p.goto("/");
     await p.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(p.getByRole("heading", { level: 1 })).toHaveText("ፈልግ");
+    await expect(p.getByRole("heading", { level: 1 })).toHaveText("በአዲስ አበባ ወዳጅዎን ያግኙ");
     await expect(p.getByTestId("how-link")).toContainText("እንዴት");
     await p.screenshot({ path: "test-results/shots/people-first-am.png" });
     await p.goto("/how-it-works");

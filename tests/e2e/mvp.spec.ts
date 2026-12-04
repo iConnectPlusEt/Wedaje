@@ -168,11 +168,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     // Both rate each other.
     await customer.getByLabel("Stars").selectOption("5");
     await customer.getByLabel(/comment/i).fill("Lovely company, very kind.");
-    await customer.getByRole("button", { name: "Submit" }).first().click();
+    await customer.getByRole("button", { name: "Send review" }).click();
     await expect(customer.getByText(/appears once the other person has reviewed/)).toBeVisible();
     await companion.goto(`/bookings/${bookingId}`);
     await companion.getByLabel("Stars").selectOption("4");
-    await companion.getByRole("button", { name: "Submit" }).first().click();
+    await companion.getByRole("button", { name: "Send review" }).click();
     await expect(companion.getByText(/appears once the other person has reviewed/)).toBeVisible();
     expect(await db.review.count({ where: { bookingId } })).toBe(2);
 
@@ -216,7 +216,7 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
     await customer.getByText("Report a problem").click();
     await customer.getByLabel("What happened?").selectOption("SEXUAL_REQUEST");
     await customer.getByLabel("Tell us more").fill("They asked me to come to a hotel room.");
-    await customer.getByRole("button", { name: "Submit" }).last().click();
+    await customer.getByRole("button", { name: "Send report" }).click();
     await expect(customer.getByRole("status").filter({ hasText: /Report received/ })).toBeVisible();
     expect((await db.payment.findUniqueOrThrow({ where: { bookingId } })).status).toBe("FROZEN");
 
@@ -265,11 +265,11 @@ test.describe.serial("Wedaj MVP end to end (phone-sized)", () => {
   test("7. home page and Amharic switch work on a phone", async ({ browser, baseURL }) => {
     const page = await newPage(browser, baseURL!);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Find your person in Addis" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: "test-results/shots/home-en.png", fullPage: true });
     await page.getByRole("button", { name: "አማርኛ" }).click();
-    await expect(page.getByRole("heading", { name: "ፈልግ" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "በአዲስ አበባ ወዳጅዎን ያግኙ" })).toBeVisible();
     await page.screenshot({ path: "test-results/shots/home-am.png", fullPage: true });
   });
 });
