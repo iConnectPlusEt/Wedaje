@@ -45,9 +45,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <header className="pb-3">
         <h1 className="large-title">{t("home4.title")}</h1>
         <p className="mt-1 text-[15px] text-muted">{t("home4.sub")}</p>
+        <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-brand" data-testid="home-trust">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          {t("home4.trust")}
+        </p>
       </header>
 
-      <div className="sticky top-[49px] z-20 -mx-4 bg-white/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
+      <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
         <form action="/companions" method="get" role="search" className="relative">
           <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input name="q" type="search" placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"

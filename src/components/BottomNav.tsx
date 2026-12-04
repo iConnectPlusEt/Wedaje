@@ -15,7 +15,7 @@ const TABS = [
 export function BottomNav({ labels, unread = 0 }: { labels: { discover: string; messages: string; bookings: string; safety: string; profile: string }; unread?: number }) {
   const path = usePathname();
   return (
-    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden" data-testid="bottom-nav">
+    <nav aria-label="Tabs" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden" data-testid="bottom-nav">
       <div className="mx-auto grid max-w-5xl grid-cols-5">
         {TABS.map((tab) => {
           const on = tab.match(path);
@@ -24,7 +24,7 @@ export function BottomNav({ labels, unread = 0 }: { labels: { discover: string; 
               className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${on ? "text-brand" : "text-muted"}`}>
               <span className={`relative flex h-7 w-12 items-center justify-center rounded-full ${on ? "bg-brand-soft" : ""}`}>
                 {tab.key === "messages" && unread > 0 && (
-                  <span className="absolute -right-0.5 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-5 text-white" data-testid="unread-badge">{unread}</span>
+                  <span className="absolute -right-0.5 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-5 text-ink" data-testid="unread-badge">{unread}</span>
                 )}
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.4 : 2} aria-hidden="true">{tab.icon}</svg>
               </span>

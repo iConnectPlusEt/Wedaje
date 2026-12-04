@@ -3,6 +3,7 @@ import { CATEGORIES, GOOD_TO_KNOW, isCategory, type CategoryKey } from "@/lib/co
 import { WEEKDAYS, WEEKDAYS_AM, groupWeek } from "@/lib/availability";
 import type { T } from "@/i18n";
 import { reportGalleryPhotoAction } from "@/app/actions/profile";
+import { letterTint } from "@/components/Logo";
 
 type P = {
   headline: string; bio: string; occupation: string; areas: string; languages: string; hourlyRate: number; avatarHue: number;
@@ -15,8 +16,8 @@ const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
-      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-semibold text-white sm:mx-0 sm:mt-0 sm:rounded-3xl"
-        style={{ background: `linear-gradient(160deg, hsl(${hue} 45% 62%), hsl(${(hue + 40) % 360} 45% 45%))` }}>
+      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:rounded-3xl"
+        style={letterTint(hue)}>
         {name.slice(0, 1).toUpperCase()}
       </div>
     );

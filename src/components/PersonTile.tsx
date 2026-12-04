@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { CATEGORIES, isCategory } from "@/lib/constants";
+import { letterTint } from "@/components/Logo";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -25,8 +26,8 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
           // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
           <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" data-testid="avatar-photo" loading="lazy" />
         ) : (
-          <div aria-hidden="true" className="flex h-full w-full items-center justify-center text-6xl font-semibold text-white"
-            style={{ background: `linear-gradient(160deg, hsl(${p.avatarHue} 45% 62%), hsl(${(p.avatarHue + 40) % 360} 45% 45%))` }}>
+          <div aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-6xl font-extrabold"
+            style={letterTint(p.avatarHue)}>
             {c.user.name.slice(0, 1).toUpperCase()}
           </div>
         )}

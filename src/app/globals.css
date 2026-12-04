@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  /* Apple-like: white, near-black ink, quiet greys, one teal accent */
-  --bg: #ffffff;
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --brand: #0f766e;
-  --brand-dark: #115e59;
-  --brand-soft: #e6f4f2;
-  --accent: #f97360;
-  --accent-dark: #c2410c;
-  --accent-soft: #fff1ee;
-  --soft: #f5f5f7;
+  /* Wedaj brand: injera cream ground, buna (coffee) ink, Wedaj green, Meskel-sun yellow.
+     Yellow is for fills and dots only, never for text (too little contrast on cream). */
+  --bg: #fbf7f0;
+  --ink: #1b1a17;
+  --muted: #5e5a52;
+  --brand: #0f6b5c;
+  --brand-dark: #0a4f44;
+  --brand-soft: #e3efea;
+  --accent: #f2b33d;
+  --accent-dark: #8a5a00;
+  --accent-soft: #fbebc7;
+  --soft: #f3ede2;
   --card: #ffffff;
-  --line: #e8e8ed;
+  --line: #ece5d8;
   --danger: #b91c1c;
   --danger-soft: #fef2f2;
 }
@@ -33,7 +34,8 @@
   --color-accent-dark: var(--accent-dark);
   --color-accent-soft: var(--accent-soft);
   --color-soft: var(--soft);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), "Segoe UI", Roboto, "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-sans: var(--font-inter), var(--font-ethiopic), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Ethiopic", system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-ethiopic), var(--font-inter), system-ui, sans-serif;
 }
 
 body {
@@ -45,6 +47,8 @@ body {
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.01em;
 }
+h1, h2, .large-title { font-family: var(--font-display); }
+:lang(am) body { line-height: 1.6; } /* Ethiopic letters are taller: give lines more room */
 
 @layer base {
 /* Comfortable tap targets for phones */
@@ -72,9 +76,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   min-height: 48px; padding: 10px 20px; border-radius: 999px;
   font-weight: 600; cursor: pointer; border: 2px solid transparent; text-align: center;
 }
-.btn-primary { background: var(--brand); color: #fff; box-shadow: 0 1px 2px rgb(15 118 110 / 0.25); }
+.btn-primary { background: var(--brand); color: #fff; box-shadow: 0 1px 2px rgb(15 107 92 / 0.25); }
 .btn-primary:hover { background: var(--brand-dark); }
-.btn-secondary { background: #fff; color: var(--brand); border-color: var(--brand); }
+.btn-secondary { background: var(--card); color: var(--brand); border-color: var(--brand); }
 .btn-secondary:hover { background: var(--brand-soft); }
 .btn-danger { background: var(--danger); color: #fff; }
 .btn-ghost { background: var(--soft); color: var(--ink); border-color: transparent; }
