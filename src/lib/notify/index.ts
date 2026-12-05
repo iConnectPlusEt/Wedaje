@@ -8,10 +8,9 @@ import { sendPush } from "../adapters/webpush";
 import { CATEGORIES, isCategory } from "../constants";
 import { formatAddis } from "../time";
 import { notificationText, reminderDue, safetyText, shouldNotifyMessage, type NotifyEvent } from "./texts";
+import { siteUrl } from "../site";
 
-export function siteUrl(): string {
-  return (process.env.URL || process.env.SITE_URL || "https://wedaj.netlify.app").replace(/\/$/, "");
-}
+export { siteUrl };
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;

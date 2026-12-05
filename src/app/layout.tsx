@@ -11,10 +11,11 @@ import { listConversations } from "@/lib/messages";
 import { LiveUnread } from "@/components/LiveUnread";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
+import { siteUrl } from "@/lib/site";
 
 const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"], weight: ["500", "600"] });
 
-export const SITE_URL = process.env.URL ?? "https://wedaj.netlify.app";
+export const SITE_URL = siteUrl();
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang } = await getT();

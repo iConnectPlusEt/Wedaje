@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site";
 
-const SITE = process.env.URL ?? "https://wedaj.netlify.app";
+const SITE = siteUrl();
 
 export default function robots(): MetadataRoute.Robots {
   return {

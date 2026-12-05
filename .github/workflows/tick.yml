@@ -1,0 +1,27 @@
+# Every 5 minutes: missed check-ins, safety alerts nobody was told about yet and the 1-hour meeting reminders.
+# No stored secret: the job signs in with a short-lived GitHub token that the site checks (src/lib/github-oidc.ts).
+# GitHub may start a scheduled run a few minutes late when it is busy.
+name: Wedaj 5-minute job
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency:
+  group: wedaj-tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run the job on the live site
+        env:
+          SITE: ${{ vars.WEDAJ_URL || 'https://wedaj.vercel.app' }}
+        run: |
+          set -euo pipefail
+          TOKEN=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=wedaj-tick" | jq -r .value)
+          curl -fsS --retry 2 --max-time 60 -X POST -H "Authorization: Bearer $TOKEN" "$SITE/api/cron/tick"
+          echo
