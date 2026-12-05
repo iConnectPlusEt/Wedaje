@@ -81,7 +81,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         <h2 className="text-lg font-semibold">Approval</h2>
         {pending ? (
           <>
-            <p className="text-sm">{u.name} sent their ID on {formatAddis(pending.createdAt)} ({pending.idType === "PASSPORT" ? "passport" : "Fayda ID"}). Approve only if all three show the same person{u.birthDate ? ` and the ID says they were born on ${u.birthDate.toISOString().slice(0, 10)} (age ${ageOn(u.birthDate)})` : ""}. Reject anyone under 18.</p>
+            <p className="text-sm">{u.name} sent their ID on {formatAddis(pending.createdAt)} ({pending.idType === "PASSPORT" ? "passport" : "Fayda ID"}). Approve only if all three show the same person, the selfie shows the code{u.birthDate ? ` and the ID says they were born on ${u.birthDate.toISOString().slice(0, 10)} (age ${ageOn(u.birthDate)})` : ""}. Reject anyone under 18.</p>
+{/* The live-selfie code: the selfie must show it written on paper. */}
+            <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="live-code-check">
+              {pending.liveCode
+                ? <>The selfie must show the code <strong className="text-lg tabular-nums tracking-wider">{pending.liveCode}</strong> written on paper, next to their face. No code or a different code: <strong>Disapprove</strong>.</>
+                : <>Sent before selfie codes were used: if you are not sure the selfie is new, ask for a short video call.</>}
+            </p>
             <div className="grid grid-cols-3 gap-2" data-testid="id-compare">
               {[
                 { label: "Selfie", src: pending.selfie ? `/api/admin/verification-image/${pending.selfie}` : null },

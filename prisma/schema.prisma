@@ -105,6 +105,7 @@ model Verification {
   idImage    String? // file name; deleted after review
   selfie     String? // file name; deleted after review
   idType     String    @default("FAYDA") // FAYDA | PASSPORT
+  liveCode   String? // the 4-digit code the person was asked to hold on paper in their selfie (proves it was taken now)
   status     String    @default("PENDING")
   reviewerId String?
   reviewedAt DateTime?

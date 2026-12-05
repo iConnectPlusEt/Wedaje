@@ -168,6 +168,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <li key={v.id} className="card" data-testid="verification-row">
                 <p className="font-bold">{v.user.name} · {v.user.role.toLowerCase()} · {v.idType}</p>
                 <p className="text-sm muted">Submitted {formatAddis(v.createdAt)}. Images are deleted when you decide. Opening them is logged.</p>
+{/* The live-selfie code: the selfie must show it written on paper. */}
+                <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="live-code-check">
+                  {v.liveCode
+                    ? <>The selfie must show the code <strong className="text-lg tabular-nums tracking-wider">{v.liveCode}</strong> written on paper, next to their face. No code or a different code: <strong>Disapprove</strong>.</>
+                    : <>Sent before selfie codes were used: if you are not sure the selfie is new, ask for a short video call.</>}
+                </p>
                 <div className="my-3 grid grid-cols-3 gap-2" data-testid="id-compare">
                   {[
                     { label: "Selfie", src: v.selfie ? `/api/admin/verification-image/${v.selfie}` : null },
@@ -186,7 +192,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <p className="mb-1 text-sm" data-testid="id-dob">
                   Date of birth given: <strong>{v.user.birthDate ? `${v.user.birthDate.toISOString().slice(0, 10)} (age ${ageOn(v.user.birthDate)})` : "not given"}</strong>. Check it matches the ID. Reject anyone under 18.
                 </p>
-                <p className="mb-2 text-sm">Approve only if all three show the same person. Approving also approves their profile photo.</p>
+                <p className="mb-2 text-sm">Approve only if all three show the same person and the selfie shows the code. Approving also approves their profile photo.</p>
                 <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="verificationId" value={v.id} />
                   <input name="note" placeholder="Note (optional)" className="flex-1" />
