@@ -12,7 +12,7 @@ import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Person | Wedaj" };
+export const metadata = { title: "Person" };
 
 const list = (s: string | null | undefined) => (s ?? "").split(",").map((x) => x.trim()).filter(Boolean);
 

@@ -7,7 +7,7 @@ import { formatAddis } from "@/lib/time";
 import { peopleWhere, PEOPLE_ROLES, PEOPLE_STATUSES, STATUS_LABEL, STATUS_STYLE, type PeopleFilter } from "@/lib/people";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "People | Wedaj" };
+export const metadata = { title: "People" };
 const PAGE = 50;
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
