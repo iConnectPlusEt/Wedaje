@@ -1,17 +1,18 @@
 import Link from "next/link";
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
 import { Flash } from "@/components/Flash";
 import { InstallApp } from "@/components/InstallApp";
 import { getCurrentUser } from "@/lib/auth";
-import { unreadCount } from "@/lib/messages";
+import { listConversations } from "@/lib/messages";
+import { LiveUnread } from "@/components/LiveUnread";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 
-const geist = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"], weight: ["500", "600"] });
 
 export const SITE_URL = process.env.URL ?? "https://wedaj.netlify.app";
 
@@ -33,14 +34,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f766e" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f8f5ec" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { t, lang } = await getT();
   const user = await getCurrentUser();
+  const unread = user ? (await listConversations(user.id)).filter((c) => c.unread) : [];
   return (
-    <html lang={lang} className={geist.variable}>
+    <html lang={lang} className={ethiopic.variable}>
       <body className="min-h-screen antialiased">
+        {/* Chillax, Hum's one face, from Fontshare (free for commercial use). Amharic falls back to Noto Sans Ethiopic.
+            `precedence` lets React hoist it into <head> once, so server and client markup match. */}
+        <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" precedence="default" />
         {DEMO_MODE ? (
           <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
             {t("demo.banner")}
@@ -56,18 +62,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main className="mx-auto max-w-5xl px-4 py-6"><Flash />{children}</main>
         <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link href="/how-it-works" className="hover:underline">{t("nav.how")}</Link>
-            <Link href="/about" className="hover:underline">About</Link>
-            <Link href="/safety" className="hover:underline">Safety</Link>
-            <Link href="/terms" className="hover:underline">Terms</Link>
-            <Link href="/privacy" className="hover:underline">Privacy</Link>
-            <Link href="/contact" className="hover:underline">Contact</Link>
-            <Link href="/earn" className="hover:underline">Become a local friend</Link>
+            <Link href="/how-it-works" className="hover:underline" data-testid="how-link">{t("nav.how")}</Link>
+            {user?.role !== "COMPANION" && <Link href="/earn" className="hover:underline" data-testid="home-earn">{t("home4.earn")}</Link>}
+            <Link href="/safety" className="hover:underline">{t("nav.safety")}</Link>
+            <Link href="/about" className="hover:underline">{t("ft.about")}</Link>
+            <Link href="/contact" className="hover:underline">{t("ft.contact")}</Link>
+            <Link href="/terms" className="hover:underline">{t("ft.terms")}</Link>
+            <Link href="/privacy" className="hover:underline">{t("ft.privacy")}</Link>
           </nav>
-          <p>Wedaj is strictly platonic. Romantic or sexual services are never offered and lead to a permanent ban.</p>
+          <p>{t("ft.platonic")}</p>
         </footer>
         <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
-        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={user ? await unreadCount(user.id) : 0} />
+        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
+        {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
       </body>
     </html>
   );

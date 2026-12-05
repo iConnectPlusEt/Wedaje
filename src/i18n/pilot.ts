@@ -6,8 +6,8 @@ export const pilotEn: Partial<Record<DictKey, string>> = {
   "home.p3.text": "Anyone can end a meeting at any moment, no questions asked.",
   "home.step2": "Agree the price with your companion. For now you pay them directly at the meeting. Never pay in advance.",
   "home.step5": "Rate each other. Report any problem to the safety team.",
-  "booking.leaveNote": "You can leave at any time.",
-  "booking.reportNote": "A person on the safety team reads every report and replies as soon as possible. You will be believed.",
+  "booking.leaveNote": "You can leave any time, no explanation needed.",
+  "booking.reportNote": "A real person on our safety team reads every report and replies as soon as they can. We take it seriously, and we'll believe you.",
   "companion.promise": "No fee to join and no brokers. You keep 90% of every meeting. You choose every customer and can leave any meeting at any moment.",
 };
 
@@ -15,7 +15,7 @@ export const pilotAm: Partial<Record<DictKey, string>> = {
   "home.p3.text": "ማንኛውም ሰው ቀጠሮውን በማንኛውም ጊዜ ያለ ምንም ጥያቄ ማቋረጥ ይችላል።",
   "home.step2": "ዋጋውን ከአጋርዎ ጋር ይስማሙ። ለጊዜው በቀጠሮው ጊዜ በቀጥታ ይከፍላሉ። በፍጹም በቅድሚያ አይክፈሉ።",
   "home.step5": "እርስ በርሳችሁ ደረጃ ስጡ። ማንኛውንም ችግር ለደህንነት ቡድኑ ሪፖርት ያድርጉ።",
-  "booking.leaveNote": "በማንኛውም ጊዜ መውጣት ይችላሉ።",
-  "booking.reportNote": "የደህንነት ቡድኑ እያንዳንዱን ሪፖርት ያነባል፣ በተቻለ ፍጥነትም ይመልሳል። እናምንዎታለን።",
+  "booking.leaveNote": "ምክንያት ሳይሰጡ በማንኛውም ጊዜ መውጣት ይችላሉ።",
+  "booking.reportNote": "የደህንነት ቡድናችን አባል እያንዳንዱን ሪፖርት ያነባል፣ በተቻለ ፍጥነትም ይመልሳል። በቁም ነገር እንይዘዋለን፤ እናምንዎታለን።",
   "companion.promise": "ለመቀላቀል ክፍያ የለም፣ ደላላ የለም። ከእያንዳንዱ ቀጠሮ 90% የእርስዎ ነው። እያንዳንዱን ደንበኛ እርስዎ ይመርጣሉ፤ ከማንኛውም ቀጠሮ በማንኛውም ጊዜ መውጣት ይችላሉ።",
 };

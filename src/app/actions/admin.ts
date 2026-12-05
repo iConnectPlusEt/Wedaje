@@ -13,6 +13,19 @@ import { makeVenueCode } from "@/lib/admin-setup";
 import { validLatLng } from "@/lib/geo";
 import { coordinatesFromMapsLink } from "@/lib/maps-link";
 import { backWith, str } from "./helpers";
+import { notifyUser } from "@/lib/notify";
+
+/** Tell the person (Telegram / phone, if they connected one) that their ID was approved or not. Never throws. */
+async function tellIdDecision(userId: string, approve: boolean) {
+  const u = await db.user.findUnique({ where: { id: userId }, select: { role: true } });
+  await notifyUser(userId, approve ? { kind: "ID_APPROVED", companion: u?.role === "COMPANION" } : { kind: "ID_REJECTED" });
+}
+
+/** Where an admin form returns to: its own `back` field when that is an /admin page, otherwise /admin. */
+function backTo(form: FormData): string {
+  const b = str(form, "back");
+  return /^\/admin(\/[\w/-]*)?(\?[\w=&%.-]*)?$/.test(b) ? b : "/admin";
+}
 
 export async function reviewVerificationAction(form: FormData) {
   const admin = await requireAdmin();
@@ -38,7 +51,8 @@ export async function reviewVerificationAction(form: FormData) {
     }
   }
   await audit(admin.id, approve ? "verification.approve" : "verification.reject", v.userId);
-  redirect("/admin");
+  await tellIdDecision(v.userId, approve);
+  redirect(backTo(form));
 }
 
 export async function resolveAlertAction(form: FormData) {
@@ -77,7 +91,7 @@ export async function paymentAction(form: FormData) {
 export async function userAction(form: FormData) {
   const admin = await requireAdmin();
   const id = str(form, "userId");
-  if (id === admin.id) return backWith("/admin", "error", "You can't change your own account here.");
+  if (id === admin.id) return backWith(backTo(form), "error", "You can't change your own account here.");
   const action = str(form, "action");
   const user = await db.user.findUniqueOrThrow({ where: { id } });
   if (action === "strike") {
@@ -91,7 +105,7 @@ export async function userAction(form: FormData) {
     await db.user.update({ where: { id }, data: { banned: false } });
   }
   await audit(admin.id, `user.${action}`, id);
-  redirect("/admin");
+  redirect(backTo(form));
 }
 
 export async function createVenueAction(form: FormData) {
@@ -141,7 +155,7 @@ export async function reviewPhotoAction(form: FormData) {
     await deleteProfilePhoto(user.pendingPhoto).catch(() => {});
   }
   await audit(admin.id, approve ? "photo.approve" : "photo.reject", user.id);
-  redirect("/admin");
+  redirect(backTo(form));
 }
 
 /** The safety team looked at a member-added public place (busy, public, correctly pinned): lift the daytime-only limit. */
@@ -204,4 +218,44 @@ export async function markConciergeHandledAction(form: FormData) {
   await db.conciergeRequest.update({ where: { id }, data: { handledAt: new Date() } });
   await audit(admin.id, "concierge.handled", id);
   redirect("/admin#concierge");
+}
+
+/**
+ * Approve or reject a person's profile from the People page.
+ * Approving without an ID check needs the admin to confirm they checked the person another way (in person, a video call).
+ * Rejecting also closes any ID check waiting for them (its images are deleted) and hides a local friend from search.
+ */
+export async function profileDecisionAction(form: FormData) {
+  const admin = await requireAdmin();
+  const back = backTo(form);
+  const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
+  if (!user || isAdmin(user) || user.id === admin.id) return backWith(back, "error", "You can't change this account here.");
+  const approve = str(form, "decision") === "approve";
+  const note = str(form, "note").slice(0, 300) || null;
+  const pending = await db.verification.findFirst({ where: { userId: user.id, status: "PENDING" } });
+  if (approve) {
+    if (pending) return backWith(back, "error", "This person sent an ID: compare the selfie, photo and ID above, then approve there.");
+    if (form.get("confirmed") !== "on") return backWith(back, "error", "Tick the box to confirm you checked who this person is.");
+    await db.user.update({ where: { id: user.id }, data: { verificationStatus: "APPROVED" } });
+  } else {
+    if (pending) {
+      await deleteVerificationImage(pending.idImage);
+      await deleteVerificationImage(pending.selfie);
+      await db.verification.update({ where: { id: pending.id }, data: { status: "REJECTED", reviewerId: admin.id, reviewedAt: new Date(), idImage: null, selfie: null, note } });
+    }
+    await db.user.update({ where: { id: user.id }, data: { verificationStatus: "REJECTED" } });
+  }
+  await audit(admin.id, approve ? "profile.approve" : "profile.reject", user.id);
+  await tellIdDecision(user.id, approve);
+  return backWith(back, "notice", approve ? `${user.name} is approved.` : `${user.name} is not approved. They can send their ID again from their profile.`);
+}
+
+/** Show or hide a local friend in search without changing their approval. */
+export async function listingAction(form: FormData) {
+  const admin = await requireAdmin();
+  const id = str(form, "userId");
+  const show = str(form, "show") === "1";
+  await db.companionProfile.updateMany({ where: { userId: id }, data: { available: show } });
+  await audit(admin.id, show ? "listing.show" : "listing.hide", id);
+  redirect(backTo(form));
 }

@@ -12,11 +12,11 @@ export function EarnCalculator({ rate: feeRate, labels }: { rate: number; labels
       <h2 className="text-xl font-bold">{labels.title}</h2>
       <label className="block">
         <span className="flex justify-between text-sm font-semibold"><span>{labels.rate}</span><span data-testid="calc-rate">{price.toLocaleString("en-US")}</span></span>
-        <input type="range" min={200} max={2000} step={50} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="mt-2 w-full accent-[#0f766e]" aria-label={labels.rate} />
+        <input type="range" min={200} max={2000} step={50} value={price} onChange={(e) => setPrice(Number(e.target.value))} className="mt-2 w-full" aria-label={labels.rate} />
       </label>
       <label className="block">
         <span className="flex justify-between text-sm font-semibold"><span>{labels.hours}</span><span data-testid="calc-hours">{hours}</span></span>
-        <input type="range" min={1} max={30} step={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="mt-2 w-full accent-[#0f766e]" aria-label={labels.hours} />
+        <input type="range" min={1} max={30} step={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} className="mt-2 w-full" aria-label={labels.hours} />
       </label>
       <p className="text-center">
         <strong className="block text-3xl font-extrabold text-brand-dark" data-testid="calc-result">{monthly.toLocaleString("en-US")} ETB</strong>

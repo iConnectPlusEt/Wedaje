@@ -2,6 +2,7 @@
 
 // A conversation: messages, quick replies and a send box. New messages arrive by checking every 4 seconds.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 type Msg = { id: string; senderId: string; text: string; createdAt: string };
 
@@ -65,7 +66,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
 
   return (
     <div className="space-y-3" data-testid="thread">
-      <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-dark" data-testid="chat-banner">🛡️ {labels.banner}</p>
+      <p className="rounded-xl bg-brand-soft p-3 text-sm text-brand-dark" data-testid="chat-banner"><Icon name="shield" className="mr-1.5 inline -mt-0.5" />{labels.banner}</p>
       <ul className="space-y-2" data-testid="thread-messages">
         {messages.length === 0 && <li className="text-center text-sm text-muted">{labels.empty}</li>}
         {messages.map((m) => {

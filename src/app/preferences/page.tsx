@@ -30,7 +30,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
               {g.items.map((k) => (
                 <label key={k} className={chip}>
                   <input type="checkbox" name="likes" value={k} defaultChecked={has(user.likes, k)} className="sr-only" />
-                  {CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
+                  {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
                 </label>
               ))}
             </div>

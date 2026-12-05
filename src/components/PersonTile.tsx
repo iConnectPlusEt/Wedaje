@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { CATEGORIES, isCategory } from "@/lib/constants";
+import { letterTint } from "@/components/Logo";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -15,23 +16,25 @@ function shortLabel(label: string): string {
 export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; photo: string | null; lang: string; reason?: string }) {
   const p = c.profile;
   const area = p.areas.split(",")[0];
-  const bio = (p.headline || p.bio).trim();
-  const acts = p.categories.split(",").filter(isCategory).slice(0, 2);
-  const interests = p.interests.split(",").map((x) => x.trim()).filter(Boolean).slice(0, acts.length >= 2 ? 1 : 2);
+  const full = (p.headline || p.bio).trim();
+  // Two short lines at most, cut at a word, so no hidden third line sits under the tags.
+  const bio = full.length <= 56 ? full : `${full.slice(0, 56).replace(/\s+\S*$/, "")}…`;
+  const acts = p.categories.split(",").filter(isCategory).slice(0, 1);
+  const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 12).slice(0, 1);
   return (
     <Link href={`/companions/${c.user.id}`} className="group block" data-testid={`companion-${c.user.name}`}>
       <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
-          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" data-testid="avatar-photo" loading="lazy" />
+          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover" data-testid="avatar-photo" loading="lazy" />
         ) : (
-          <div aria-hidden="true" className="flex h-full w-full items-center justify-center text-6xl font-semibold text-white"
-            style={{ background: `linear-gradient(160deg, hsl(${p.avatarHue} 45% 62%), hsl(${(p.avatarHue + 40) % 360} 45% 45%))` }}>
+          <div aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-6xl font-extrabold"
+            style={letterTint(p.avatarHue)}>
             {c.user.name.slice(0, 1).toUpperCase()}
           </div>
         )}
         {c.reviewCount > 0 && (
-          <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold backdrop-blur">★ {c.rating!.toFixed(1)}</span>
+          <span className="absolute left-2 top-2 rounded-full bg-card px-2 py-0.5 text-xs font-semibold shadow-[var(--shadow-card)]">★ {c.rating!.toFixed(1)}</span>
         )}
       </div>
       <div className="space-y-1 px-0.5 pt-2">
@@ -41,16 +44,17 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
         </p>
         {area && <p className="truncate text-sm text-muted" data-testid="card-area">{area}</p>}
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
-        {bio && <p className="line-clamp-2 text-[13px] leading-snug text-ink/80" data-testid="tile-bio">{bio}</p>}
+        {bio && <p className="text-[13px] leading-snug text-ink/80" data-testid="tile-bio" title={full}>{bio}</p>}
+        {/* At most two short tags (one activity, one interest), so they always fit on one line and nothing hides under them. */}
         {(acts.length > 0 || interests.length > 0) && (
-          <div className="flex gap-1 overflow-hidden" data-testid="tile-tags">
+          <div className="flex min-w-0 gap-1" data-testid="tile-tags">
             {acts.map((k) => (
-              <span key={k} className="min-w-0 max-w-full shrink truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">
-                {CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm.split(" ")[0] : shortLabel(CATEGORIES[k].label)}
+              <span key={k} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">
+                {lang === "am" ? CATEGORIES[k].labelAm.split(" ")[0] : shortLabel(CATEGORIES[k].label)}
               </span>
             ))}
             {interests.map((x) => (
-              <span key={x} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] text-ink/80">{x}</span>
+              <span key={x} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">{x}</span>
             ))}
           </div>
         )}

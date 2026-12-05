@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { formatEtb } from "@/lib/pricing";
+import { letterTint } from "@/components/Logo";
+import { Icon } from "@/components/Icon";
 
 /** Full-width photo card: big photo with badges, then name and age, area, headline, activities and price. */
 export function CompanionCard({ c, photo, lang, labels }: {
@@ -18,10 +20,10 @@ export function CompanionCard({ c, photo, lang, labels }: {
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-soft">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image; next/image would cache it publicly
-          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover transition group-hover:scale-[1.02]" data-testid="avatar-photo" loading="lazy" />
+          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover " data-testid="avatar-photo" loading="lazy" />
         ) : (
-          <div aria-hidden="true" className="flex h-full w-full items-center justify-center text-7xl font-extrabold text-white/90"
-            style={{ background: `linear-gradient(135deg, #0f766e, hsl(${hue} 55% 45%))` }}>
+          <div aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-7xl font-extrabold"
+            style={letterTint(hue)}>
             {c.user.name.slice(0, 1).toUpperCase()}
           </div>
         )}
@@ -29,7 +31,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
           {c.reviewCount > 0 && <span className="pill bg-white text-ink shadow-sm">★ {c.rating!.toFixed(1)} · {c.completed}</span>}
           {c.today && <span className="pill bg-brand text-white shadow-sm">{labels.today}</span>}
         </div>
-        {c.photos > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">📷 {c.photos} {labels.photos ?? "photos"}</span>}
+        {c.photos > 1 && <span className="pill absolute bottom-3 right-3 bg-ink/70 text-white"><Icon name="camera" size={14} />{c.photos} {labels.photos ?? "photos"}</span>}
       </div>
       <div className="space-y-1 p-4">
         <div className="flex items-baseline justify-between gap-3">
@@ -40,7 +42,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
         {p.headline && <p className="text-sm font-medium" data-testid="card-headline">{p.headline}</p>}
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {cats.slice(0, 3).map((k) => (
-            <span key={k} className="rounded-full bg-soft px-2.5 py-1 text-xs">{CATEGORIES[k].icon} {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
+            <span key={k} className="rounded-full bg-soft px-2.5 py-1 text-xs">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</span>
           ))}
           {cats.length > 3 && <span className="text-xs text-muted">+{cats.length - 3}</span>}
         </div>

@@ -99,7 +99,7 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     await expect(page.getByRole("searchbox").first()).toHaveAttribute("placeholder", /ሰዎችን/);
     await expect(page).toHaveURL(/\/companions\?category=GUIDE/);
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "ፈልግ" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "በአዲስ አበባ ወዳጅዎን ያግኙ" })).toBeVisible();
     await expect(page.getByTestId("home-groups")).toContainText("ቡና");
     for (const path of ["/signup", "/signup?as=companion", "/companions", "/forgot", "/login"]) {
       await page.goto(path);
@@ -107,7 +107,7 @@ test.describe.serial("Launch checks (phone-sized)", () => {
       expect(text, path).not.toMatch(/\b(su|vf|cf|pf|pp|search|steps|fp|ck|ps|sort)\.[a-z]+/i); // no raw keys
     }
     await page.goto("/signup");
-    await expect(page.getByRole("heading", { name: "ነጻ መለያ ይክፈቱ" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ወዳጅን ይቀላቀሉ" })).toBeVisible();
     await page.goto("/signup?as=companion");
     await expect(page.getByTestId("signup-steps")).toContainText("ደረጃ 1 ከ4");
     await page.goto("/companions");

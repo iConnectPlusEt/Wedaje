@@ -13,10 +13,12 @@ import { REPORT_REPLY_MINUTES, ageOn } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { formatAddis } from "@/lib/time";
 import { formatEtb } from "@/lib/pricing";
+import { loadOverview, parseRange } from "@/lib/admin-stats";
+import { AdminOverview } from "@/components/admin/Overview";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const me = await requireUser("/admin");
   if (!isAdmin(me)) {
     // Logged in, but not with the safety-team account: say so instead of silently going home.
@@ -38,6 +40,7 @@ export default async function AdminPage() {
   
   await sweepMissedCheckins();
   const telegram = await telegramBot();
+  const overview = await loadOverview(parseRange((await searchParams).range));
 
   const [rawAlerts, verifications, reports, payments, users, flagged, venues, photos, badAnswers, gallery, helpLogs, resetLogs, unpaidFees, paidThisMonth] = await Promise.all([
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
@@ -89,7 +92,7 @@ export default async function AdminPage() {
     { label: "Asked to leave", n: alerts.filter((a) => a.type === "LEAVE").length, href: "#alerts", urgent: true },
     { label: "Missed check-ins", n: alerts.filter((a) => a.type === "MISSED_CHECKIN").length, href: "#alerts", urgent: true },
     { label: "Open reports", n: reports.length, href: "#reports", urgent: false },
-    { label: "IDs to check", n: verifications.length, href: "#ids", urgent: false },
+    { label: "IDs to check", n: verifications.length, href: "/admin/people?status=PENDING", urgent: false },
     { label: "Password help", n: helpUsers.length, href: "#password-help", urgent: false },
     { label: "Fees owed", n: feeRows.length, href: "#fees", urgent: false },
     { label: "Concierge requests", n: conciergeOpen.length, href: "#concierge", urgent: false },
@@ -113,6 +116,11 @@ export default async function AdminPage() {
       ) : (
         <p className="text-sm"><Link href="/admin/telegram" className="text-brand underline">Telegram alerts: @{telegram.username} ✓</Link>{me.telegramChatId ? "" : " (connect your own Telegram to get them)"}</p>
       )}
+
+      <div className="flex flex-wrap gap-2">
+        <Link href="/admin/people" className="btn btn-primary !min-h-0 !py-2" data-testid="people-link">People: see and approve sign-ups</Link>
+        <Link href="#overview" className="btn btn-ghost !min-h-0 !py-2">How Wedaj is doing</Link>
+      </div>
 
       <nav aria-label="Queue" className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="admin-queue">
         {queue.map((q) => (
@@ -149,6 +157,8 @@ export default async function AdminPage() {
           </ul>
         )}
       </section>
+
+      <AdminOverview o={overview} />
 
       <section data-testid="admin-verifications">
         <h2 className="mb-2 text-xl font-bold">ID checks waiting ({verifications.length})</h2>
@@ -457,7 +467,10 @@ export default async function AdminPage() {
       </section>
 
       <section>
-        <h2 className="mb-2 text-xl font-bold">People</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">People (newest 30)</h2>
+          <Link href="/admin/people" className="btn btn-secondary !min-h-0 !py-2" data-testid="all-people">See everyone, approve or reject</Link>
+        </div>
         <ul className="space-y-2">
           {users.map((u) => (
             <li key={u.id} className="card flex flex-wrap items-center justify-between gap-2">

@@ -3,6 +3,7 @@
 // "Share my live location during this meeting": off until the person turns it on. While on, the phone sends its
 // location about once a minute, only while this page is open, and stops by itself when the meeting ends.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Icon } from "@/components/Icon";
 
 export type LiveLabels = { title: string; text: string; on: string; off: string; sharing: string; lastSent: string; denied: string; ended: string };
 
@@ -55,7 +56,7 @@ export function LiveLocation({ bookingId, endsAt, startOn = false, labels }: { b
 
   return (
     <section className="card space-y-2" data-testid="live-location">
-      <h2 className="text-lg font-bold">📡 {labels.title}</h2>
+      <h2 className="flex items-center gap-2 text-lg font-bold"><Icon name="signal" />{labels.title}</h2>
       <p className="text-sm muted">{labels.text}</p>
       {on ? (
         <>

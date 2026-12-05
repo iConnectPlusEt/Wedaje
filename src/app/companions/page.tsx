@@ -59,14 +59,14 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)}>{t("search.all")}</Link>
         {CATEGORY_GROUPS.map((g) => (
           <Link key={g.key} href={href({ group: g.key, category: undefined })} className={chip(sp.group === g.key)} data-testid={`gchip-${g.key}`}>
-            <span aria-hidden="true">{g.icon}</span> {lang === "am" ? g.labelAm : g.label}
+            {lang === "am" ? g.labelAm : g.label}
           </Link>
         ))}
       </nav>
       {(group || sp.category) && <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
         {activityKeys.map((k) => (
           <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`}>
-            <span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
+            {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
           </Link>
         ))}
       </nav>}

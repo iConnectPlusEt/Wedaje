@@ -88,7 +88,7 @@ test.describe("live location and SOS during a meeting", () => {
     await login(h, "0911000001");
     await h.goto(`/bookings/${b.id}`);
     await h.getByTestId("leave-button").click();
-    await expect(h.getByTestId("leave-sent")).toContainText("reason to leave");
+    await expect(h.getByTestId("leave-sent")).toContainText("reason to go");
     const alert = await db.safetyAlert.findFirstOrThrow({ where: { bookingId: b.id, type: "LEAVE" } });
     expect(alert.lat).toBeCloseTo(9.0192, 3);
 

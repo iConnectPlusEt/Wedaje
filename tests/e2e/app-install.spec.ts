@@ -5,7 +5,7 @@ test.describe("installable app", () => {
   test("manifest, icons and service worker are served", async ({ browser, baseURL }) => {
     const p = await newPage(browser, baseURL!);
     const m = await (await p.request.get("/manifest.webmanifest")).json();
-    expect(m).toMatchObject({ short_name: "Wedaj", display: "standalone", start_url: "/?source=app", theme_color: "#0f766e" });
+    expect(m).toMatchObject({ short_name: "Wedaj", display: "standalone", start_url: "/?source=app", theme_color: "#00713e" });
     for (const icon of m.icons as { src: string }[]) {
       const r = await p.request.get(icon.src);
       expect(r.status(), icon.src).toBe(200);

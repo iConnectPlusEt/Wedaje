@@ -1,8 +1,9 @@
 // Building blocks of a companion's public profile: photo strip, header, facts and the "about" sections.
 import { CATEGORIES, GOOD_TO_KNOW, isCategory, type CategoryKey } from "@/lib/constants";
-import { WEEKDAYS, WEEKDAYS_AM } from "@/lib/availability";
+import { WEEKDAYS, WEEKDAYS_AM, groupWeek } from "@/lib/availability";
 import type { T } from "@/i18n";
 import { reportGalleryPhotoAction } from "@/app/actions/profile";
+import { letterTint } from "@/components/Logo";
 
 type P = {
   headline: string; bio: string; occupation: string; areas: string; languages: string; hourlyRate: number; avatarHue: number;
@@ -15,8 +16,8 @@ const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
-      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center text-8xl font-semibold text-white sm:mx-0 sm:mt-0 sm:rounded-3xl"
-        style={{ background: `linear-gradient(160deg, hsl(${hue} 45% 62%), hsl(${(hue + 40) % 360} 45% 45%))` }}>
+      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:rounded-3xl"
+        style={letterTint(hue)}>
         {name.slice(0, 1).toUpperCase()}
       </div>
     );
@@ -93,7 +94,7 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
         {cats.map((k) => (
           <li key={k} className="card flex items-center justify-between gap-3 !p-3">
             <span>
-              <strong className="block"><span aria-hidden="true">{CATEGORIES[k].icon}</span> {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
+              <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
               <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
             </span>
           </li>
@@ -106,8 +107,6 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
 /** About, perfect meet-up, favourite spots, personality, interests, languages, good to know, free times. */
 export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slots: { weekday: number; startMin: number; endMin: number }[]; t: T }) {
   const tags = list(p.goodToKnow).filter((k): k is keyof typeof GOOD_TO_KNOW => k in GOOD_TO_KNOW);
-  const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-  const days = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, s: slots.filter((x) => x.weekday === d) }));
   const more = !!p.idealMeetup || list(p.personality).length > 0 || list(p.interests).length > 0 || list(p.favoriteSpots).length > 0 || tags.length > 0;
   return (
     <div className="space-y-6">
@@ -125,12 +124,15 @@ export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slot
         <section data-testid="free-times">
           <h2 className="mb-2 text-xl font-bold">{t("pp.free")}</h2>
           <ul className="ios-group text-[15px]">
-            {days.map(({ d, s }) => (
-              <li key={d} className="flex justify-between px-4 py-2.5">
-                <span>{lang === "am" ? WEEKDAYS_AM[d] : WEEKDAYS[d]}</span>
-                <span className={s.length ? "" : "text-muted"}>{s.length ? s.map((x) => `${hhmm(x.startMin)}–${hhmm(x.endMin)}`).join(", ") : t("pp.notFree")}</span>
-              </li>
-            ))}
+            {groupWeek(slots).map((g) => {
+              const name = (d: number) => (lang === "am" ? WEEKDAYS_AM[d] : WEEKDAYS[d]);
+              return (
+                <li key={g.from} className="flex justify-between gap-3 px-4 py-2.5">
+                  <span>{g.from === g.to ? name(g.from) : `${name(g.from)} – ${name(g.to)}`}</span>
+                  <span className={`text-right ${g.times ? "" : "text-muted"}`}>{g.times || t("pp.notFree")}</span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

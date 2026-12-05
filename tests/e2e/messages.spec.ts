@@ -65,7 +65,7 @@ test.describe.serial("Find, message, then book (like RentAFriend)", () => {
     await expect(p).toHaveURL(new RegExp(`/companions/${hannaId}`)); // straight back to the profile, no ID step yet
     await p.getByTestId("message-btn-phone").click();
     await expect(p).toHaveURL(/\/messages\/.+/);
-    await expect(p.getByText(/To book a meeting, verify your ID first/)).toBeVisible();
+    await expect(p.getByText(/To book, verify your ID first/)).toBeVisible();
     await p.getByRole("textbox", { name: "Write a message…" }).fill("Hello, I'm new in Addis!");
     await p.getByRole("button", { name: "Send", exact: true }).click();
     await expect(p.getByTestId("msg-mine")).toContainText("new in Addis");

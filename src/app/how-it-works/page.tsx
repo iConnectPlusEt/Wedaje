@@ -56,7 +56,7 @@ export default async function HowItWorksPage() {
           {(["1", "2", "3", "4", "5", "6"] as const).map((n) => (
             <li key={n} className="relative">
               <span aria-hidden="true" className="absolute -left-[29px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand ring-4 ring-soft" />
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t(`story.when${n}`)}</p>
+              <p className="text-sm font-semibold text-brand">{t(`story.when${n}`)}</p>
               <p>{t(`story.step${n}`)}</p>
             </li>
           ))}

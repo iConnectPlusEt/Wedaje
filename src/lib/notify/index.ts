@@ -70,8 +70,9 @@ export async function notifyUser(userId: string, event: NotifyEvent): Promise<vo
       const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, language: true, telegramChatId: true, banned: true } });
       if (!user || user.banned) return;
       const text = notificationText(event, user.language);
-      const d = await deliver(user, text, "bookingId" in event ? `booking-${event.bookingId}` : event.url);
-      await log(`${userId}:${"bookingId" in event ? event.bookingId : event.url}`, `notify:${event.kind}:tg=${d.telegram ? 1 : 0}:push=${d.push}`);
+      const key = "bookingId" in event ? event.bookingId : "url" in event ? event.url : event.kind.toLowerCase();
+      const d = await deliver(user, text, "bookingId" in event ? `booking-${event.bookingId}` : key);
+      await log(`${userId}:${key}`, `notify:${event.kind}:tg=${d.telegram ? 1 : 0}:push=${d.push}`);
     })(), 6000);
   } catch (e) {
     await log(userId, `notify-error:${event.kind}:${e instanceof Error ? e.message.slice(0, 80) : "?"}`);

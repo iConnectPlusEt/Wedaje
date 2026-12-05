@@ -36,7 +36,7 @@ export default async function MessagesPage() {
                     {c.last ? `${c.last.senderId === user.id ? `${t("msg.you")} ` : ""}${c.last.text}` : t("msg.startEmpty")}
                   </span>
                 </span>
-                {c.unread && <span className="pill shrink-0 bg-accent text-white" data-testid="unread">{t("msg.new")}</span>}
+                {c.unread && <span className="pill shrink-0 bg-accent text-ink" data-testid="unread">{t("msg.new")}</span>}
               </Link>
             </li>
           ))}

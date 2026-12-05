@@ -7,7 +7,9 @@ export type NotifyEvent =
   | { kind: "TIME_SUGGESTED"; bookingId: string; by: string; when: string }
   | { kind: "BOOKING_CANCELLED"; bookingId: string; by: string; when: string }
   | { kind: "MESSAGE"; from: string; url: string }
-  | { kind: "REMINDER"; bookingId: string; with: string; when: string; place: string };
+  | { kind: "REMINDER"; bookingId: string; with: string; when: string; place: string }
+  | { kind: "ID_APPROVED"; companion: boolean }
+  | { kind: "ID_REJECTED" };
 
 export type NotifyText = { title: string; body: string; url: string };
 
@@ -38,6 +40,18 @@ export function notificationText(e: NotifyEvent, lang: string): NotifyText {
       return am
         ? { title: "አዲስ መልእክት", body: `${e.from} መልእክት ልኮልዎታል።`, url: e.url }
         : { title: "New message", body: `${e.from} sent you a message.`, url: e.url };
+    case "ID_APPROVED":
+      return e.companion
+        ? am
+          ? { title: "መታወቂያዎ ተረጋግጧል ✓", body: "አሁን በፍለጋ ውስጥ ይታያሉ፣ ሰዎችም ሊቀጥሩዎት ይችላሉ።", url: "/dashboard" }
+          : { title: "Your ID is approved ✓", body: "You now show in search and people can book you.", url: "/dashboard" }
+        : am
+          ? { title: "መታወቂያዎ ተረጋግጧል ✓", body: "አሁን የአካባቢ ወዳጅ መቅጠር ይችላሉ።", url: "/companions" }
+          : { title: "Your ID is approved ✓", body: "You can now book a local friend.", url: "/companions" };
+    case "ID_REJECTED":
+      return am
+        ? { title: "መታወቂያዎን ማረጋገጥ አልቻልንም", body: "እባክዎ ግልጽ የሆነ የመታወቂያ እና የራስ ፎቶ እንደገና ይላኩ።", url: "/profile" }
+        : { title: "We couldn't approve your ID", body: "Please send a clear photo of your ID and a selfie again from your profile.", url: "/profile" };
     case "REMINDER":
       return am
         ? { title: "ቀጠሮዎ በአንድ ሰዓት ውስጥ ነው", body: `ከ${e.with} ጋር፣ ${e.when}፣ ${e.place}። ሲደርሱ ቼክ-ኢን ያድርጉ።`, url: `/bookings/${e.bookingId}` }

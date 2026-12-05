@@ -8,6 +8,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { cardPhoto } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
+import { Icon } from "@/components/Icon";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +46,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       <header className="pb-3">
         <h1 className="large-title">{t("home4.title")}</h1>
         <p className="mt-1 text-[15px] text-muted">{t("home4.sub")}</p>
+        <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-brand" data-testid="home-trust">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
+          {t("home4.trust")}
+        </p>
       </header>
 
-      <div className="sticky top-[49px] z-20 -mx-4 bg-white/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
+      <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
         <form action="/companions" method="get" role="search" className="relative">
           <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input name="q" type="search" placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
@@ -57,7 +62,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <Link href="/companions" className={`${chip} !bg-ink !text-white`}>{t("search.all")}</Link>
           {QUICK.map((k) => (
             <Link key={k} href={`/companions?category=${k}`} className={chip} data-testid={`quick-${k}`}>
-              {CATEGORIES[k].icon} {t(`quick.${k}`)}
+              {t(`quick.${k}`)}
             </Link>
           ))}
           <Link href="/experiences" className={chip}>{t("home4.more")}</Link>
@@ -66,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
       {isCustomer && !hasPrefs(viewer!) && (
         <Link href="/preferences" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="prefs-nudge">
-          <span>✨ {t("pref.nudge")}</span><span aria-hidden="true">›</span>
+          <span className="flex items-center gap-2"><Icon name="heart" />{t("pref.nudge")}</span>
         </Link>
       )}
       {isCustomer && hasPrefs(viewer!) && (
@@ -96,11 +101,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         {all.length > shown.length && <Link href="/companions" className="btn btn-ghost mt-6 w-full">{t("home4.showAll")}</Link>}
       </section>
 
-      <nav className="mt-10 flex flex-wrap justify-center gap-x-5 gap-y-2 border-t border-line pt-5 text-sm" aria-label="More">
-        <Link href="/how-it-works" className="text-brand" data-testid="how-link">{t("nav.how")}</Link>
-        {viewer?.role !== "COMPANION" && <Link href="/earn" className="text-brand" data-testid="home-earn">{t("home4.earn")}</Link>}
-        <Link href="/safety" className="text-brand">{t("nav.safety")}</Link>
-      </nav>
     </div>
   );
 }

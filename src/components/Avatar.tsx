@@ -1,3 +1,5 @@
+import { letterTint } from "@/components/Logo";
+
 // A real profile photo when the viewer may see it (see src/lib/photos.ts), otherwise a coloured circle with the first letter.
 export function Avatar({ name, hue, size = 64, blurred = false, src }: { name: string; hue: number; size?: number; blurred?: boolean; src?: string | null }) {
   if (src) {
@@ -7,12 +9,12 @@ export function Avatar({ name, hue, size = 64, blurred = false, src }: { name: s
   return (
     <div
       aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-full font-bold text-white"
+      className="flex shrink-0 items-center justify-center rounded-full font-bold"
       style={{
         width: size,
         height: size,
         fontSize: size * 0.42,
-        background: `linear-gradient(135deg, hsl(${hue} 55% 42%), hsl(${(hue + 40) % 360} 60% 55%))`,
+        ...letterTint(hue),
         filter: blurred ? "blur(3px)" : undefined,
       }}
     >
