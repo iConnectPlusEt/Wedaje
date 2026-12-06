@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CoffeeScene } from "@/components/CoffeeScene";
 import { ExampleCards } from "@/components/ExampleCards";
 import { Icon } from "@/components/Icon";
 import { getT } from "@/i18n";
@@ -20,11 +19,8 @@ export default async function HowItWorksPage() {
   const SAFE = [t("hiw.safe1"), t("hiw.safe2"), t("hiw.safe3"), t("hiw.safe4")];
   return (
     <div className="mx-auto max-w-3xl space-y-8" data-testid="how-it-works-page">
-      <div className="-mx-4 h-28 overflow-hidden sm:mx-0 sm:h-52 sm:rounded-[var(--radius-card)]">
-        <CoffeeScene label={t("home5.sceneAlt")} />
-      </div>
-      <section className="space-y-2">
-        <h1 className="text-3xl font-extrabold leading-tight">{t("hiw.title")}</h1>
+      <section className="space-y-2 pt-2 sm:pt-8">
+        <h1 className="hero-title">{t("hiw.title")}</h1>
         <p className="text-lg font-semibold">{t("simple.h1")}</p>
         <p className="text-muted">{t("simple.lead")}</p>
       </section>
@@ -33,7 +29,8 @@ export default async function HowItWorksPage() {
         <h2 className="text-xl font-bold">{t("home.howTitle")}</h2>
         <ol className="grid gap-3 sm:grid-cols-3" data-testid="how-it-works">
           {HOW.map(([icon, title, text], i) => (
-            <li key={title} className="reveal flex items-start gap-3 sm:block sm:space-y-2">
+            <li key={title} className="reveal card relative flex items-start gap-3 overflow-hidden sm:block sm:space-y-3">
+              <span className="step-num" aria-hidden="true">{i + 1}</span>
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-brand" aria-hidden="true"><Icon name={icon} size={24} /></span>
               <span><strong className="block">{i + 1}. {title}</strong><span className="text-sm text-muted">{text}</span></span>
             </li>
@@ -57,10 +54,10 @@ export default async function HowItWorksPage() {
           <h2 className="text-xl font-bold">{t("story.title")}</h2>
         </div>
         <p className="text-sm text-muted">{t("story.intro")}</p>
-        <ol className="relative space-y-4 border-l-2 border-brand/30 pl-5">
+        <ol className="story-line relative space-y-4 border-l-2 border-brand/20 pl-5">
           {(["1", "2", "3", "4", "5", "6"] as const).map((n) => (
             <li key={n} className="reveal relative">
-              <span aria-hidden="true" className="absolute -left-[29px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand ring-4 ring-soft" />
+              <span aria-hidden="true" className="story-dot absolute -left-[29px] top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand ring-4 ring-soft" />
               <p className="text-sm font-semibold text-brand">{t(`story.when${n}`)}</p>
               <p>{t(`story.step${n}`)}</p>
             </li>

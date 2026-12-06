@@ -9,7 +9,6 @@ import { cardPhoto } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
 import { Icon } from "@/components/Icon";
-import { CoffeeScene } from "@/components/CoffeeScene";
 import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +16,7 @@ export const dynamic = "force-dynamic";
 // The few activities people look for most; everything else is behind "More".
 const QUICK = ["COFFEE", "GUIDE", "CONVERSATION", "EVENT", "AIRPORT"] as const;
 
-/** Home: people first. A title beside the coffee-ceremony picture, a search field, a row of activities, then the people.
+/** Home: people first. A big title, a search field, a row of activities, then the people.
  *  Under the people: how a meeting works in three steps, and two ways in for anyone still unsure. */
 export default async function Home({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const { t, lang } = await getT();
@@ -48,25 +47,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div className="mx-auto max-w-5xl">
-      <header className="grid items-end gap-x-8 pb-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-        {/* The picture: a slim band above the title on phones, beside it on wider screens. */}
-        <div className="-mx-4 mb-3 h-24 overflow-hidden sm:order-2 sm:mx-0 sm:mb-0 sm:h-[176px] sm:rounded-[var(--radius-card)]">
-          <CoffeeScene label={t("home5.sceneAlt")} />
-        </div>
-        <div className="sm:order-1">
-          <h1 className="large-title">{t("home4.title")}</h1>
-          <p className="mt-1 text-[15px] text-muted">{t("home4.sub")}</p>
-          {fromRate > 0 && (
-            <p className="mt-1 text-[15px] font-semibold" data-testid="home-price">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
-          )}
-          <ul className="mt-3 flex flex-wrap gap-1.5 sm:gap-2" data-testid="home-trust">
-            {([["shield", "home5.trustId"], ["pin", "home5.trustPublic"], ["signal", "home5.trustSos"]] as const).map(([icon, key]) => (
-              <li key={key} className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-1 text-[12px] font-semibold text-brand-dark sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-sm">
-                <Icon name={icon} size={14} />{t(key)}
-              </li>
-            ))}
-          </ul>
-        </div>
+      <header className="pb-4 pt-1 sm:pb-8 sm:pt-10">
+        <h1 className="hero-title">{t("home6.titleLead")} <mark className="marker">{t("home6.titleMark")}</mark> {t("home6.titleTail")}</h1>
+        <p className="mt-2 max-w-xl text-[15px] text-muted sm:mt-4 sm:text-lg">{t("home4.sub")}</p>
+        {fromRate > 0 && (
+          <p className="mt-1 text-[15px] font-semibold sm:text-lg" data-testid="home-price">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
+        )}
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-ink-2 sm:text-sm" data-testid="home-trust">
+          {([["shield", "home5.trustId"], ["pin", "home5.trustPublic"], ["signal", "home5.trustSos"]] as const).map(([icon, key]) => (
+            <li key={key} className="inline-flex items-center gap-1.5"><span className="text-brand"><Icon name={icon} size={15} /></span>{t(key)}</li>
+          ))}
+        </ul>
       </header>
 
       <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
@@ -110,8 +101,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
-            {shown.map((c) => (
-              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} reason={reasons.get(c.user.id)} /></li>
+            {shown.map((c, i) => (
+              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} reason={reasons.get(c.user.id)} index={i} /></li>
             ))}
           </ul>
         )}
