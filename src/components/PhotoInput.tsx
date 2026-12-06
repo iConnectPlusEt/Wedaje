@@ -5,10 +5,11 @@
 // If the browser can't shrink it, the original file is sent and the server checks it.
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { imageLooksBlank } from "@/lib/photo-check";
 
 const MAX_SIDE = 1600;
 
-async function shrink(file: File): Promise<File> {
+async function shrink(file: File): Promise<{ file: File; blank: boolean }> {
   const bitmap = await createImageBitmap(file).catch(async () => {
     const url = URL.createObjectURL(file);
     try {
@@ -27,12 +28,13 @@ async function shrink(file: File): Promise<File> {
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blank = imageLooksBlank(canvas); // all black or one flat colour: it would show as an empty square
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, "image/jpeg", 0.82));
   if (!blob) throw new Error("could not shrink");
-  return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+  return { file: new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }), blank };
 }
 
-const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo", gallery: "Choose from gallery", camera: "Take a photo" };
+const DEFAULT_TEXTS = { ready: "Getting your photo ready…", done: "Done. Tap to change.", tap: "Tap to take or choose a photo", gallery: "Choose from gallery", camera: "Take a photo", dark: "This photo is too dark or empty to show. Please choose another one." };
 
 /** Profile photos (never ID photos) can be kept in this tab, so an error on the form doesn't lose the picked photo. */
 const photoKey = (name: string) => `wedaj-photo:${location.pathname}:${name}`;
@@ -44,7 +46,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   capture?: "user" | "environment";
   required?: boolean;
   testId?: string;
-  texts?: { ready: string; done: string; tap: string; gallery?: string; camera?: string };
+  texts?: { ready: string; done: string; tap: string; gallery?: string; camera?: string; dark?: string };
   remember?: boolean;
 }) {
   // The real form field has NO `capture`, so phones offer Gallery, Files and Camera.
@@ -54,6 +56,8 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   const camera = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dark, setDark] = useState(false);
+  const darkText = texts.dark ?? DEFAULT_TEXTS.dark;
 
   useEffect(() => {
     if (!remember) return;
@@ -73,7 +77,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   async function onChange() {
     const el = input.current;
     const file = el?.files?.[0];
-    if (!el || !file) return setPreview(null);
+    if (!el || !file) { setDark(false); el?.setCustomValidity(""); return setPreview(null); }
     await applyFile(el, file);
   }
 
@@ -91,9 +95,12 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
 
   async function applyFile(el: HTMLInputElement, file: File) {
     setBusy(true);
+    setDark(false);
     el.setCustomValidity(texts.ready); // the form can't be sent until the photo is ready
+    let blank = false;
     try {
-      const small = await shrink(file);
+      const { file: small, blank: isBlank } = await shrink(file);
+      blank = isBlank;
       const dt = new DataTransfer();
       dt.items.add(small);
       el.files = dt.files;
@@ -106,7 +113,9 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
     } catch {
       setPreview(null); // keep the original file; the server checks type and size
     } finally {
-      el.setCustomValidity("");
+      // A blank photo keeps the form from being sent, with a clear reason, until another one is picked.
+      el.setCustomValidity(blank ? darkText : "");
+      setDark(blank);
       setBusy(false);
     }
   }
@@ -131,6 +140,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
         <label htmlFor={name} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-gallery` : undefined}><Icon name="image" />{gallery}</label>
         <label htmlFor={`${name}-camera`} className="btn btn-ghost !min-h-11 cursor-pointer text-sm" data-testid={testId ? `${testId}-camera` : undefined}><Icon name="camera" />{cameraLabel}</label>
       </div>
+      {dark && <p role="alert" className="mt-2 text-sm font-semibold text-danger" data-testid={testId ? `${testId}-dark` : undefined}>{darkText}</p>}
       <input ref={camera} id={`${name}-camera`} type="file" accept="image/*" capture={capture ?? "user"} onChange={onCamera} className="sr-only" tabIndex={-1} aria-hidden="true" />
     </div>
   );
