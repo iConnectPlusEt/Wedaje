@@ -92,105 +92,111 @@ export default async function CompanionPage({ params, searchParams }: { params: 
   const signupHref = `/signup?next=${encodeURIComponent(`/companions/${u.id}`)}`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 pb-40 sm:pb-0">
-      <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} reportBack={me && me.id !== u.id ? `/companions/${u.id}` : undefined} />
-      <div className="flex items-start justify-between gap-3">
-        {header}
-        {me && (
-          <form action={toggleFavoriteAction} className="shrink-0">
-            <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? t("pp.saved") : t("pp.save")}</button>
-          </form>
-        )}
+    // Laptops: photo on the left and kept in view, the person and booking on the right (like a product page).
+    <div className="mx-auto max-w-2xl pb-40 sm:pb-0 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-12">
+      <div className="lg:sticky lg:top-24">
+        <PhotoStrip name={u.name} hue={p.avatarHue} photos={photos} t={t} reportBack={me && me.id !== u.id ? `/companions/${u.id}` : undefined} />
       </div>
-      {(count > 0 || completedCount > 0) && (
-        <p className="-mt-4 text-[15px] text-muted" data-testid="trust-line">
-          {count > 0 ? `★ ${avg!.toFixed(1)} (${count})` : ""}{count > 0 && completedCount > 0 ? " · " : ""}{completedCount > 0 ? `${completedCount} ${t("pp.meetings").toLowerCase()}` : ""}{rate != null ? ` · ${rate}% ${t("pp.response").toLowerCase()}` : ""}
-        </p>
-      )}
-      <div className="hidden gap-2 sm:flex">
-        {me ? (
-          <form action={startConversationAction} className="flex-1">
-            <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-secondary w-full" data-testid="message-btn">{t("msg.button")} {u.name}</button>
-          </form>
-        ) : (
-          <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">{t("msg.button")} {u.name}</Link>
-        )}
-        <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
-      </div>
-      <BookBar label={t("pp.book")}
-        message={
-          me ? (
-            <form action={startConversationAction}>
+      <div className="mt-6 space-y-6 lg:mt-0">
+        <div className="flex items-start justify-between gap-3">
+          {header}
+          {me && (
+            <form action={toggleFavoriteAction} className="shrink-0">
               <input type="hidden" name="companionId" value={u.id} />
-              <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</button>
+              <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? t("pp.saved") : t("pp.save")}</button>
             </form>
-          ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</Link>
-        } />
-      <WhatWeCanDo p={p} lang={lang} t={t} />
-      <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
-
-      {/* Price comes last: people get to know the person first. */}
-      <section className="space-y-2" data-testid="price-section">
-        <h2 className="text-xl font-bold">{t("price.title")}</h2>
-        <ul className="ios-group text-[15px]">
-          <li className="flex justify-between gap-4 px-4 py-3"><span>{t("price.main")}</span><strong>{formatEtb(p.hourlyRate, lang)}/{t("tile.hr")}</strong></li>
-          {categories.filter((c) => priceFor(p, c) !== p.hourlyRate).map((c) => (
-            <li key={c} className="flex justify-between gap-4 px-4 py-3" data-testid={`price-row-${c}`}>
-              <span>{lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>
-              <strong>{priceFor(p, c) === 0 ? t("price.pwyw") : `${formatEtb(priceFor(p, c), lang)}/${t("tile.hr")}`}</strong>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm text-muted">{t("price.note")}</p>
-      </section>
-
-      <section id="book" className="scroll-mt-4">
-        <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
-        {!me ? (
-          <div className="space-y-2 rounded-[20px] bg-soft p-4 text-center" data-testid="profile-lock">
-            <Link href={signupHref} className="btn btn-primary w-full">{t("lock.signup")}</Link>
-            <Link href={`/login?next=/companions/${u.id}`} className="text-sm text-brand">{t("lock.login")}</Link>
-          </div>
-        ) : me.verificationStatus !== "APPROVED" ? (
-          <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>
-        ) : (
-          <BookingStepper
-            action={requestBookingAction}
-            companionId={u.id}
-            companionName={u.name}
-            activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours, rate: priceFor(p, c) }))}
-            starts={starts}
-            areas={[...p.areas.split(",").filter(Boolean), ...AREAS.filter((a) => !p.areas.split(",").includes(a))]}
-            places={[...partnerVenues, ...publicPlaces].slice(0, 10).map((v) => ({ id: v.id, name: `${v.name} (${v.area})`, partner: v.partner, tag: v.partner ? t("profile.partnerVenues") : v.checked ? t("profile.publicPlaces") : t("booking.newPlace") }))}
-            pickedPlace={pickedVenue}
-            addPlaceHref={p.publicPlaces ? addPlaceHref : null}
-            rate={p.hourlyRate}
-            fees={paymentsMode() === "off" ? null : { service: SERVICE_FEE_ETB, transport: TRANSPORT_FEE_ETB }}
-            labels={{
-              step: t("step.step"), stepActivity: t("step.activity"), stepTime: t("step.time"), stepDuration: t("step.duration"), stepPlace: t("step.place"), stepConfirm: t("step.confirm"),
-              whatToDo: t("step.whatToDo"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
-              shorter: t("step.shorter"), longer: t("step.longer"), minMax: t("step.minMax"), where: t("step.where"), noPlaces: t("step.noPlaces"),
-              addPlace: t("profile.addPlace"), placeHelp: t("place.help"), placeName: t("place.name"), placeArea: t("place.area"),
-              placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
-              policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
-              back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
-            }}
-          />
+          )}
+        </div>
+        {(count > 0 || completedCount > 0) && (
+          <p className="-mt-4 text-[15px] text-muted" data-testid="trust-line">
+            {count > 0 ? `★ ${avg!.toFixed(1)} (${count})` : ""}{count > 0 && completedCount > 0 ? " · " : ""}{completedCount > 0 ? `${completedCount} ${t("pp.meetings").toLowerCase()}` : ""}{rate != null ? ` · ${rate}% ${t("pp.response").toLowerCase()}` : ""}
+          </p>
         )}
-      </section>
+        <div className="hidden gap-2 sm:flex">
+          {me ? (
+            <form action={startConversationAction} className="flex-1">
+              <input type="hidden" name="companionId" value={u.id} />
+              <button className="btn btn-secondary w-full" data-testid="message-btn">{t("msg.button")} {u.name}</button>
+            </form>
+          ) : (
+            <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">{t("msg.button")} {u.name}</Link>
+          )}
+          <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
+        </div>
+        <BookBar label={t("pp.book")}
+          message={
+            me ? (
+              <form action={startConversationAction}>
+                <input type="hidden" name="companionId" value={u.id} />
+                <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</button>
+              </form>
+            ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</Link>
+          } />
+        <ProfileDetails p={p} lang={lang} slots={p.slots} t={t}>
+          <WhatWeCanDo p={p} lang={lang} t={t} />
+        </ProfileDetails>
 
-      <section>
-        <h2 className="mb-3 text-xl font-bold">{t("profile.reviews")}</h2>
-        {count === 0 ? <p className="muted">{t("profile.noReviews")}</p> : (
-          <ul className="space-y-3">
-            {reviews.map((r) => (
-              <li key={r.id} className="card"><Stars value={r.stars} count={1} /> <span className="muted">{r.author.name}</span>{r.comment && <p>{r.comment}</p>}</li>
+        {/* Price comes last: people get to know the person first. */}
+        <section className="space-y-2" data-testid="price-section">
+          <h2 className="text-xl font-bold">{t("price.title")}</h2>
+          <ul className="ios-group text-[15px]">
+            <li className="flex justify-between gap-4 px-4 py-3"><span>{t("price.main")}</span><strong>{formatEtb(p.hourlyRate, lang)}/{t("tile.hr")}</strong></li>
+            {categories.filter((c) => priceFor(p, c) !== p.hourlyRate).map((c) => (
+              <li key={c} className="flex justify-between gap-4 px-4 py-3" data-testid={`price-row-${c}`}>
+                <span>{lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label}</span>
+                <strong>{priceFor(p, c) === 0 ? t("price.pwyw") : `${formatEtb(priceFor(p, c), lang)}/${t("tile.hr")}`}</strong>
+              </li>
             ))}
           </ul>
-        )}
-      </section>
+          <p className="text-sm text-muted">{t("price.note")}</p>
+        </section>
+
+        <section id="book" className="scroll-mt-4">
+          <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
+          {!me ? (
+            <div className="space-y-2 rounded-[20px] bg-soft p-4 text-center" data-testid="profile-lock">
+              <Link href={signupHref} className="btn btn-primary w-full">{t("lock.signup")}</Link>
+              <Link href={`/login?next=/companions/${u.id}`} className="text-sm text-brand">{t("lock.login")}</Link>
+            </div>
+          ) : me.verificationStatus !== "APPROVED" ? (
+            <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>
+          ) : (
+            <BookingStepper
+              action={requestBookingAction}
+              companionId={u.id}
+              companionName={u.name}
+              activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours, rate: priceFor(p, c) }))}
+              starts={starts}
+              areas={[...p.areas.split(",").filter(Boolean), ...AREAS.filter((a) => !p.areas.split(",").includes(a))]}
+              places={[...partnerVenues, ...publicPlaces].slice(0, 10).map((v) => ({ id: v.id, name: `${v.name} (${v.area})`, partner: v.partner, tag: v.partner ? t("profile.partnerVenues") : v.checked ? t("profile.publicPlaces") : t("booking.newPlace") }))}
+              pickedPlace={pickedVenue}
+              addPlaceHref={p.publicPlaces ? addPlaceHref : null}
+              rate={p.hourlyRate}
+              fees={paymentsMode() === "off" ? null : { service: SERVICE_FEE_ETB, transport: TRANSPORT_FEE_ETB }}
+              labels={{
+                step: t("step.step"), stepActivity: t("step.activity"), stepTime: t("step.time"), stepDuration: t("step.duration"), stepPlace: t("step.place"), stepConfirm: t("step.confirm"),
+                whatToDo: t("step.whatToDo"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
+                shorter: t("step.shorter"), longer: t("step.longer"), minMax: t("step.minMax"), where: t("step.where"), noPlaces: t("step.noPlaces"),
+                addPlace: t("profile.addPlace"), placeHelp: t("place.help"), placeName: t("place.name"), placeArea: t("place.area"),
+                placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
+                policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
+                back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
+              }}
+            />
+          )}
+        </section>
+
+        <section>
+          <h2 className="mb-3 text-xl font-bold">{t("profile.reviews")}</h2>
+          {count === 0 ? <p className="rounded-[20px] bg-soft px-4 py-3 text-muted">{t("profile.noReviews")}</p> : (
+            <ul className="space-y-3">
+              {reviews.map((r) => (
+                <li key={r.id} className="card"><Stars value={r.stars} count={1} /> <span className="muted">{r.author.name}</span>{r.comment && <p>{r.comment}</p>}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

@@ -171,3 +171,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
   .tile-frame { animation: none; }
   .group:hover .tile-photo { scale: none; }
 }
+
+/* Profiles: the photo eases in, and on phones the Message / Book bar slides up into place. */
+.profile-photo { animation: page-in 0.5s var(--ease-out) backwards; }
+.book-bar-in { animation: bar-up 0.45s var(--ease-snap) 0.15s backwards; }
+@keyframes bar-up { from { translate: 0 100%; opacity: 0; } }

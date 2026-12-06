@@ -12,11 +12,12 @@ type P = {
 
 const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
-/** Swipeable photos, edge to edge on phones: the main photo first, then approved extra photos. Falls back to the initial. */
+/** Swipeable photos, edge to edge on phones: the main photo first, then approved extra photos. Falls back to the initial.
+ *  Laptops: one large main photo with the others as thumbnails underneath. */
 export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
-      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:rounded-3xl"
+      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:rounded-3xl lg:aspect-[4/5]"
         style={letterTint(hue)}>
         {name.slice(0, 1).toUpperCase()}
       </div>
@@ -24,11 +25,11 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
   }
   return (
     <div className="-mx-4 -mt-6 sm:mx-0 sm:mt-0" data-testid="photo-strip">
-      <ul className="flex snap-x snap-mandatory overflow-x-auto sm:gap-2">
+      <ul className="flex snap-x snap-mandatory overflow-x-auto sm:gap-2 lg:grid lg:grid-cols-3 lg:overflow-visible">
         {photos.map(({ src, galleryId }, i) => (
-          <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
+          <li key={src} className={`relative w-full shrink-0 snap-center lg:w-auto lg:first:col-span-3 ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
-            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/3] w-full object-cover sm:aspect-[4/5] sm:rounded-3xl" />
+            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className={`profile-photo aspect-[4/3] w-full object-cover sm:rounded-3xl ${i === 0 ? "lg:aspect-[4/5]" : "lg:aspect-square lg:rounded-2xl"}`} />
             {galleryId && reportBack && (
               <form action={reportGalleryPhotoAction} className="absolute left-3 top-3">
                 <input type="hidden" name="photoId" value={galleryId} />
@@ -36,7 +37,7 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
                 <button className="pill bg-black/45 text-white" aria-label={t("pp.reportPhoto")} data-testid="report-photo">⚑ {t("pp.report")}</button>
               </form>
             )}
-            {photos.length > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white">{i + 1} / {photos.length}</span>}
+            {photos.length > 1 && <span className="pill absolute bottom-3 right-3 bg-black/55 text-white lg:hidden">{i + 1} / {photos.length}</span>}
           </li>
         ))}
       </ul>
@@ -47,7 +48,7 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
 /** Phones: Message and Book stay at the bottom of the screen, above the tab bar. */
 export function BookBar({ label, message }: { label: string; message: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
+    <div className="book-bar-in fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
       <div className="flex items-center gap-2 [&>*]:flex-1 [&_button]:w-full">
         {message}
         <a href="#book" className="btn btn-primary !min-h-11 !px-5">{label}</a>
@@ -60,7 +61,7 @@ export function ProfileHeader({ name, age, p, badge, verified }: { name: string;
   const area = list(p.areas)[0];
   return (
     <div className="space-y-1">
-      <h1 className="flex flex-wrap items-center gap-2 text-[30px] font-extrabold leading-tight tracking-tight [overflow-wrap:normal]">
+      <h1 className="flex flex-wrap items-center gap-2 text-[34px] font-extrabold leading-[1.05] tracking-[-0.03em] [overflow-wrap:normal] sm:text-[44px]">
         <span>{name}{age ? `, ${age}` : ""}</span>{badge}
       </h1>
       <p className="text-[15px] text-muted" data-testid="profile-facts">
@@ -90,13 +91,12 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
   return (
     <section className="space-y-2" data-testid="what-we-can-do">
       <h2 className="text-xl font-bold">{t("pp.together")}</h2>
-      <ul className="space-y-2">
+      {/* Compact tags: the details are the same for everyone, so they sit in the tooltip instead of eleven tall cards. */}
+      <ul className="flex flex-wrap gap-2">
         {cats.map((k) => (
-          <li key={k} className="card flex items-center justify-between gap-3 !p-3">
-            <span>
-              <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
-              <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
-            </span>
+          <li key={k} className="rounded-full bg-brand-soft px-3.5 py-1.5 text-[15px] font-semibold text-brand-dark"
+            title={lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}>
+            {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
           </li>
         ))}
       </ul>
@@ -104,8 +104,8 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
   );
 }
 
-/** About, perfect meet-up, favourite spots, personality, interests, languages, good to know, free times. */
-export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slots: { weekday: number; startMin: number; endMin: number }[]; t: T }) {
+/** About first (the person in their own words), then languages and areas, then children (what we can do), free times and more. */
+export function ProfileDetails({ p, lang, slots, t, children }: { p: P; lang: string; slots: { weekday: number; startMin: number; endMin: number }[]; t: T; children?: React.ReactNode }) {
   const tags = list(p.goodToKnow).filter((k): k is keyof typeof GOOD_TO_KNOW => k in GOOD_TO_KNOW);
   const more = !!p.idealMeetup || list(p.personality).length > 0 || list(p.interests).length > 0 || list(p.favoriteSpots).length > 0 || tags.length > 0;
   return (
@@ -119,6 +119,8 @@ export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slot
         <div className="flex justify-between gap-4 px-4 py-3"><span className="text-muted">{t("pp.languages")}</span><span className="text-right">{list(p.languages).join(", ")}</span></div>
         <div className="flex justify-between gap-4 px-4 py-3"><span className="text-muted">{t("pp.meetsIn")}</span><span className="text-right">{list(p.areas).join(", ")}</span></div>
       </div>
+
+      {children}
 
       {slots.length > 0 && (
         <section data-testid="free-times">
