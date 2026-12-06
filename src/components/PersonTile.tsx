@@ -11,11 +11,12 @@ function shortLabel(label: string): string {
 }
 
 /**
- * A photo tile for the 2-column people grid: photo, name and age, area and price, a one-line bio and a few tags.
+ * A photo tile for the 2-column people grid: photo, name and age, area, a one-line bio and a few tags.
+ * Tiles fade in one after another (index sets the delay), lift on hover and press in when tapped.
  * A photo that fails to load or is blank shows the person's initial instead of a black square.
  * When the viewer told us what they like, a short teal reason says why this person fits.
  */
-export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; photo: string | null; lang: string; reason?: string }) {
+export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCompanion; photo: string | null; lang: string; reason?: string; index?: number }) {
   const p = c.profile;
   const area = p.areas.split(",")[0];
   const full = (p.headline || p.bio).trim();
@@ -24,7 +25,7 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
   const acts = p.categories.split(",").filter(isCategory).slice(0, 1);
   const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 12).slice(0, 1);
   return (
-    <Link href={`/companions/${c.user.id}`} className="group block" data-testid={`companion-${c.user.name}`}>
+    <Link href={`/companions/${c.user.id}`} className="tile-card group block" style={{ "--i": Math.min(index, 11) } as React.CSSProperties} data-testid={`companion-${c.user.name}`}>
       <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
         {photo ? (
           <TilePhoto src={photo} name={c.user.name} tint={letterTint(p.avatarHue)} />
