@@ -119,3 +119,26 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 @media (max-width: 639px) {
   html { scroll-padding-top: 64px; scroll-padding-bottom: 150px; }
 }
+
+/* Home and How it works: the coffee-ceremony picture. Steam rises slowly; still when motion is reduced. */
+.coffee-scene { display: block; width: 100%; height: 100%; }
+.cs-steam { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-linecap: round; opacity: 0; animation: cs-rise 4.5s ease-in-out infinite; }
+@keyframes cs-rise { 0% { transform: translateY(5px); opacity: 0; } 35% { opacity: 0.5; } 100% { transform: translateY(-12px); opacity: 0; } }
+
+/* Person cards: one treatment for every photo (black-and-white, filtered or plain), framed by a hairline. */
+.tile-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px oklch(20% 0.014 255 / 0.08); }
+.tile-photo { object-position: 50% 30%; filter: saturate(0.92) contrast(1.03) sepia(0.05); transition: scale 0.45s var(--ease-out); }
+.group:hover .tile-photo { scale: 1.03; }
+
+/* How it works: each step rises into place as it scrolls into view, where the browser supports scroll-linked animation. */
+@keyframes reveal-up { from { opacity: 0.1; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: reveal-up linear both; animation-timeline: view(); animation-range: entry 5% entry 75%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-steam { animation: none; opacity: 0.35; }
+  .tile-photo { transition: none; }
+  .group:hover .tile-photo { scale: none; }
+}

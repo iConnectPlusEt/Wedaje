@@ -659,6 +659,18 @@ export const en = {
   "dash.findCta": "Find a local friend",
   "booking.sendReview": "Send review",
   "booking.sendReport": "Send report",
+  "home5.trustId": "ID-checked",
+  "home5.trustPublic": "Public places only",
+  "home5.trustSos": "SOS on every meeting",
+  "home5.price": "From {price} an hour",
+  "home5.sceneAlt": "A coffee ceremony: a jebena and three cups on a tray, with the hills of Addis behind",
+  "home5.stepsTitle": "How a meeting works",
+  "home5.stepsMore": "See the whole story",
+  "home5.doorVisitTitle": "Not sure who to pick?",
+  "home5.doorVisitText": "Tell us what you'd like to do and when. We'll suggest a local friend.",
+  "home5.doorVisitCta": "Ask for a suggestion",
+  "photo.dark": "This photo is too dark or empty to show. Please choose another one.",
+  "cf.prompt4": "Say what you'll do, like \"coffee at my favourite buna bet in Piassa\", rather than \"let's have fun\"",
 } as const;
 
 export type DictKey = keyof typeof en;

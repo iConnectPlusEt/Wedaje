@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ListedCompanion } from "@/lib/companion-list";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { letterTint } from "@/components/Logo";
+import { TilePhoto } from "@/components/TilePhoto";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -11,6 +12,7 @@ function shortLabel(label: string): string {
 
 /**
  * A photo tile for the 2-column people grid: photo, name and age, area and price, a one-line bio and a few tags.
+ * A photo that fails to load or is blank shows the person's initial instead of a black square.
  * When the viewer told us what they like, a short teal reason says why this person fits.
  */
 export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; photo: string | null; lang: string; reason?: string }) {
@@ -23,10 +25,9 @@ export function PersonTile({ c, photo, lang, reason }: { c: ListedCompanion; pho
   const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 12).slice(0, 1);
   return (
     <Link href={`/companions/${c.user.id}`} className="group block" data-testid={`companion-${c.user.name}`}>
-      <div className="relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
+      <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
-          <img src={photo} alt={`Photo of ${c.user.name}`} className="h-full w-full object-cover" data-testid="avatar-photo" loading="lazy" />
+          <TilePhoto src={photo} name={c.user.name} tint={letterTint(p.avatarHue)} />
         ) : (
           <div aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-6xl font-extrabold"
             style={letterTint(p.avatarHue)}>
