@@ -1,10 +1,11 @@
-// Spots a photo with nothing in it: almost all black (a covered lens, a failed upload) or one flat colour.
+// Spots a photo with nothing in it: almost all black, as from a covered lens or a failed upload.
+// A very dark photo that still has some light in it (a face lit by a window) is kept.
 // Pure function over RGBA pixels (a small canvas sample is plenty), unit tested.
 
 /** Average brightness below this (0–255) reads as a black square on a card. */
 const DARK_MEAN = 18;
-/** Brightness spread below this means one flat colour: no face, no scene. */
-const FLAT_SPREAD = 5;
+/** A photo darker than DARK_MEAN still counts as real when some of it is lit: brightness spread above this. */
+const LIT_SPREAD = 12;
 
 export function photoLooksBlank(rgba: Uint8ClampedArray | Uint8Array | number[]): boolean {
   const n = Math.floor(rgba.length / 4);
@@ -18,7 +19,7 @@ export function photoLooksBlank(rgba: Uint8ClampedArray | Uint8Array | number[])
   }
   const mean = sum / n;
   const spread = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
-  return mean < DARK_MEAN || spread < FLAT_SPREAD;
+  return mean < DARK_MEAN && spread < LIT_SPREAD;
 }
 
 /** Reads a small sample of an image that is already loaded (same origin) and checks it. False when it can't be read. */
