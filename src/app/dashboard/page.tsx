@@ -146,7 +146,7 @@ export default async function DashboardPage() {
       {companion && user.profile && (
         <section className="mb-6 space-y-4" data-testid="companion-panel">
           <div className="grid grid-cols-3 gap-2">
-            <div className="card !p-3"><span className="block text-xs muted">Agreed this month</span><strong>{formatEtb(companion.earnings)}</strong></div>
+            <Link href="/dashboard/earnings" className="card !p-3 hover:border-ink-2" data-testid="earnings-link"><span className="block text-xs muted">Agreed this month</span><strong>{formatEtb(companion.earnings)}</strong><span className="block text-xs text-brand underline">See earnings ›</span></Link>
             <div className="card !p-3"><span className="block text-xs muted">Response rate</span><strong>{companion.rate == null ? "New" : `${companion.rate}%`}</strong></div>
             <div className="card !p-3"><span className="block text-xs muted">Completed</span><strong>{companion.completed}</strong></div>
           </div>

@@ -20,7 +20,9 @@ function where(): Promise<{ lat?: number; lng?: number }> {
   });
 }
 
-export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string; wedajPhone: string; labels: SosLabels }) {
+/** `endpoint` defaults to the booking's API; a guest's link uses its own (/api/guest/<token>). */
+export function SosButton({ bookingId, wedajPhone, labels, endpoint }: { bookingId: string; wedajPhone: string; labels: SosLabels; endpoint?: string }) {
+  const base = endpoint ?? `/api/bookings/${bookingId}`;
   const [state, setState] = useState<"idle" | "holding" | "sending" | "sent" | "error">("idle");
   const [leave, setLeave] = useState<"idle" | "sending" | "sent">("idle");
   const [progress, setProgress] = useState(0);
@@ -33,7 +35,7 @@ export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string
   async function send() {
     setState("sending");
     const loc = await where();
-    const res = await fetch(`/api/bookings/${bookingId}/sos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
+    const res = await fetch(`${base}/sos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
     setState(res?.ok ? "sent" : "error");
     if (res?.ok) window.dispatchEvent(new Event("wedaj:share-location"));
   }
@@ -66,7 +68,7 @@ export function SosButton({ bookingId, wedajPhone, labels }: { bookingId: string
   async function sendLeave() {
     setLeave("sending");
     const loc = await where();
-    const res = await fetch(`/api/bookings/${bookingId}/leave`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
+    const res = await fetch(`${base}/leave`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
     setLeave(res?.ok ? "sent" : "idle");
   }
 

@@ -18,9 +18,9 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
-  const everyone = await listCompanions();
+  const everyone = await listCompanions({ viewerId: viewer?.id });
   let list = await listCompanions({
-    q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
+    viewerId: viewer?.id, q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
     maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
   // "Best match": only for people who told us what they like.

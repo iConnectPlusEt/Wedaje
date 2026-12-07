@@ -17,6 +17,8 @@ import { canSeePhoto, photoUrl } from "@/lib/photos";
 import { BookBar, PhotoStrip, ProfileDetails, ProfileHeader, WhatWeCanDo } from "@/components/ProfileParts";
 import { db } from "@/lib/db";
 import { formatEtb, priceFor } from "@/lib/pricing";
+import { BlockButton } from "@/components/BlockButton";
+import { isBlockedBetween } from "@/lib/blocks";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -42,6 +44,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     },
   });
   if (!u || u.role !== "COMPANION" || !u.profile || u.banned || u.verificationStatus !== "APPROVED") notFound();
+  if (me && me.id !== u.id && (await isBlockedBetween(me.id, u.id))) notFound();
   const p = u.profile;
   // Partner venues always; public places people added on the map only if this companion accepts them.
   const venues = await db.venue.findMany({
@@ -176,6 +179,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
               placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
               policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
               back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
+              forSomeone: t("guest.forSomeone"), forSomeoneHelp: t("guest.forSomeoneHelp"), guestName: t("guest.name"), guestPhone: t("guest.phone"), guestAgree: t("guest.agree"),
             }}
           />
         )}
@@ -191,6 +195,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           </ul>
         )}
       </section>
+      {me && me.id !== u.id && <BlockButton otherId={u.id} name={u.name.split(" ")[0]} back="/companions" />}
     </div>
   );
 }

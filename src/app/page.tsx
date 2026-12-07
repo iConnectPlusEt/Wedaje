@@ -22,7 +22,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
   const { all: everyone } = await searchParams;
-  let all = await listCompanions();
+  let all = await listCompanions({ viewerId: viewer?.id });
   // "For you": signed-in people who told us what they like see the best matches first, with the reason.
   const isCustomer = !!viewer && viewer.role !== "COMPANION";
   const personal = isCustomer && hasPrefs(viewer!) && everyone !== "1";

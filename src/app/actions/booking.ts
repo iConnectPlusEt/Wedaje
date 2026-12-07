@@ -25,6 +25,8 @@ import { startPayment } from "@/lib/adapters/payments";
 import { parseAddisLocal } from "@/lib/time";
 import { agreedPlace, PlaceError } from "@/lib/places";
 import { backWith, isRedirect, str } from "./helpers";
+import { parseGuest } from "@/lib/guest-rules";
+import { guestCheckIn } from "@/lib/guests";
 
 async function run(path: string, fn: () => Promise<unknown>, notice?: string) {
   try {
@@ -45,6 +47,12 @@ export async function requestBookingAction(form: FormData) {
   const user = await requireUser(back);
   if (form.get("platonic") !== "on") return backWith(back, "error", "Please agree to the platonic-only rules to send a request.");
   const startAt = parseAddisLocal(str(form, "startAt")) ?? new Date(NaN);
+  let guest: { guestName: string; guestPhone: string } | undefined;
+  if (form.get("forGuest") === "on") {
+    const g = parseGuest({ name: str(form, "guestName"), phone: str(form, "guestPhone"), agreed: form.get("guestOk") === "on" });
+    if ("error" in g) return backWith(back, "error", g.error);
+    guest = g;
+  }
   let bookingId = "";
   let venueId = str(form, "venueId");
   if (!venueId) {
@@ -63,13 +71,16 @@ export async function requestBookingAction(form: FormData) {
       startAt,
       hours: Number(str(form, "hours")),
       note: str(form, "note"),
+      guest,
     });
     bookingId = b.id;
   } catch (e) {
     if (e instanceof BookingError) return backWith(back, "error", e.message);
     throw e;
   }
-  return backWith(`/bookings/${bookingId}`, "notice", "Request sent. You'll pay once the local friend accepts.");
+  return backWith(`/bookings/${bookingId}`, "notice", guest
+    ? "Request sent. Share the guest link below with your guest; you'll be told when the local friend answers."
+    : "Request sent. You'll pay once the local friend accepts.");
 }
 
 export async function respondAction(form: FormData) {
@@ -187,4 +198,21 @@ export async function shareMeetingAction(form: FormData) {
     await db.booking.update({ where: { id: b.id }, data: { [mine]: randomBytes(18).toString("base64url") } });
   }
   redirect(`/bookings/${id}?shared=1#share`);
+}
+
+/** Check-in from a guest's link (no account): proof is the counter code or the phone's location. */
+export async function guestCheckInAction(form: FormData) {
+  const token = str(form, "bookingId");
+  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) redirect("/");
+  const back = `/guest/${token}`;
+  const lat = Number(str(form, "lat"));
+  const lng = Number(str(form, "lng"));
+  const proof = str(form, "code") ? { code: str(form, "code") } : { lat: str(form, "lat") ? lat : undefined, lng: str(form, "lng") ? lng : undefined };
+  try {
+    await guestCheckIn(token, proof);
+  } catch (e) {
+    if (e instanceof BookingError) return backWith(back, "error", e.message);
+    throw e;
+  }
+  return backWith(back, "notice", "You're checked in. Enjoy the meeting!");
 }

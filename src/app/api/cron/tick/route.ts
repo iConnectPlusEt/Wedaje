@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { sweepMissedCheckins } from "@/lib/bookings";
 import { sendPending } from "@/lib/notify";
+import { purgeGuestPhones } from "@/lib/guests";
 import { derivedSecret, sameSecret } from "@/lib/secret-box";
 import { isGithubTickToken } from "@/lib/github-oidc";
 
@@ -14,5 +15,6 @@ export async function POST(req: Request) {
   if (!sameSecret(given, derivedSecret("cron")) && !(await isGithubTickToken(given))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   await sweepMissedCheckins();
   const sent = await sendPending();
-  return NextResponse.json({ ok: true, ...sent });
+  const guestPhonesCleared = await purgeGuestPhones();
+  return NextResponse.json({ ok: true, ...sent, guestPhonesCleared });
 }
