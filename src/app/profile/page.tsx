@@ -34,6 +34,7 @@ export default async function ProfilePage() {
   const status = { APPROVED: t("pf.idVerified"), PENDING: t("pf.idPending"), REJECTED: t("pf.idRejected") }[user.verificationStatus] ?? t("pf.idNone");
   const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera"), dark: t("photo.dark") };
   const row = "flex justify-between p-4";
+  const groupLabel = "px-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted";
   const blocked = await listMyBlocks(user.id);
   const [inviteCode, joined] = await Promise.all([ensureInviteCode(user.id), invitedCount(user.id)]);
   const invite = inviteLink(siteUrl(), inviteCode);
@@ -53,6 +54,8 @@ export default async function ProfilePage() {
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full">{t("pf.verifyMe")}</Link>}
 
       <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
+
+      {p && <h2 className={groupLabel}>Your Wedaj listing</h2>}
 
       {strength && (
         <section className="card space-y-2" data-testid="profile-strength">
@@ -106,6 +109,7 @@ export default async function ProfilePage() {
         </form>
       )}
 
+      <h2 className={groupLabel}>More</h2>
       <nav className="card divide-y divide-line !p-0" aria-label="More settings">
         {p && <Link href="/dashboard#free-times" className={row}>{t("pf.free")} <span aria-hidden="true">›</span></Link>}
         {p && <Link href="/dashboard#boundaries" className={row}>{t("pf.boundaries")} <span aria-hidden="true">›</span></Link>}
@@ -128,6 +132,8 @@ export default async function ProfilePage() {
         <ShareLink url={invite} text={t("inv.share")} label={t("inv.button")} copied={t("inv.copied")} testId="invite-share" />
         <p className="text-sm" data-testid="invite-count">{t("inv.count").replace("{n}", String(joined))}</p>
       </section>
+
+      <h2 className={groupLabel}>Account</h2>
 
       {blocked.length > 0 && (
         <details className="card scroll-mt-4" id="blocked" data-testid="blocked-people">

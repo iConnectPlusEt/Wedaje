@@ -176,9 +176,10 @@ export function BookingStepper(p: StepperProps) {
             )}
           </div>
           <p className="text-sm">{p.fees ? p.labels.policyPaid : p.labels.policyPilot}</p>
-          <label className="block text-sm">{p.labels.note}
-            <textarea name="note" maxLength={500} className="mt-1" />
-          </label>
+          <details className="text-sm" data-testid="note-details">
+            <summary className="cursor-pointer font-medium text-muted">{p.labels.note}</summary>
+            <textarea name="note" maxLength={500} aria-label={p.labels.note} className="mt-2 w-full" />
+          </details>
           <div className="rounded-2xl border border-line p-3" data-testid="for-guest">
             <label className="flex items-start gap-2 text-sm font-semibold">
               <input type="checkbox" name="forGuest" checked={forGuest} onChange={(e) => setForGuest(e.target.checked)} className="mt-0.5 h-5 w-5" data-testid="for-guest-toggle" />

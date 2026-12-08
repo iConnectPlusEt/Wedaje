@@ -4,7 +4,6 @@ import { PersonTile } from "@/components/PersonTile";
 import { getT } from "@/i18n";
 import { getCurrentUser } from "@/lib/auth";
 import { listCompanions } from "@/lib/companion-list";
-import { CATEGORIES } from "@/lib/constants";
 import { cardPhoto } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
