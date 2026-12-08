@@ -4,6 +4,7 @@
 import webpush from "web-push";
 import { db } from "../db";
 import { open, seal } from "../secret-box";
+import { siteUrl } from "../site";
 
 export const fakePushes: { endpoint: string; payload: string }[] = [];
 const FAKE_KEY = "BFakeKeyForTestsOnly000000000000000000000000000000000000000000000000000000000000000000";
@@ -50,7 +51,7 @@ export async function sendPush(sub: { endpoint: string; p256dh: string; auth: st
     await webpush.sendNotification(
       { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
       payload,
-      { TTL: 60 * 60 * 6, urgency: "high", timeout: 8000, vapidDetails: { subject: process.env.URL || "https://wedaj.netlify.app", publicKey: k.publicKey, privateKey: k.privateKey } },
+      { TTL: 60 * 60 * 6, urgency: "high", timeout: 8000, vapidDetails: { subject: siteUrl(), publicKey: k.publicKey, privateKey: k.privateKey } },
     );
     return "sent";
   } catch (e) {

@@ -9,18 +9,20 @@ import { cardPhoto } from "@/lib/photos";
 import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
 import { Icon } from "@/components/Icon";
+import { formatEtb } from "@/lib/pricing";
 
 export const dynamic = "force-dynamic";
 
 // The few activities people look for most; everything else is behind "More".
 const QUICK = ["COFFEE", "GUIDE", "CONVERSATION", "EVENT", "AIRPORT"] as const;
 
-/** Home: people first. A title, a search field, a row of activities, then the people. Almost no words. */
+/** Home: people first. A big title, a search field, a row of activities, then the people.
+ *  Under the people: how a meeting works in three steps, and two ways in for anyone still unsure. */
 export default async function Home({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
   const { all: everyone } = await searchParams;
-  let all = await listCompanions();
+  let all = await listCompanions({ viewerId: viewer?.id });
   // "For you": signed-in people who told us what they like see the best matches first, with the reason.
   const isCustomer = !!viewer && viewer.role !== "COMPANION";
   const personal = isCustomer && hasPrefs(viewer!) && everyone !== "1";
@@ -39,17 +41,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
     for (const r of ranked) if (r.match.reasons[0]) reasons.set(r.c.user.id, r.match.reasons[0].text[lang === "am" ? "am" : "en"]);
   }
   const shown = all.slice(0, 12);
+  const rates = all.map((c) => c.profile.hourlyRate).filter((r) => r > 0);
+  const fromRate = rates.length ? Math.min(...rates) : 0;
   const chip = "shrink-0 whitespace-nowrap rounded-full bg-soft px-4 py-2 text-sm font-medium text-ink hover:bg-line";
 
   return (
     <div className="mx-auto max-w-5xl">
-      <header className="pb-3">
-        <h1 className="large-title">{t("home4.title")}</h1>
-        <p className="mt-1 text-[15px] text-muted">{t("home4.sub")}</p>
-        <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-brand" data-testid="home-trust">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
-          {t("home4.trust")}
-        </p>
+      <header className="pb-4 pt-1 sm:pb-8 sm:pt-10">
+        <h1 className="hero-title">{t("home6.titleLead")} <mark className="marker">{t("home6.titleMark")}</mark> {t("home6.titleTail")}</h1>
+        <p className="mt-2 max-w-xl text-[15px] text-muted sm:mt-4 sm:text-lg">{t("home4.sub")}</p>
+        {fromRate > 0 && (
+          <p className="mt-1 text-[15px] font-semibold sm:text-lg" data-testid="home-price">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
+        )}
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-ink-2 sm:text-sm" data-testid="home-trust">
+          {([["shield", "home5.trustId"], ["pin", "home5.trustPublic"], ["signal", "home5.trustSos"]] as const).map(([icon, key]) => (
+            <li key={key} className="inline-flex items-center gap-1.5"><span className="text-brand"><Icon name={icon} size={15} /></span>{t(key)}</li>
+          ))}
+        </ul>
       </header>
 
       <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
@@ -93,13 +101,49 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
-            {shown.map((c) => (
-              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} reason={reasons.get(c.user.id)} /></li>
+            {shown.map((c, i) => (
+              <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} reason={reasons.get(c.user.id)} index={i} /></li>
             ))}
           </ul>
         )}
         {all.length > shown.length && <Link href="/companions" className="btn btn-ghost mt-6 w-full">{t("home4.showAll")}</Link>}
       </section>
+
+      {/* How a meeting works, in three steps; the full story stays on How it works. */}
+      <section className="mt-10 rounded-[var(--radius-card)] bg-soft p-5 sm:p-6" data-testid="home-steps">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-bold">{t("home5.stepsTitle")}</h2>
+          <Link href="/how-it-works" className="text-sm font-semibold text-brand">{t("home5.stepsMore")} →</Link>
+        </div>
+        <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+          {([["shield", "simple.how1", "simple.how1t"], ["pin", "simple.how2", "simple.how2t"], ["heart", "simple.how3", "simple.how3t"]] as const).map(([icon, title, text], i) => (
+            <li key={title} className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-card text-brand shadow-[var(--shadow-card)]" aria-hidden="true"><Icon name={icon} size={22} /></span>
+              <span><strong className="block">{i + 1}. {t(title)}</strong><span className="text-sm text-muted">{t(text)}</span></span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Two ways in for anyone still unsure: ask for a suggestion, or become a local friend. */}
+      {shown.length > 0 && viewer?.role !== "COMPANION" && (
+        <section className="mt-4 grid gap-4 sm:grid-cols-2" data-testid="home-doors">
+          <Link href="/request" className="card flex flex-col justify-between gap-3 hover:border-ink/30">
+            <span>
+              <strong className="block text-lg">{t("home5.doorVisitTitle")}</strong>
+              <span className="text-sm text-muted">{t("home5.doorVisitText")}</span>
+            </span>
+            <span className="font-semibold text-brand">{t("home5.doorVisitCta")} →</span>
+          </Link>
+          <Link href="/earn" className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-white">
+            <span>
+              <strong className="block text-lg">{t("home2.earnTitle")}</strong>
+              <span className="text-sm text-white/85">{t("home2.earnText")}</span>
+            </span>
+            <span className="font-semibold">{t("home2.earnCta")} →</span>
+          </Link>
+        </section>
+      )}
 
     </div>
   );

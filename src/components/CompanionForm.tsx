@@ -33,7 +33,7 @@ function Chips({ name, options, selected }: { name: string; options: { value: st
 
 /** The companion's public details. Used at sign-up ("About you", short) and on the Profile page (everything). */
 export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate }: { p: Profile; name?: string; lang: string; needsPhoto: boolean; editing: boolean; t: T; birthDate?: string }) {
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera"), dark: t("photo.dark") };
   const picked = p?.categories.split(",") ?? [];
   const offer = (
     <div className="field" data-testid="offer-groups">
@@ -85,7 +85,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
     <div className="field">
       <label className="label" htmlFor="bio">{editing ? t("cf.about") : t("cf.fewWords")}</label>
       <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm muted" data-testid="bio-prompts">
-        <li>{t("cf.prompt1")}</li><li>{t("cf.prompt2")}</li><li>{t("cf.prompt3")}</li>
+        <li>{t("cf.prompt1")}</li><li>{t("cf.prompt2")}</li><li>{t("cf.prompt3")}</li><li>{t("cf.prompt4")}</li>
       </ul>
       <textarea id="bio" name="bio" required minLength={60} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
         placeholder={t("cf.bioPlaceholder")} />

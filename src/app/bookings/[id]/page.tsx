@@ -29,6 +29,9 @@ import { LocationCheckin } from "@/components/LocationCheckin";
 import { LiveLocation } from "@/components/LiveLocation";
 import { contactPhone } from "@/lib/contact-info";
 import { googleMapsLink } from "@/lib/geo";
+import { bookingEvent, directionsLink, googleCalendarLink } from "@/lib/calendar";
+import { guestPhoneVisible } from "@/lib/guest-rules";
+import { ShareLink } from "@/components/ShareLink";
 import { BookingError, bookingEnd, expireStaleRequests, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { ethiopianTime, openStarts, shortAddis } from "@/lib/availability";
 import { CATEGORIES, REPORT_CATEGORIES, isCategory } from "@/lib/constants";
@@ -68,6 +71,9 @@ export default async function BookingPage({
   const isCompanion = b.companionId === user.id;
   const isParty = isCustomer || isCompanion;
   const other = isCustomer ? b.companion : b.customer;
+  // Booked for a guest: the guest is the one who meets the local friend; the payer follows from their own account.
+  const guest = b.guestName ? { name: b.guestName, phone: b.guestPhone } : null;
+  const payerAway = isCustomer && !!guest;
   // What a companion sees about the customer before accepting (two-way safety).
   const customerHistory = isCompanion && b.status === "REQUESTED"
     ? {
@@ -98,13 +104,21 @@ export default async function BookingPage({
         <div className="flex items-center gap-3">
           <Avatar name={other.name} hue={b.companion.profile?.avatarHue ?? 200} size={56} src={photoUrl(user, other, true)} />
           <h1 className="text-2xl font-bold">
-            {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {other.name}
+            {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {isCompanion && guest ? guest.name : other.name}
           </h1>
         </div>
         <StatusBadge status={b.status} />
       </div>
 
       <section className="card space-y-1" data-testid="booking-summary">
+        {guest && (
+          <p data-testid="guest-info">
+            <strong>{t("guest.for")}:</strong> {guest.name}{isCompanion && <> ({t("guest.bookedBy").replace("{name}", b.customer.name)})</>}
+            {(isCustomer || isAdmin(user) || (isCompanion && guestPhoneVisible(b, now))) && guest.phone
+              ? <> · <a className="underline" href={`tel:${guest.phone}`} data-testid="guest-phone-shown">{guest.phone}</a></>
+              : isCompanion && <span className="block text-xs muted">{t("guest.phoneLater")}</span>}
+          </p>
+        )}
         <p><strong>When:</strong> {formatAddis(b.startAt)} to {formatAddis(bookingEnd(b))} ({b.hours} h)</p>
         <p>
           <strong>Where:</strong> {b.venue.name}, {b.venue.address}{" "}
@@ -117,6 +131,18 @@ export default async function BookingPage({
             <a href={googleMapsLink({ lat: b.venue.lat, lng: b.venue.lng })} target="_blank" rel="noreferrer" className="underline" data-testid="maps-link">
               🗺️ {t("booking.openInMaps")}
             </a>
+            {" · "}
+            <a href={directionsLink({ lat: b.venue.lat, lng: b.venue.lng })} target="_blank" rel="noreferrer" className="underline" data-testid="directions-link">
+              {t("cal.directions")}
+            </a>
+          </p>
+        )}
+        {isParty && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"].includes(b.status) && now < bookingEnd(b) && (
+          <p className="flex flex-wrap gap-x-3 gap-y-1 pt-1 text-sm" data-testid="add-to-calendar">
+            <span aria-hidden="true">📅</span>
+            <a href={`/api/bookings/${b.id}/calendar`} download className="font-semibold text-brand underline" data-testid="calendar-ics">{t("cal.add")}</a>
+            <a href={googleCalendarLink(bookingEvent(b, isCustomer ? other.name : (b.guestName ?? other.name), isCategory(b.category) ? CATEGORIES[b.category].label : b.category, origin))}
+              target="_blank" rel="noreferrer" className="text-brand underline" data-testid="calendar-google">{t("cal.google")}</a>
           </p>
         )}
         {b.note && <p><strong>Note:</strong> {b.note}</p>}
@@ -131,6 +157,25 @@ export default async function BookingPage({
         {b.payment && <p><strong>Payment:</strong> <StatusBadge status={b.payment.status} /></p>}
         {isCompanion && b.payment && <p><strong>Your payout:</strong> {formatEtb(b.payment.payout)}</p>}
       </section>
+
+      {payerAway && b.guestToken && !["CANCELLED", "DECLINED", "EXPIRED"].includes(b.status) && now < bookingEnd(b) && (() => {
+        const url = `${origin}/guest/${b.guestToken}`;
+        const msg = encodeURIComponent(`${t("guest.shareText")} ${url}`);
+        return (
+          <section className="card space-y-2" data-testid="guest-link-card">
+            <h2 className="text-lg font-bold">{t("guest.linkTitle")}</h2>
+            <p className="text-sm muted">{t("guest.linkText")}</p>
+            <input readOnly value={url} aria-label={t("guest.linkTitle")} data-testid="guest-link" className="w-full" />
+            <ShareLink url={url} text={t("guest.shareText")} label={t("guest.share")} copied={t("inv.copied")} testId="guest-share" />
+            <div className="flex flex-wrap gap-2">
+              <a className="btn btn-secondary !min-h-0 !py-2" href={`sms:${guest!.phone ?? ""}?&body=${msg}`}>SMS</a>
+              <a className="btn btn-secondary !min-h-0 !py-2" href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(t("guest.shareText"))}`} target="_blank" rel="noreferrer">Telegram</a>
+              <a className="btn btn-secondary !min-h-0 !py-2" href={`https://wa.me/?text=${msg}`} target="_blank" rel="noreferrer">WhatsApp</a>
+            </div>
+            <p className="text-sm" data-testid="guest-arrived">{b.customerCheckinAt ? `✓ ${guest!.name} · ${t("booking.checkedIn")}` : t("guest.payerNote")}</p>
+          </section>
+        );
+      })()}
 
       {paymentsMode() === "off" && ["REQUESTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
         <p className="rounded-xl bg-accent-soft p-3" data-testid="direct-pay-note">{t("booking.directPay")}</p>
@@ -232,7 +277,7 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && live && (
+      {isParty && !payerAway && live && (
         <section className="card space-y-3">
           <h2 className="text-lg font-bold">{t("booking.checkin")}</h2>
           {myCheckin ? (
@@ -260,7 +305,7 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && b.status === "IN_PROGRESS" && (
+      {isParty && !payerAway && b.status === "IN_PROGRESS" && (
         <section className="card space-y-3">
           {halfwayDue && (
             <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
@@ -277,12 +322,12 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
+      {isParty && !payerAway && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
         <LiveLocation bookingId={b.id} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation}
           labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended") }} />
       )}
 
-      {isParty && live && (
+      {isParty && !payerAway && live && (
         <SosButton bookingId={b.id} wedajPhone={contactPhone()} labels={{
           sos: t("booking.sos"), hold: t("sos.hold"), note: t("booking.sosNote"), sent: t("booking.sosSent"), callPolice: t("sos.callPolice"),
           callWedaj: t("sos.callWedaj"), error: t("sos.error"), leave: t("sos.leave"), leaveNote: t("sos.leaveNote"), leaveSent: t("sos.leaveSent"), confirm: t("sos.confirm"),

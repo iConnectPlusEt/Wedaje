@@ -13,6 +13,11 @@ import { MAX_GALLERY_PHOTOS } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { photoUrl } from "@/lib/photos";
 import { profileStrength } from "@/lib/profile-strength";
+import { unblockAction } from "@/app/actions/blocks";
+import { listMyBlocks } from "@/lib/blocks";
+import { ensureInviteCode, inviteLink, invitedCount } from "@/lib/invites";
+import { siteUrl } from "@/lib/site";
+import { ShareLink } from "@/components/ShareLink";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile" };
@@ -27,8 +32,11 @@ export default async function ProfilePage() {
   const gallery = p ? await db.galleryPhoto.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } }) : [];
   const strength = p ? profileStrength(p, !!(user.photo || user.pendingPhoto), gallery.length) : null;
   const status = { APPROVED: t("pf.idVerified"), PENDING: t("pf.idPending"), REJECTED: t("pf.idRejected") }[user.verificationStatus] ?? t("pf.idNone");
-  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
+  const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera"), dark: t("photo.dark") };
   const row = "flex justify-between p-4";
+  const blocked = await listMyBlocks(user.id);
+  const [inviteCode, joined] = await Promise.all([ensureInviteCode(user.id), invitedCount(user.id)]);
+  const invite = inviteLink(siteUrl(), inviteCode);
 
   return (
     <div className="mx-auto max-w-md space-y-4" data-testid="profile-page">
@@ -109,6 +117,34 @@ export default async function ProfilePage() {
         <Link href="/how-it-works" className={row} data-testid="profile-how">{t("nav.how")} <span aria-hidden="true">›</span></Link>
         <InstallAgain label={t("app.installRow")} className={`${row} w-full text-left`} />
       </nav>
+
+      <section className="card space-y-2" id="invite" data-testid="invite-card">
+        <h2 className="text-lg font-bold">{t("inv.title")}</h2>
+        <p className="text-sm muted">{t("inv.text")}</p>
+        <p className="flex items-center justify-between gap-2 rounded-xl bg-soft px-3 py-2">
+          <span className="min-w-0 break-all text-sm" data-testid="invite-link">{invite}</span>
+          <strong className="shrink-0 font-mono tracking-widest" data-testid="invite-code">{inviteCode}</strong>
+        </p>
+        <ShareLink url={invite} text={t("inv.share")} label={t("inv.button")} copied={t("inv.copied")} testId="invite-share" />
+        <p className="text-sm" data-testid="invite-count">{t("inv.count").replace("{n}", String(joined))}</p>
+      </section>
+
+      {blocked.length > 0 && (
+        <details className="card scroll-mt-4" id="blocked" data-testid="blocked-people">
+          <summary className="cursor-pointer font-semibold">Blocked people ({blocked.length})</summary>
+          <ul className="mt-3 divide-y divide-line">
+            {blocked.map((b) => (
+              <li key={b.id} className="flex items-center justify-between gap-3 py-2">
+                <span>{b.name}</span>
+                <form action={unblockAction}>
+                  <input type="hidden" name="otherId" value={b.id} />
+                  <button className="btn btn-ghost !min-h-0 !py-1.5 text-sm" data-testid="unblock">Unblock</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       <details className="card scroll-mt-4" id="password" data-testid="change-password">
         <summary className="cursor-pointer font-semibold">{t("pf.password")}</summary>

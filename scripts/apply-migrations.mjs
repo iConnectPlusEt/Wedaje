@@ -47,8 +47,8 @@ export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, lo
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
-    if (process.env.NETLIFY) {
-      console.error("[migrate] DATABASE_URL must be a PostgreSQL connection string (for example from Neon). Set it in the Netlify site's environment variables.");
+    if (process.env.NETLIFY || process.env.VERCEL) {
+      console.error("[migrate] DATABASE_URL must be a PostgreSQL connection string (for example from Neon). Set it in the hosting project's environment variables.");
       process.exit(1);
     }
     console.log("[migrate] DATABASE_URL is not a PostgreSQL URL, skipping.");

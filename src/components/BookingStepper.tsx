@@ -39,6 +39,7 @@ export function BookingStepper(p: StepperProps) {
   const [placeName, setPlaceName] = useState("");
   const [placeArea, setPlaceArea] = useState(p.areas[0] ?? "");
   const [placeMap, setPlaceMap] = useState("");
+  const [forGuest, setForGuest] = useState(false);
   const picked = p.places.find((x) => x.id === place);
   // Either a place from the list or one they typed (agreed in messages): name and area are enough.
   const typed = !picked && placeName.trim().length >= 3 ? { name: `${placeName.trim()} (${placeArea})` } : null;
@@ -178,6 +179,27 @@ export function BookingStepper(p: StepperProps) {
           <label className="block text-sm">{p.labels.note}
             <textarea name="note" maxLength={500} className="mt-1" />
           </label>
+          <div className="rounded-2xl border border-line p-3" data-testid="for-guest">
+            <label className="flex items-start gap-2 text-sm font-semibold">
+              <input type="checkbox" name="forGuest" checked={forGuest} onChange={(e) => setForGuest(e.target.checked)} className="mt-0.5 h-5 w-5" data-testid="for-guest-toggle" />
+              <span>{p.labels.forSomeone}</span>
+            </label>
+            {forGuest && (
+              <div className="mt-3 space-y-2">
+                <p className="text-xs muted">{p.labels.forSomeoneHelp}</p>
+                <label className="block text-sm">{p.labels.guestName}
+                  <input name="guestName" required minLength={2} maxLength={40} autoComplete="off" className="mt-1" data-testid="guest-name" />
+                </label>
+                <label className="block text-sm">{p.labels.guestPhone}
+                  <input name="guestPhone" type="tel" inputMode="tel" required placeholder="09…" autoComplete="off" className="mt-1" data-testid="guest-phone" />
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="checkbox" name="guestOk" required className="mt-1 h-5 w-5" data-testid="guest-ok" />
+                  <span>{p.labels.guestAgree}</span>
+                </label>
+              </div>
+            )}
+          </div>
           <label className="flex items-start gap-2 text-sm" data-testid="platonic-agree">
             <input type="checkbox" name="platonic" required className="mt-1 h-5 w-5" />
             <span>{p.labels.platonic}</span>

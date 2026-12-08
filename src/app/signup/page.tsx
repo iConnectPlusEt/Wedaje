@@ -6,13 +6,15 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { COMPANION_STEPS, SignupSteps } from "@/components/SignupSteps";
 import { getT } from "@/i18n";
 import { safeNext } from "@/app/actions/helpers";
+import { inviterFor, normalizeInvite } from "@/lib/invites";
 
 // Phone (any spacing, optional +251) or an email address. The server checks it again.
 // Browsers compile `pattern` with the `v` flag, so brackets and dashes inside a character class are escaped.
 const CONTACT_PATTERN = "^[\\s\\d+\\(\\)\\-]{9,18}$|^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$";
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string; next?: string; name?: string }> }) {
-  const { as, next, name } = await searchParams;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ error?: string; as?: string; next?: string; name?: string; invite?: string }> }) {
+  const { as, next, name, invite } = await searchParams;
+  const inviter = await inviterFor(invite);
   const { t } = await getT();
   const companion = as === "companion";
   const back = next ? safeNext(next, "") : "";
@@ -21,7 +23,9 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       {companion && <SignupSteps steps={COMPANION_STEPS} current={0} />}
       <h1 className="mb-1 text-2xl font-bold">{companion ? t("su.titleCompanion") : t("su.title")}</h1>
       <p className="mb-4 muted">{companion ? t("su.subCompanion") : t("su.sub")}</p>
+      {inviter && <p className="mb-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="invited-by">{t("inv.invitedBy").replace("{name}", inviter.name)}</p>}
       <form action={signupStart} className="card" id="signup-form">
+        {inviter && <input type="hidden" name="invite" value={normalizeInvite(invite)!} />}
         <DraftSaver formId="signup-form" />
         {back && <input type="hidden" name="next" value={back} />}
         <fieldset className="field">

@@ -8,10 +8,9 @@ import { sendPush } from "../adapters/webpush";
 import { CATEGORIES, isCategory } from "../constants";
 import { formatAddis } from "../time";
 import { notificationText, reminderDue, safetyText, shouldNotifyMessage, type NotifyEvent } from "./texts";
+import { siteUrl } from "../site";
 
-export function siteUrl(): string {
-  return (process.env.URL || process.env.SITE_URL || "https://wedaj.netlify.app").replace(/\/$/, "");
-}
+export { siteUrl };
 
 async function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -94,7 +93,8 @@ export async function notifyBooking(bookingId: string, kind: "BOOKING_REQUEST" |
     const actor = actorId === b.customerId ? b.customer : b.companion;
     const other = actorId === b.customerId ? b.companion : b.customer;
     const when = formatAddis(kind === "TIME_SUGGESTED" && b.proposedStartAt ? b.proposedStartAt : b.startAt);
-    const first = actor.name.split(" ")[0];
+    // A request made for a guest names both, so the local friend knows who they will meet.
+    const first = actorId === b.customerId && b.guestName ? `${actor.name.split(" ")[0]} (for ${b.guestName})` : actor.name.split(" ")[0];
     const event: NotifyEvent =
       kind === "BOOKING_REQUEST" ? { kind, bookingId, from: first, when, activity: activity(b.category).label, activityAm: activity(b.category).labelAm }
         : kind === "BOOKING_DECLINED" ? { kind, bookingId, by: first }
@@ -142,12 +142,15 @@ export async function notifySafetyAlert(alertId: string): Promise<{ telegram: nu
     const b = a.booking;
     const other = a.userId === b.customerId ? b.companion : b.customer;
     const loc = a.lat == null ? await db.meetingLocation.findUnique({ where: { bookingId_userId: { bookingId: b.id, userId: a.userId } } }) : null;
+    // A guest's alert: the guest is the person in danger; the payer (who may be abroad) is listed too.
+    const guest = a.byGuest && b.guestName;
     const text = safetyText({
       type: a.type,
-      raisedBy: a.user.name,
-      raisedByPhone: a.user.phone,
-      other: other.name,
-      otherPhone: other.phone,
+      raisedBy: guest ? b.guestName! : a.userId === b.customerId && b.guestName ? b.guestName : a.user.name,
+      raisedByPhone: guest ? b.guestPhone : a.userId === b.customerId && b.guestName ? b.guestPhone : a.user.phone,
+      bookedBy: b.guestName && a.userId === b.customerId ? { name: a.user.name, phone: a.user.phone } : null,
+      other: a.userId === b.customerId ? other.name : (b.guestName ?? other.name),
+      otherPhone: a.userId === b.customerId ? other.phone : (b.guestPhone ?? other.phone),
       trustedContact: a.user.trustedContact,
       place: `${b.venue.name}, ${b.venue.area}`,
       when: formatAddis(b.startAt),
@@ -196,7 +199,7 @@ export async function sendPending(now = new Date()) {
     const place = b.venue.name;
     await Promise.all([
       notifyUser(b.customerId, { kind: "REMINDER", bookingId: b.id, with: b.companion.name.split(" ")[0], when, place }),
-      notifyUser(b.companionId, { kind: "REMINDER", bookingId: b.id, with: b.customer.name.split(" ")[0], when, place }),
+      notifyUser(b.companionId, { kind: "REMINDER", bookingId: b.id, with: (b.guestName ?? b.customer.name).split(" ")[0], when, place }),
     ]);
     reminders++;
   }

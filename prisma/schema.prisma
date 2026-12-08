@@ -38,6 +38,8 @@ model User {
   prefsSetAt         DateTime?
   telegramChatId     String? // set when they tap Start in the Wedaj Telegram bot; alerts go there
   telegramLinkCode   String?   @unique // one-time code inside the t.me/<bot>?start=<code> link
+  inviteCode         String?   @unique // personal invite code (wedaj.../signup?invite=CODE), made the first time it is shown
+  invitedById        String? // who invited them, if they signed up with an invite code
   createdAt          DateTime  @default(now())
 
   profile             CompanionProfile?
@@ -105,6 +107,7 @@ model Verification {
   idImage    String? // file name; deleted after review
   selfie     String? // file name; deleted after review
   idType     String    @default("FAYDA") // FAYDA | PASSPORT
+  liveCode   String? // the 4-digit code the person was asked to hold on paper in their selfie (proves it was taken now)
   status     String    @default("PENDING")
   reviewerId String?
   reviewedAt DateTime?
@@ -212,6 +215,9 @@ model Booking {
   proposedStartAt    DateTime? // companion suggested another time; the customer accepts or not
   cancelReason       String?
   reminderSentAt     DateTime? // the 1-hour reminder went out (sent once)
+  guestName          String? // "Book for someone else": the person who will actually meet the local friend
+  guestPhone         String? // their Ethiopian mobile (shown to the local friend only on the day)
+  guestToken         String?   @unique // private link the guest opens to see the meeting, check in and ask for help
   createdAt          DateTime  @default(now())
 
   payment  Payment?
@@ -289,6 +295,7 @@ model SafetyAlert {
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED
   notifiedAt DateTime? // when the safety team was told (Telegram / phone); empty = still to send
+  byGuest   Boolean  @default(false) // raised from the guest link of a "book for someone else" meeting
   createdAt DateTime @default(now())
 }
 
@@ -345,4 +352,15 @@ model PushSubscription {
   createdAt DateTime @default(now())
 
   @@index([userId])
+}
+
+/// Someone blocked someone: they no longer see each other in search, can't message or book each other.
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }

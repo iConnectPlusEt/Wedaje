@@ -42,12 +42,13 @@ npm run test:e2e          # Playwright browser tests at phone size, including a 
 npm run verify:postgres   # the Postgres migrations and a full booking, against a local Postgres
 ```
 
-## Settings (names only; values live in Netlify and in git-ignored `.env` files)
+## Settings (names only; values live in the Vercel project and in git-ignored `.env` files)
 
 | Setting | What it does |
 | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (Neon) connection |
-| `SESSION_SECRET` | Signs login sessions (32+ random characters) |
+| `SESSION_SECRET` | Signs login sessions and encrypts stored settings (32+ random characters). Keep the same value when moving hosts |
+| `SITE_URL` | The public address, for links in alerts and the Telegram webhook (Netlify's `URL` and Vercel's production host are used if unset) |
 | `NEON_STORAGE_*` | Private photo and ID storage |
 | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | Live booking chat (optional; without it, chat refreshes every few seconds) |
 | `ADMIN_ACCOUNTS` | Comma-separated emails or phones that also get the safety-team pages |
@@ -61,9 +62,15 @@ npm run verify:postgres   # the Postgres migrations and a full booking, against 
 
 Never commit `.env*` files; `.gitignore` already excludes them.
 
-## Deploying (Netlify + Neon)
+## Deploying (Vercel + Neon)
 
-`npm run build:netlify` generates the Postgres version of the Prisma schema, applies each SQL file in `db/migrations/`
+Vercel builds with `npm run build:hosted` (set in `vercel.json`, functions in `cle1`, next to the Neon database in
+us-east-2). The 5-minute job (missed check-ins, unsent safety alerts, 1-hour reminders) runs from GitHub Actions
+(`.github/workflows/tick.yml`): the workflow signs in with a short-lived GitHub token, so no secret is stored in GitHub.
+Set the repository variable `WEDAJ_URL` if the site moves to another address. The older Netlify setup (`netlify.toml`,
+`netlify/functions/tick.mts`) still works.
+
+`npm run build:hosted` generates the Postgres version of the Prisma schema, applies each SQL file in `db/migrations/`
 once (tracked in `_wedaj_migrations`), then builds the app. Never edit an applied migration; add a new file, plus its
 SQLite twin in `prisma/migrations/` for local development.
 

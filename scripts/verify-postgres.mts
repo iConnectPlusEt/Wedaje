@@ -9,10 +9,13 @@ async function main() {
   const url = await server.start();
   try {
     const { applyMigrations } = await import("./apply-migrations.mjs");
+    // Every .sql file in db/migrations runs once on an empty database, and none runs again.
+    const { readdirSync } = await import("node:fs");
+    const expected = readdirSync(new URL("../db/migrations", import.meta.url)).filter((f) => f.endsWith(".sql")).length;
     const first = await applyMigrations(url, undefined, () => {});
     const second = await applyMigrations(url, undefined, () => {});
-    console.log(`${first === 14 && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
-    if (!(first === 14 && second === 0)) process.exitCode = 1;
+    console.log(`${first === expected && second === 0 ? "PASS" : "FAIL"}  migrations apply once and are idempotent (first run ${first}, second run ${second})`);
+    if (!(first === expected && second === 0)) process.exitCode = 1;
     process.env.NETLIFY_DB_URL = url;
     const { db } = await import("../src/lib/db");
     const b = await import("../src/lib/bookings");

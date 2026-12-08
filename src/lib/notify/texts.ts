@@ -8,6 +8,7 @@ export type NotifyEvent =
   | { kind: "BOOKING_CANCELLED"; bookingId: string; by: string; when: string }
   | { kind: "MESSAGE"; from: string; url: string }
   | { kind: "REMINDER"; bookingId: string; with: string; when: string; place: string }
+  | { kind: "GUEST_CHECKED_IN"; bookingId: string; guest: string; place: string }
   | { kind: "ID_APPROVED"; companion: boolean }
   | { kind: "ID_REJECTED" };
 
@@ -40,6 +41,10 @@ export function notificationText(e: NotifyEvent, lang: string): NotifyText {
       return am
         ? { title: "አዲስ መልእክት", body: `${e.from} መልእክት ልኮልዎታል።`, url: e.url }
         : { title: "New message", body: `${e.from} sent you a message.`, url: e.url };
+    case "GUEST_CHECKED_IN":
+      return am
+        ? { title: "እንግዳዎ ደርሰዋል ✓", body: `${e.guest} ${e.place} ቼክ-ኢን አድርገዋል።`, url: `/bookings/${e.bookingId}` }
+        : { title: "Your guest has arrived ✓", body: `${e.guest} checked in at ${e.place}.`, url: `/bookings/${e.bookingId}` };
     case "ID_APPROVED":
       return e.companion
         ? am
@@ -66,6 +71,8 @@ export type SafetyInfo = {
   other?: string;
   otherPhone?: string | null;
   trustedContact?: string | null;
+  /** Set when a guest (booked for by someone else) raised it: the payer's name and phone. */
+  bookedBy?: { name: string; phone?: string | null } | null;
   place?: string;
   when?: string;
   lat?: number | null;
@@ -85,6 +92,7 @@ export function safetyText(a: SafetyInfo): { title: string; body: string; mapUrl
   const mapUrl = typeof a.lat === "number" && typeof a.lng === "number" ? `https://maps.google.com/?q=${a.lat.toFixed(6)},${a.lng.toFixed(6)}` : null;
   const lines = [
     `${a.type === "MISSED_CHECKIN" ? "Local friend" : "From"}: ${a.raisedBy}${a.raisedByPhone ? ` (${a.raisedByPhone})` : ""}`,
+    a.bookedBy ? `Guest, booked by: ${a.bookedBy.name}${a.bookedBy.phone ? ` (${a.bookedBy.phone})` : ""}` : null,
     a.other ? `With: ${a.other}${a.otherPhone ? ` (${a.otherPhone})` : ""}` : null,
     a.place ? `Place: ${a.place}${a.when ? `, ${a.when}` : ""}` : null,
     mapUrl ? `Last location: ${mapUrl}` : a.type === "TEST" ? null : "Location: not shared",

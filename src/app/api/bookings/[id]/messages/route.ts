@@ -6,6 +6,7 @@ import { moderateMessage } from "@/lib/ai-moderation";
 import { checkMessage } from "@/lib/contact-filter";
 import { notifyMessage } from "@/lib/notify";
 import { db } from "@/lib/db";
+import { isBlockedBetween } from "@/lib/blocks";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     if (booking.customerId !== user.id && booking.companionId !== user.id) {
       return NextResponse.json({ error: "Only the people in this booking can chat." }, { status: 403 });
     }
-    if (!CHAT_STATUSES.has(booking.status)) return NextResponse.json({ error: "Chat is closed for this booking." }, { status: 409 });
+    if (!CHAT_STATUSES.has(booking.status) || (await isBlockedBetween(booking.customerId, booking.companionId))) {
+      return NextResponse.json({ error: "Chat is closed for this booking." }, { status: 409 });
+    }
     const result = checkMessage(parsed.data.text);
     // Messages that pass the contact filter also go through AI moderation. It only flags for the safety team
     // and fails open, so it never blocks a conversation or slows the chat noticeably (4 s limit).

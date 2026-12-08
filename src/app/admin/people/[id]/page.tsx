@@ -38,7 +38,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     },
   });
   if (!u || isAdmin(u)) notFound();
-  const [bookings, reports, alerts, upcoming] = await Promise.all([
+  const [bookings, reports, alerts, upcoming, blockedBy, blocking, invitedCount, inviter] = await Promise.all([
     db.booking.findMany({ where: { OR: [{ customerId: id }, { companionId: id }] }, orderBy: { createdAt: "desc" }, take: 8, include: { customer: { select: { name: true } }, companion: { select: { name: true } } } }),
     db.report.count({ where: { booking: { OR: [{ customerId: id }, { companionId: id }] } } }),
     db.safetyAlert.count({ where: { booking: { OR: [{ customerId: id }, { companionId: id }] } } }),
@@ -52,6 +52,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
       },
       orderBy: { startAt: "asc" }, include: { customer: { select: { name: true } }, companion: { select: { name: true } } },
     }),
+    db.block.count({ where: { blockedId: id } }),
+    db.block.count({ where: { blockerId: id } }),
+    db.user.count({ where: { invitedById: id } }),
+    u.invitedById ? db.user.findUnique({ where: { id: u.invitedById }, select: { id: true, name: true } }) : null,
   ]);
   const back = `/admin/people/${u.id}`;
   const pending = u.verifications.find((v) => v.status === "PENDING");
@@ -81,7 +85,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         <h2 className="text-lg font-semibold">Approval</h2>
         {pending ? (
           <>
-            <p className="text-sm">{u.name} sent their ID on {formatAddis(pending.createdAt)} ({pending.idType === "PASSPORT" ? "passport" : "Fayda ID"}). Approve only if all three show the same person{u.birthDate ? ` and the ID says they were born on ${u.birthDate.toISOString().slice(0, 10)} (age ${ageOn(u.birthDate)})` : ""}. Reject anyone under 18.</p>
+            <p className="text-sm">{u.name} sent their ID on {formatAddis(pending.createdAt)} ({pending.idType === "PASSPORT" ? "passport" : "Fayda ID"}). Approve only if all three show the same person, the selfie shows the code{u.birthDate ? ` and the ID says they were born on ${u.birthDate.toISOString().slice(0, 10)} (age ${ageOn(u.birthDate)})` : ""}. Reject anyone under 18.</p>
+{/* The live-selfie code: the selfie must show it written on paper. */}
+            <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="live-code-check">
+              {pending.liveCode
+                ? <>The selfie must show the code <strong className="text-lg tabular-nums tracking-wider">{pending.liveCode}</strong> written on paper, next to their face. No code or a different code: <strong>Disapprove</strong>.</>
+                : <>Sent before selfie codes were used: if you are not sure the selfie is new, ask for a short video call.</>}
+            </p>
             <div className="grid grid-cols-3 gap-2" data-testid="id-compare">
               {[
                 { label: "Selfie", src: pending.selfie ? `/api/admin/verification-image/${pending.selfie}` : null },
@@ -185,6 +195,8 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           <Row label="Language">{u.language === "am" ? "Amharic" : "English"}</Row>
           <Row label="Trusted contact">{u.trustedContact ?? "–"}</Row>
           <Row label="Telegram alerts">{u.telegramChatId ? "Connected" : "Not connected"}</Row>
+          <Row label="Blocks"><span data-testid="person-blocks">Blocked by {blockedBy} {blockedBy === 1 ? "person" : "people"} · has blocked {blocking}</span></Row>
+          <Row label="Invites">{inviter ? <>Invited by <Link href={`/admin/people/${inviter.id}`} className="text-brand underline">{inviter.name}</Link> · </> : null}invited {invitedCount} {invitedCount === 1 ? "person" : "people"}</Row>
           <Row label="Safety record">{u.strikes} strike{u.strikes === 1 ? "" : "s"} · {reports} report{reports === 1 ? "" : "s"} · {alerts} alert{alerts === 1 ? "" : "s"} on their bookings</Row>
         </dl>
       </section>

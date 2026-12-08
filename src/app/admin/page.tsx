@@ -102,6 +102,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     { label: "Flagged messages", n: flaggedDirect.length + flagged.filter((m) => m.flagged).length, href: "#flagged", urgent: false },
     { label: "Late / not paid / unsafe answers", n: badAnswers.length, href: "#answers", urgent: false },
   ];
+  // Invites: who brought people in, and blocks (people who chose not to see each other).
+  const [inviters, invitedTotal, blocks30] = await Promise.all([
+    db.user.groupBy({ by: ["invitedById"], where: { invitedById: { not: null } }, _count: { _all: true }, orderBy: { _count: { invitedById: "desc" } }, take: 10 }),
+    db.user.count({ where: { invitedById: { not: null } } }),
+    db.block.count({ where: { createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }),
+  ]);
+  const inviterNames = new Map((await db.user.findMany({ where: { id: { in: inviters.map((i) => i.invitedById!) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
   const pendingPhoto = (u: { id: string; pendingPhoto: string | null }) => `/api/photos/${u.id}?pending=1&v=${u.pendingPhoto?.slice(0, 8)}`;
 
   return (
@@ -137,8 +144,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <ul className="space-y-3">
             {alerts.map((a) => (
               <li key={a.id} className="card border-danger/50" data-testid="alert-row">
-                <p className="font-bold" data-testid="alert-type">{a.type === "SOS" ? "🆘 SOS" : a.type === "LEAVE" ? "🚪 Needs to leave (call them with a reason to go; don't mention Wedaj)" : "⚠️ Missed safety check-in"} from {a.user.name}</p>
-                <p className="text-sm">{formatAddis(a.createdAt)} · {a.booking.venue.name}{a.user.phone ? <> · <a className="font-semibold underline" href={`tel:${a.user.phone}`}>{a.user.phone}</a></> : null}</p>
+                <p className="font-bold" data-testid="alert-type">{a.type === "SOS" ? "🆘 SOS" : a.type === "LEAVE" ? "🚪 Needs to leave (call them with a reason to go; don't mention Wedaj)" : "⚠️ Missed safety check-in"} from {a.byGuest && a.booking.guestName ? <span data-testid="alert-guest">{a.booking.guestName} (guest; booked by {a.user.name})</span> : a.user.name}</p>
+                <p className="text-sm">{formatAddis(a.createdAt)} · {a.booking.venue.name}{(() => { const ph = a.byGuest && a.booking.guestPhone ? a.booking.guestPhone : a.user.phone; return ph ? <> · <a className="font-semibold underline" href={`tel:${ph}`}>{ph}</a></> : null; })()}</p>
                 {(() => {
                   const p = liveFor(a.bookingId, a.userId);
                   return p ? (
@@ -168,6 +175,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <li key={v.id} className="card" data-testid="verification-row">
                 <p className="font-bold">{v.user.name} · {v.user.role.toLowerCase()} · {v.idType}</p>
                 <p className="text-sm muted">Submitted {formatAddis(v.createdAt)}. Images are deleted when you decide. Opening them is logged.</p>
+{/* The live-selfie code: the selfie must show it written on paper. */}
+                <p className="rounded-xl bg-accent-soft p-3 text-sm" data-testid="live-code-check">
+                  {v.liveCode
+                    ? <>The selfie must show the code <strong className="text-lg tabular-nums tracking-wider">{v.liveCode}</strong> written on paper, next to their face. No code or a different code: <strong>Disapprove</strong>.</>
+                    : <>Sent before selfie codes were used: if you are not sure the selfie is new, ask for a short video call.</>}
+                </p>
                 <div className="my-3 grid grid-cols-3 gap-2" data-testid="id-compare">
                   {[
                     { label: "Selfie", src: v.selfie ? `/api/admin/verification-image/${v.selfie}` : null },
@@ -186,7 +199,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <p className="mb-1 text-sm" data-testid="id-dob">
                   Date of birth given: <strong>{v.user.birthDate ? `${v.user.birthDate.toISOString().slice(0, 10)} (age ${ageOn(v.user.birthDate)})` : "not given"}</strong>. Check it matches the ID. Reject anyone under 18.
                 </p>
-                <p className="mb-2 text-sm">Approve only if all three show the same person. Approving also approves their profile photo.</p>
+                <p className="mb-2 text-sm">Approve only if all three show the same person and the selfie shows the code. Approving also approves their profile photo.</p>
                 <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="verificationId" value={v.id} />
                   <input name="note" placeholder="Note (optional)" className="flex-1" />
@@ -488,6 +501,17 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </li>
           ))}
         </ul>
+      </section>
+      <section id="invites" className="space-y-2" data-testid="admin-invites">
+        <h2 className="text-xl font-bold">Invites and blocks</h2>
+        <p className="text-sm">Joined with an invite link: <strong data-testid="invited-total">{invitedTotal}</strong> · Blocks in the last 30 days: <strong>{blocks30}</strong></p>
+        {inviters.length > 0 && (
+          <ol className="card list-decimal space-y-1 pl-8 text-sm">
+            {inviters.map((i) => (
+              <li key={i.invitedById}><Link className="underline" href={`/admin/people/${i.invitedById}`}>{inviterNames.get(i.invitedById!) ?? "Deleted account"}</Link>: {i._count._all} joined</li>
+            ))}
+          </ol>
+        )}
       </section>
     </div>
   );

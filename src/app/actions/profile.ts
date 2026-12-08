@@ -9,6 +9,7 @@ import { MIN_RATE, validRate } from "@/lib/pricing";
 import { checkMessage } from "@/lib/contact-filter";
 import { DEFAULT_SLOTS } from "@/lib/availability";
 import { backWith, safeNext, str } from "./helpers";
+import { liveCodeToSave } from "@/lib/live-code";
 
 export async function submitVerification(form: FormData) {
   const user = await requireUser("/verify");
@@ -34,7 +35,7 @@ export async function submitVerification(form: FormData) {
     return backWith(here, "error", (e as Error).message);
   }
   await db.$transaction([
-    db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType } }),
+    db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType, liveCode: liveCodeToSave(user.id, str(form, "liveCode")) } }),
     db.user.update({ where: { id: user.id }, data: { verificationStatus: "PENDING", gender, birthDate: dob.date, ...(trustedContact ? { trustedContact } : {}) } }),
   ]);
   redirect(here);

@@ -5,6 +5,7 @@ import { db } from "./db";
 import { checkMessage } from "./contact-filter";
 import type { CurrentUser } from "./auth";
 import { notifyMessage } from "./notify";
+import { blockedIds, isBlockedBetween } from "./blocks";
 
 export class MessageError extends Error {}
 /** The message has words the safety team watches for: the sender is asked "Are you sure?" before it goes. */
@@ -21,6 +22,7 @@ export async function startConversation(user: CurrentUser, companionId: string, 
   if (!companion || companion.role !== "COMPANION" || companion.banned || companion.verificationStatus !== "APPROVED") {
     throw new MessageError("This local friend isn't available.");
   }
+  if (await isBlockedBetween(user.id, companionId)) throw new MessageError("This local friend isn't available.");
   const existing = await db.conversation.findUnique({ where: { customerId_companionId: { customerId: user.id, companionId } } });
   if (existing) return existing;
   const today = await db.conversation.count({ where: { customerId: user.id, createdAt: { gte: new Date(now.getTime() - 86_400_000) } } });
@@ -45,6 +47,7 @@ export async function sendDirectMessage(user: CurrentUser, conversationId: strin
   const c = await loadConversationFor(user, conversationId);
   if (c.customerId !== user.id && c.companionId !== user.id) throw new MessageError("Only the two people in this conversation can write here.");
   if (user.banned || c.customer.banned || c.companion.banned) throw new MessageError("This conversation is closed.");
+  if (await isBlockedBetween(c.customerId, c.companionId)) throw new MessageError("This conversation is closed.");
   const text = raw.trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!text) throw new MessageError("Write a message first.");
   // New accounts (under a day old) can send at most 20 messages an hour, so spam and scams can't scale.
@@ -87,7 +90,8 @@ export async function listConversations(userId: string) {
       messages: { orderBy: { createdAt: "desc" }, take: 1 },
     },
   });
-  return rows.map((c) => {
+  const hidden = await blockedIds(userId);
+  return rows.filter((c) => !hidden.has(c.customerId === userId ? c.companionId : c.customerId)).map((c) => {
     const iAmCustomer = c.customerId === userId;
     const last = c.messages[0] ?? null;
     const readAt = iAmCustomer ? c.customerReadAt : c.companionReadAt;

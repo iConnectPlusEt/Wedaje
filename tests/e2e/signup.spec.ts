@@ -25,6 +25,11 @@ test("a customer signs up in one short step, verifies with phone photos later, a
   await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
   await person.goto("/verify");
   await expect(person.getByTestId("signup-steps")).toContainText("Step 2 of 3");
+  // Today's live-selfie code: 4 digits to hold on paper in the selfie. It stays the same on reload.
+  const liveCode = (await person.getByTestId("live-code").innerText()).trim();
+  expect(liveCode).toMatch(/^[1-9]\d{3}$/);
+  await person.reload();
+  await expect(person.getByTestId("live-code")).toHaveText(liveCode);
   await person.getByTestId("id-photo").setInputFiles({ name: "IMG_1.jpg", mimeType: "image/jpeg", buffer: photo });
   await person.getByTestId("selfie-photo").setInputFiles({ name: "IMG_2.jpg", mimeType: "image/jpeg", buffer: photo });
   await expect(person.getByText("Done. Tap to change.")).toHaveCount(2);
@@ -40,7 +45,16 @@ test("a customer signs up in one short step, verifies with phone photos later, a
   const admin = await newPage(browser, baseURL!);
   await login(admin, "admin@wedaj.demo");
   await admin.goto("/admin");
-  await admin.getByTestId("verification-row").filter({ hasText: "Liya" }).getByRole("button", { name: "Approve" }).click();
+  // The admin is told which code the selfie must show, on the main page and on the person's page.
+  const row = admin.getByTestId("verification-row").filter({ hasText: "Liya" });
+  await expect(row.getByTestId("live-code-check")).toContainText(`must show the code ${liveCode}`);
+  const liyaId = (await db.user.findFirstOrThrow({ where: { phone } })).id;
+  const onPeople = await newPage(browser, baseURL!);
+  await login(onPeople, "admin@wedaj.demo");
+  await onPeople.goto(`/admin/people/${liyaId}`);
+  await expect(onPeople.getByTestId("live-code-check")).toContainText(liveCode);
+  expect((await db.verification.findFirstOrThrow({ where: { userId: liyaId } })).liveCode).toBe(liveCode);
+  await row.getByRole("button", { name: "Approve" }).click();
   await expect(admin.getByTestId("verification-row").filter({ hasText: "Liya" })).toHaveCount(0);
 
   await person.goto("/dashboard");

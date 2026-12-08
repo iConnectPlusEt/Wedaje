@@ -10,6 +10,7 @@ import { connectBot, telegramLinkFor } from "@/lib/notify/telegram-link";
 import { sendToTeam, siteUrl } from "@/lib/notify";
 import { safetyText } from "@/lib/notify/texts";
 import { backWith, safeNext, str } from "./helpers";
+import { siteUrlIsKnown } from "@/lib/site";
 
 /** Opens the Wedaj bot in Telegram with a one-time code; tapping Start there connects the account. */
 export async function connectTelegramAction(form: FormData) {
@@ -25,9 +26,9 @@ export async function disconnectTelegramAction(form: FormData) {
   return backWith(safeNext(str(form, "back"), "/profile"), "notice", "Telegram alerts are off.");
 }
 
-/** The public address Telegram should call: the site's own address on Netlify, else the address in the browser. */
+/** The public address Telegram should call: the address the host gave us, else the address in the browser. */
 async function publicSite(): Promise<string> {
-  if (process.env.URL) return siteUrl();
+  if (siteUrlIsKnown()) return siteUrl();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   return host ? `${h.get("x-forwarded-proto") ?? "https"}://${host}` : siteUrl();

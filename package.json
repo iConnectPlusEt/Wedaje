@@ -12,10 +12,11 @@
     "test:e2e": "playwright test",
     "db:reset": "prisma migrate reset --force",
     "db:seed": "tsx prisma/seed.ts",
-    "build:netlify": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && node scripts/apply-migrations.mjs && next build",
+    "build:netlify": "npm run build:hosted",
     "verify:postgres": "npx prisma generate --schema prisma/schema.postgres.prisma && tsx scripts/verify-postgres.mts; npx prisma generate",
     "test:neon": "playwright test -c playwright.neon.config.ts; npx prisma generate",
-    "verify:neon": "npx prisma generate --schema prisma/schema.postgres.prisma && (set -a; . ./.env.neon; set +a; tsx scripts/verify-neon.mts); npx prisma generate"
+    "verify:neon": "npx prisma generate --schema prisma/schema.postgres.prisma && (set -a; . ./.env.neon; set +a; tsx scripts/verify-neon.mts); npx prisma generate",
+    "build:hosted": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && node scripts/apply-migrations.mjs && next build"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",

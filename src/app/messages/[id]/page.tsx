@@ -8,6 +8,9 @@ import { db } from "@/lib/db";
 import { loadConversationFor, markRead } from "@/lib/messages";
 import { photoUrl } from "@/lib/photos";
 import { formatEtb } from "@/lib/pricing";
+import { BlockButton } from "@/components/BlockButton";
+import { isBlockedBetween } from "@/lib/blocks";
+import { isAdmin } from "@/lib/admin-access";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Conversation" };
@@ -19,6 +22,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const { t } = await getT();
   const c = await loadConversationFor(user, id).catch(() => null);
   if (!c) notFound();
+  if (await isBlockedBetween(c.customerId, c.companionId) && !isAdmin(user)) notFound();
   await markRead(user, c.id);
   const iAmCustomer = c.customerId === user.id;
   const other = iAmCustomer ? c.companion : c.customer;
@@ -46,6 +50,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       <Thread conversationId={c.id} meId={user.id} quick={quick}
         initial={messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
         labels={{ placeholder: t("msg.placeholder"), send: t("msg.send"), empty: t("msg.startEmpty"), privacy: t("msg.privacy"), banner: t("msg.banner"), sendAnyway: t("msg.sendAnyway"), edit: t("msg.edit") }} />
+      {(c.customerId === user.id || c.companionId === user.id) && <BlockButton otherId={other.id} name={other.name.split(" ")[0]} back="/messages" />}
     </div>
   );
 }

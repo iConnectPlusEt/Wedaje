@@ -10,6 +10,7 @@ export type PendingSignup = {
   code: string;
   expiresAt: number;
   wantsCompanion: boolean;
+  invitedById?: string; // the person whose invite code they used
   next?: string; // where to send them after the ID check (e.g. the profile they were looking at)
 };
 

@@ -10,6 +10,7 @@ import { generateCode, sendCode } from "@/lib/adapters/sms";
 import { signupNeedsCode } from "@/lib/config";
 import { validName } from "@/lib/constants";
 import { backWith, safeNext, str } from "./helpers";
+import { inviterFor, normalizeInvite } from "@/lib/invites";
 
 function parseContact(raw: string): { phone?: string; email?: string } | null {
   const v = raw.replace(/\s+/g, "");
@@ -21,7 +22,7 @@ function parseContact(raw: string): { phone?: string; email?: string } | null {
   return null;
 }
 
-async function createUser(p: { name: string; phone?: string; email?: string; gender: string; passwordHash: string; wantsCompanion: boolean }) {
+async function createUser(p: { name: string; phone?: string; email?: string; gender: string; passwordHash: string; wantsCompanion: boolean; invitedById?: string }) {
   return db.user.create({
     data: {
       name: p.name,
@@ -30,6 +31,7 @@ async function createUser(p: { name: string; phone?: string; email?: string; gen
       gender: p.gender,
       passwordHash: p.passwordHash,
       role: p.wantsCompanion ? "COMPANION" : "CUSTOMER",
+      ...(p.invitedById ? { invitedById: p.invitedById } : {}),
     },
   });
 }
@@ -41,7 +43,8 @@ export async function signupStart(form: FormData) {
   const gender = ["FEMALE", "MALE", "UNSPECIFIED"].includes(str(form, "gender")) ? str(form, "gender") : "UNSPECIFIED";
   const wantsCompanion = form.get("wantsCompanion") === "on" || str(form, "as") === "companion";
   const next = safeNext(str(form, "next"), "");
-  const keep = new URLSearchParams({ ...(wantsCompanion ? { as: "companion" } : {}), ...(next ? { next } : {}), ...(name ? { name: name.slice(0, 40) } : {}) }).toString();
+  const invite = normalizeInvite(str(form, "invite"));
+  const keep = new URLSearchParams({ ...(wantsCompanion ? { as: "companion" } : {}), ...(next ? { next } : {}), ...(name ? { name: name.slice(0, 40) } : {}), ...(invite ? { invite } : {}) }).toString();
   const back = `/signup${keep ? `?${keep}` : ""}`;
   if (name.length < 2) return backWith(back, "error", "Enter your first name.");
   if (!validName(name)) return backWith(back, "error", "Use letters only for your first name (spaces, hyphens and apostrophes are fine).");
@@ -50,12 +53,13 @@ export async function signupStart(form: FormData) {
   const exists = await db.user.findFirst({ where: contact.phone ? { phone: contact.phone } : { email: contact.email } });
   if (exists) return backWith(back, "error", "An account already uses that phone or email. Try logging in.");
 
+  const invitedById = (await inviterFor(invite))?.id;
   const session = await getSession();
   if (!signupNeedsCode()) {
     // Pilot mode: no SMS provider yet. The account is created straight away, but it cannot book or be booked
     // until the safety team has reviewed its ID.
     const user = await createUser({
-      name: name.slice(0, 40), ...contact, gender, passwordHash: await bcrypt.hash(password, 10), wantsCompanion,
+      name: name.slice(0, 40), ...contact, gender, passwordHash: await bcrypt.hash(password, 10), wantsCompanion, invitedById,
     });
     session.userId = user.id;
     await session.save();
@@ -72,6 +76,7 @@ export async function signupStart(form: FormData) {
     code,
     expiresAt: Date.now() + 10 * 60_000,
     wantsCompanion,
+    ...(invitedById ? { invitedById } : {}),
     ...(next ? { next } : {}),
   };
   await session.save();

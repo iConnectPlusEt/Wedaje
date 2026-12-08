@@ -9,6 +9,7 @@ import { COMPANION_STEPS, CUSTOMER_STEPS, SignupSteps } from "@/components/Signu
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
 import { latestBirthDate } from "@/lib/constants";
+import { currentLiveCode } from "@/lib/live-code";
 
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const user = await requireUser("/verify");
@@ -17,7 +18,8 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const next = sp.next ? safeNext(sp.next, "") : "";
   const companion = user.role === "COMPANION" || !!user.profile;
   const steps = companion ? COMPANION_STEPS : CUSTOMER_STEPS;
-  const photoTexts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera") };
+  const code = currentLiveCode(user.id);
+  const photoTexts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera"), dark: t("photo.dark") };
 
   if (user.verificationStatus === "APPROVED" || user.verificationStatus === "PENDING") {
     const approved = user.verificationStatus === "APPROVED";
@@ -46,6 +48,14 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
         <DraftSaver formId="verify-form" />
         {next && <input type="hidden" name="next" value={next} />}
         <PhotoInput name="idImage" label={t("vf.idPhoto")} hint={t("vf.idHint")} capture="environment" testId="id-photo" texts={photoTexts} />
+        {/* The live-selfie code: written on paper and held in the selfie, so an old or stolen photo can't pass. */}
+        <div className="mb-4 rounded-[var(--radius-stock)] border border-line bg-soft p-4 text-center" data-testid="live-code-box">
+          <p className="text-sm font-semibold text-muted">{t("vf.codeTitle")}</p>
+          <p className="my-1 text-5xl font-semibold tabular-nums tracking-[0.12em]" data-testid="live-code">{code}</p>
+          <p className="text-sm">{t("vf.codeHelp")}</p>
+          <p className="mt-1 text-xs text-muted">{t("vf.codeNew")}</p>
+        </div>
+        <input type="hidden" name="liveCode" value={code} />
         <PhotoInput name="selfie" label={t("vf.selfie")} hint={t("vf.selfieHint")} capture="user" testId="selfie-photo" texts={photoTexts} />
         <fieldset className="field">
           <legend className="label">{t("vf.iAm")}</legend>

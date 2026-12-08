@@ -12,6 +12,8 @@ import { checkinProblem } from "./geo";
 import { feeFor, feeSummary, meetingEnd, shouldAutoComplete, canReportNotHappened } from "./fees";
 import type { CurrentUser } from "./auth";
 import { notifyBooking, notifySafetyAlert } from "./notify";
+import { isBlockedBetween } from "./blocks";
+import { randomBytes } from "node:crypto";
 
 export class BookingError extends Error {}
 
@@ -46,12 +48,13 @@ export function halfwayTime(b: { startAt: Date; hours: number }) {
 
 export async function requestBooking(
   user: CurrentUser,
-  input: { companionId: string; venueId: string; category: string; startAt: Date; hours: number; note?: string },
+  input: { companionId: string; venueId: string; category: string; startAt: Date; hours: number; note?: string; guest?: { guestName: string; guestPhone: string } },
   now = new Date(),
 ) {
   await expireStaleRequests(now);
   const companion = await db.user.findUnique({ where: { id: input.companionId }, include: { profile: { include: { slots: true } } } });
   if (!companion) throw new BookingError("Local friend not found.");
+  if (await isBlockedBetween(user.id, companion.id)) throw new BookingError("This local friend isn't available.");
   if (companion.profile?.pauseRepeat && (await db.booking.count({ where: { customerId: user.id, companionId: companion.id } })) > 0) {
     throw new BookingError("This local friend isn't taking repeat bookings right now.");
   }
@@ -83,6 +86,7 @@ export async function requestBooking(
       startAt: input.startAt,
       hours: input.hours,
       note: input.note?.slice(0, 500) || null,
+      ...(input.guest ? { guestName: input.guest.guestName, guestPhone: input.guest.guestPhone, guestToken: randomBytes(24).toString("base64url") } : {}),
       expiresAt: requestExpiry(now, input.startAt),
       companionFee: price.companionFee,
       serviceFee: price.serviceFee,
@@ -220,7 +224,7 @@ export async function safetyOk(user: CurrentUser, bookingId: string, now = new D
 }
 
 /** SOS (urgent) or LEAVE (quiet "I need to leave"). The location also becomes the person's live point. */
-export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SOS" | "LEAVE", lat?: number, lng?: number, now = new Date()) {
+export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SOS" | "LEAVE", lat?: number, lng?: number, now = new Date(), byGuest = false) {
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
   const ok = typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
@@ -231,7 +235,7 @@ export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SO
       update: { lat: lat!, lng: lng!, at: now },
     });
   }
-  const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null } });
+  const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null, byGuest } });
   // The safety team is told straight away (Telegram and phone). "I need to leave" is never sent to the other person.
   await notifySafetyAlert(alert.id);
   return alert;

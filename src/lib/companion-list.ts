@@ -6,12 +6,15 @@ import { availableToday } from "./availability";
 import { CATEGORY_GROUPS, ageFrom, ageOn, isCategory } from "./constants";
 import { isSort, matchesSearch, sortCompanions } from "./search";
 import { feeSummary } from "./fees";
+import { blockedIds } from "./blocks";
 import { profileReady } from "./profile-quality";
 import { isReviewPublic, lastActiveLabel, replyLabel, responseRate, typicalReplyMinutes } from "./trust";
 
 export type ListFilters = {
   category?: string; area?: string; language?: string; maxPrice?: number; women?: boolean; today?: boolean;
   q?: string; age?: string; sort?: string; group?: string;
+  /** The person looking: anyone they blocked, or who blocked them, is left out. */
+  viewerId?: string;
 };
 
 /** Age bands for the filter, e.g. "18-25". */
@@ -42,12 +45,13 @@ export async function listCompanions(f: ListFilters = {}, now = new Date()) {
     where: { companionId: { in: users.map((u) => u.id) }, status: { in: ["COMPLETED", "ENDED_EARLY"] }, wedajFee: { gt: 0 }, feePaidAt: null },
     select: { companionId: true, wedajFee: true, status: true, feePaidAt: true, endedAt: true, startAt: true, hours: true },
   });
+  const hidden = f.viewerId ? await blockedIds(f.viewerId) : new Set<string>();
   const paused = new Set(users.map((u) => u.id).filter((id) => feeSummary(unpaid.filter((b) => b.companionId === id), now).overdue));
 
   const [ageMin, ageMax] = (AGE_BANDS as readonly string[]).includes(f.age ?? "") ? f.age!.split("-").map(Number) : [0, 999];
   const list = users
     .filter((u) => {
-      if (paused.has(u.id)) return false;
+      if (paused.has(u.id) || hidden.has(u.id)) return false;
       const p = u.profile!;
       if (f.category && isCategory(f.category) && !p.categories.split(",").includes(f.category)) return false;
       const group = CATEGORY_GROUPS.find((g) => g.key === f.group);
