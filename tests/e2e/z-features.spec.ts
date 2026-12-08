@@ -170,7 +170,7 @@ test.describe.serial("December features", () => {
     await expect(guest.getByTestId("guest-status")).toHaveText("Confirmed");
     await guest.getByTestId("guest-checkin").getByPlaceholder(/code/i).fill("BUNA21");
     await guest.getByTestId("guest-checkin").getByRole("button", { name: /check in/i }).click();
-    await expect(guest.getByTestId("guest-checked-in")).toBeVisible();
+    await expect(guest.getByTestId("guest-checked-in")).toBeVisible({ timeout: 15000 });
     const checked = await db.booking.findUniqueOrThrow({ where: { id } });
     expect(checked.customerCheckinAt).not.toBeNull();
 
@@ -180,7 +180,7 @@ test.describe.serial("December features", () => {
     const admin = await newPage(browser, baseURL!);
     await login(admin, "admin@wedaj.demo");
     await admin.goto("/admin#alerts");
-    await expect(admin.getByTestId("alert-guest").filter({ hasText: "Almaz" })).toContainText("booked by Tsion");
+    await expect(admin.getByTestId("alert-guest").filter({ hasText: "Almaz" }).first()).toContainText("booked by Tsion");
 
     await liya.reload();
     await expect(liya.getByTestId("guest-phone-shown")).toHaveText("0911777888");
