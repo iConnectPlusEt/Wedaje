@@ -3,6 +3,7 @@ import { guestCheckInAction } from "@/app/actions/booking";
 import { Avatar } from "@/components/Avatar";
 import { LocationCheckin } from "@/components/LocationCheckin";
 import { SosButton } from "@/components/SosButton";
+import { Verified } from "@/components/Verified";
 import { getT } from "@/i18n";
 import { bookingEnd } from "@/lib/bookings";
 import { directionsLink } from "@/lib/calendar";
@@ -50,7 +51,7 @@ export default async function GuestPage({ params }: { params: Promise<{ token: s
         <Avatar name={b.companion.name} hue={b.companion.profile?.avatarHue ?? 200} size={72} src={hasPhoto ? `/api/guest/${token}/photo` : null} />
         <div>
           <p className="text-lg font-bold">{friend}</p>
-          <p className="text-sm text-brand">✓ {t("guest.idChecked")}</p>
+          <Verified label={t("guest.idChecked")} className="text-sm" />
         </div>
       </section>
 

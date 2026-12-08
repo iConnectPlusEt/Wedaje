@@ -32,6 +32,7 @@ import { googleMapsLink } from "@/lib/geo";
 import { bookingEvent, directionsLink, googleCalendarLink } from "@/lib/calendar";
 import { guestPhoneVisible } from "@/lib/guest-rules";
 import { ShareLink } from "@/components/ShareLink";
+import { Verified } from "@/components/Verified";
 import { BookingError, bookingEnd, expireStaleRequests, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { ethiopianTime, openStarts, shortAddis } from "@/lib/availability";
 import { CATEGORIES, REPORT_CATEGORIES, isCategory } from "@/lib/constants";
@@ -117,9 +118,12 @@ export default async function BookingPage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <Avatar name={other.name} hue={b.companion.profile?.avatarHue ?? 200} size={56} src={photoUrl(user, other, true)} />
-          <h1 className="text-2xl font-bold">
-            {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {isCompanion && guest ? guest.name : other.name}
-          </h1>
+          <div>
+            <h1 className="text-2xl font-bold">
+              {isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {isCompanion && guest ? guest.name : other.name}
+            </h1>
+            {!(isCompanion && guest) && <Verified label={t("browse.verified")} className="text-sm" />}
+          </div>
         </div>
         <StatusBadge status={b.status} />
       </div>
