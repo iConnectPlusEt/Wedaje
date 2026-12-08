@@ -11,7 +11,7 @@ import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Earnings | Wedaj" };
+export const metadata = { title: "Earnings" };
 
 const day = (d: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Addis_Ababa", day: "numeric", month: "short" }).format(d);
 
