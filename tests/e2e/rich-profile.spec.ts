@@ -106,4 +106,26 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     expect(prices.length).toBeGreaterThan(2);
     expect(prices).toEqual([...prices].sort((x, y) => x - y));
   });
+
+  test("you can browse one profile at a time instead of the grid, and the choice sticks", async ({ browser, baseURL }) => {
+    const visitor = await newPage(browser, baseURL!);
+    await visitor.goto("/companions");
+    await expect(visitor.locator("ul.grid [data-testid^=companion-]").first()).toBeVisible(); // grid by default
+
+    await visitor.getByTestId("view-focus").click();
+    const deck = visitor.getByTestId("focus-deck");
+    await expect(deck).toBeVisible();
+    await expect(deck.getByTestId("card-price")).toBeVisible(); // the big card shows price, hidden on grid tiles
+    await expect(visitor.getByTestId("focus-back")).toBeDisabled();
+
+    const counter = visitor.getByTestId("focus-counter");
+    const first = await counter.innerText();
+    await visitor.getByTestId("focus-next").click();
+    await expect(counter).not.toHaveText(first); // advanced to the next person
+    await visitor.getByTestId("focus-back").click();
+    await expect(visitor.getByTestId("focus-back")).toBeDisabled(); // back at the start
+
+    await visitor.reload();
+    await expect(visitor.getByTestId("focus-deck")).toBeVisible(); // remembered
+  });
 });

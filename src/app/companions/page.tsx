@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PersonTile } from "@/components/PersonTile";
+import { CompanionCard } from "@/components/CompanionCard";
+import { BrowseMode } from "@/components/BrowseMode";
 import { hasPrefs, rankForYou } from "@/lib/match";
 import { getT } from "@/i18n";
 import type { DictKey } from "@/i18n/en";
@@ -134,9 +136,21 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           )}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
-          {list.map((c, i) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} index={i} /></li>)}
-        </ul>
+        <BrowseMode
+          labels={{
+            grid: t("browse.viewGrid"), focus: t("browse.viewFocus"), back: t("browse.back"), next: t("browse.next"),
+            ofCount: t("browse.ofCount"), tapOpen: t("browse.tapOpen"), end: t("browse.focusEnd"),
+          }}
+          grid={
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+              {list.map((c, i) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} index={i} /></li>)}
+            </ul>
+          }
+          slides={list.map((c) => (
+            <CompanionCard key={c.user.id} c={c} photo={cardPhoto(viewer, c.user)} lang={lang}
+              labels={{ verified: t("browse.verified"), perHour: t("browse.perHour"), joined: t("card.joined"), today: t("card.today"), photos: t("card.photos") }} />
+          ))}
+        />
       )}
     </div>
   );
