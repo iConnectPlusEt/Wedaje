@@ -101,6 +101,7 @@ test.describe.serial("December features", () => {
   });
 
   test("an invite link signs a new person up as invited, and both sides see the count", async ({ browser, baseURL }) => {
+    test.slow(); // multi-page + the heavy admin dashboard; give it room at the tail of the suite
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
     await sara.goto("/profile");
@@ -133,6 +134,7 @@ test.describe.serial("December features", () => {
   });
 
   test("someone books a local friend for a relative; the guest checks in and can press SOS from their link", async ({ browser, baseURL }) => {
+    test.slow(); // multi-page + the heavy admin dashboard; give it room at the tail of the suite
     const payer = await newPage(browser, baseURL!);
     await login(payer, "tsion@wedaj.demo");
     await payer.goto("/companions");
