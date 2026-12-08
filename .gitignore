@@ -58,3 +58,6 @@ shadow.db*
 
 # Hallmark design-run records and screenshots
 .hallmark/
+
+# Temporary deploy source (copied from git archive at deploy time)
+/scratchpad/
