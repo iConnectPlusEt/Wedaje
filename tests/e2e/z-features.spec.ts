@@ -83,6 +83,8 @@ test.describe.serial("December features", () => {
     const me = await newPage(browser, baseURL!);
     await login(me, "michael@wedaj.demo");
     await me.goto(`/bookings/${b.id}`);
+    // The "what to do now" banner orients the member: this meeting is confirmed, not started yet.
+    await expect(me.getByTestId("booking-next")).toContainText("You're confirmed");
     await expect(me.getByTestId("add-to-calendar")).toBeVisible();
     await expect(me.getByTestId("calendar-google")).toHaveAttribute("href", /calendar\.google\.com/);
     const res = await me.request.get(`/api/bookings/${b.id}/calendar`);
@@ -183,6 +185,8 @@ test.describe.serial("December features", () => {
     await liya.reload();
     await expect(liya.getByTestId("guest-phone-shown")).toHaveText("0911777888");
     await payer.reload();
+    // The payer is abroad: the banner points at the guest, not at a check-in they can't do.
+    await expect(payer.getByTestId("booking-next")).toContainText("Almaz");
     await expect(payer.getByTestId("guest-arrived")).toContainText("Almaz");
 
     // A made-up link shows nothing.

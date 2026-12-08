@@ -98,6 +98,20 @@ export default async function BookingPage({
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
 
+  // "What to do now": one orienting line at the top, so the current action isn't buried under every card.
+  const checkinOpen = live && now >= new Date(b.startAt.getTime() - 30 * 60_000) && now < bookingEnd(b);
+  const firstName = other.name.split(" ")[0];
+  const nextStep: { text: string; sub?: string; href?: string; label?: string; tone: "go" | "wait" | "done" } | null =
+    isCustomer && b.status === "ACCEPTED" ? { tone: "go", text: `Confirm and pay ${formatEtb(b.total)} to lock in your meeting.` }
+      : payerAway && live ? { tone: "wait", text: `${guest!.name} has their own link to check in and get help. We'll tell you when they arrive.`, href: b.customerCheckinAt ? undefined : "#guest-link-card", label: b.customerCheckinAt ? undefined : "Guest link" }
+        : b.status === "PAID" && !myCheckin && checkinOpen ? { tone: "go", text: `Arrived? Check in at ${b.venue.name}.`, href: "#checkin", label: t("booking.checkin") }
+          : b.status === "PAID" && !myCheckin ? { tone: "wait", text: `You're confirmed for ${formatAddis(b.startAt)}.`, sub: "Check-in opens 30 minutes before you meet." }
+            : b.status === "PAID" && myCheckin ? { tone: "wait", text: `You're checked in. Waiting for ${firstName} to check in too.` }
+              : b.status === "IN_PROGRESS" && !payerAway ? { tone: "go", text: "Your meeting is on. Hold SOS any time you need help — our team sees it at once.", href: "#safemeet", label: "Safety tools" }
+                : isParty && ended && !iReviewed ? { tone: "done", text: "This meeting is finished — please rate it so we keep Wedaj safe.", href: "#rate", label: t("booking.rate") }
+                  : null;
+  const toneClass = { go: "border border-brand bg-brand-soft text-brand-dark", wait: "bg-soft", done: "bg-accent-soft text-accent-dark" };
+
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,6 +123,18 @@ export default async function BookingPage({
         </div>
         <StatusBadge status={b.status} />
       </div>
+
+      {nextStep && (
+        <section className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 ${toneClass[nextStep.tone]}`} data-testid="booking-next">
+          <div className="min-w-0">
+            <p className="font-semibold">{nextStep.text}</p>
+            {nextStep.sub && <p className="text-sm opacity-80">{nextStep.sub}</p>}
+          </div>
+          {nextStep.href && nextStep.label && (
+            <a href={nextStep.href} className="btn btn-primary !min-h-0 shrink-0 !py-2" data-testid="booking-next-action">{nextStep.label} ↓</a>
+          )}
+        </section>
+      )}
 
       <section className="card space-y-1" data-testid="booking-summary">
         {guest && (
@@ -162,7 +188,7 @@ export default async function BookingPage({
         const url = `${origin}/guest/${b.guestToken}`;
         const msg = encodeURIComponent(`${t("guest.shareText")} ${url}`);
         return (
-          <section className="card space-y-2" data-testid="guest-link-card">
+          <section id="guest-link-card" className="card space-y-2 scroll-mt-4" data-testid="guest-link-card">
             <h2 className="text-lg font-bold">{t("guest.linkTitle")}</h2>
             <p className="text-sm muted">{t("guest.linkText")}</p>
             <input readOnly value={url} aria-label={t("guest.linkTitle")} data-testid="guest-link" className="w-full" />
@@ -246,7 +272,7 @@ export default async function BookingPage({
       )}
 
       {isParty && live && (
-        <h2 className="pt-2 text-xl font-extrabold" data-testid="safemeet">SafeMeet</h2>
+        <h2 id="safemeet" className="scroll-mt-4 pt-2 text-xl font-extrabold" data-testid="safemeet">SafeMeet</h2>
       )}
 
       {isParty && ["REQUESTED", "ACCEPTED", "PAID", "IN_PROGRESS"].includes(b.status) && (
@@ -278,7 +304,7 @@ export default async function BookingPage({
       )}
 
       {isParty && !payerAway && live && (
-        <section className="card space-y-3">
+        <section id="checkin" className="card space-y-3 scroll-mt-4">
           <h2 className="text-lg font-bold">{t("booking.checkin")}</h2>
           {myCheckin ? (
             <p className="font-bold text-brand" data-testid="checked-in">✓ {t("booking.checkedIn")}</p>
@@ -322,16 +348,16 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && !payerAway && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
-        <LiveLocation bookingId={b.id} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation}
-          labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended") }} />
-      )}
-
       {isParty && !payerAway && live && (
         <SosButton bookingId={b.id} wedajPhone={contactPhone()} labels={{
           sos: t("booking.sos"), hold: t("sos.hold"), note: t("booking.sosNote"), sent: t("booking.sosSent"), callPolice: t("sos.callPolice"),
           callWedaj: t("sos.callWedaj"), error: t("sos.error"), leave: t("sos.leave"), leaveNote: t("sos.leaveNote"), leaveSent: t("sos.leaveSent"), confirm: t("sos.confirm"),
         }} />
+      )}
+
+      {isParty && !payerAway && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
+        <LiveLocation bookingId={b.id} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation}
+          labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended") }} />
       )}
 
       {isParty && canReportNotHappened(b, now) && (
@@ -368,7 +394,7 @@ export default async function BookingPage({
       )}
 
       {isParty && ended && !iReviewed && (
-        <section className="card">
+        <section id="rate" className="card scroll-mt-4">
           <h2 className="mb-2 text-lg font-bold">{t("booking.rate")}</h2>
           <form action={reviewAction}>
             {hid}
