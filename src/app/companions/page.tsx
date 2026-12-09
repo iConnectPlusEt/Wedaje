@@ -129,7 +129,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           {everyone.length > 0 && (
             <>
               <h2 className="text-lg font-bold">{t("search.others")}</h2>
-              <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4" data-testid="suggestions">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4" data-testid="suggestions">
                 {everyone.slice(0, 6).map((c, i) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} index={i} /></li>)}
               </ul>
             </>
@@ -142,7 +142,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
             ofCount: t("browse.ofCount"), tapOpen: t("browse.tapOpen"), end: t("browse.focusEnd"),
           }}
           grid={
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
               {list.map((c, i) => <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} index={i} /></li>)}
             </ul>
           }

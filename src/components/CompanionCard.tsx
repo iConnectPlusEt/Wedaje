@@ -16,7 +16,7 @@ export function CompanionCard({ c, photo, lang, labels }: {
   const cats = p.categories.split(",").filter(isCategory);
   const hue = p.avatarHue;
   return (
-    <Link href={`/companions/${c.user.id}`} className="group block overflow-hidden rounded-3xl border border-line bg-white shadow-sm transition hover:shadow-md" data-testid={`companion-${c.user.name}`}>
+    <Link href={`/companions/${c.user.id}`} className="group block overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:shadow-md" data-testid={`companion-${c.user.name}`}>
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-soft">
         {photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image; next/image would cache it publicly

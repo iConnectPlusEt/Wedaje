@@ -58,10 +58,10 @@ mark { background: color-mix(in oklab, var(--color-accent) 55%, transparent); co
 input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], input[type="search"],
 input[type="datetime-local"], input[type="file"], select, textarea {
   width: 100%;
-  min-height: 52px;
+  min-height: 46px;
   border: var(--rule-hair) solid var(--color-muted);
   border-radius: var(--radius-input);
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-xs) var(--space-md);
   background: var(--color-card);
   color: var(--color-ink);
   transition: border-color var(--dur-micro) var(--ease-snap);
@@ -69,28 +69,28 @@ input[type="datetime-local"], input[type="file"], select, textarea {
 input:hover, select:hover, textarea:hover { border-color: var(--color-ink-2); }
 input:disabled, select:disabled, textarea:disabled { background: var(--color-paper-2); color: var(--color-muted); cursor: not-allowed; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--color-error); }
-textarea { min-height: 96px; }
+textarea { min-height: 84px; }
 input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); }
 }
 
 @layer components {
 /* Card stock: a solid edge below that rises on hover and presses flat on tap. */
 .btn {
-  --edge: 4px;
+  --edge: 2px;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
-  min-height: 52px; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-stock);
+  min-height: 46px; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-stock);
   font-weight: 600; cursor: pointer; text-align: center; text-decoration: none;
   background: var(--grain), var(--fibre), var(--color-card); color: var(--color-ink);
   box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule), 0 var(--edge) 0 0 var(--color-edge);
   margin-bottom: var(--edge);
   transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap), background-color var(--dur-micro) var(--ease-snap);
 }
-.btn:hover { --edge: 6px; translate: 0 -2px; }
-.btn:active { --edge: 1px; translate: 0 3px; }
-.btn:disabled, .btn[aria-disabled="true"] { --edge: 1px; translate: 0 3px; opacity: 0.55; cursor: not-allowed; }
+.btn:hover { --edge: 4px; translate: 0 -2px; }
+.btn:active { --edge: 1px; translate: 0 2px; }
+.btn:disabled, .btn[aria-disabled="true"] { --edge: 1px; translate: 0 2px; opacity: 0.55; cursor: not-allowed; }
 .btn-primary {
   background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink);
-  box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep), 2px calc(var(--edge) + 4px) 10px -3px color-mix(in oklab, var(--color-ink) 32%, transparent);
+  box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep), 0 calc(var(--edge) + 3px) 8px -5px color-mix(in oklab, var(--color-ink) 28%, transparent);
   transition-timing-function: var(--ease-spring);
 }
 .btn-secondary { color: var(--color-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand), 0 var(--edge) 0 0 var(--color-brand-mid); }

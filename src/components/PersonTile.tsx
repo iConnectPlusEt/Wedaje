@@ -26,7 +26,7 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
   const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 12).slice(0, 1);
   return (
     <Link href={`/companions/${c.user.id}`} className="tile-card group block" style={{ "--i": Math.min(index, 11) } as React.CSSProperties} data-testid={`companion-${c.user.name}`}>
-      <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-[20px] bg-soft">
+      <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-2xl bg-soft">
         {photo ? (
           <TilePhoto src={photo} name={c.user.name} tint={letterTint(p.avatarHue)} />
         ) : (

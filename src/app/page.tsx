@@ -99,7 +99,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             <Link href="/request" className="btn btn-primary w-full sm:w-auto" data-testid="concierge-link">{t("cc.cta")}</Link>
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
             {shown.map((c, i) => (
               <li key={c.user.id}><PersonTile c={c} photo={cardPhoto(viewer, c.user)} lang={lang} reason={reasons.get(c.user.id)} index={i} /></li>
             ))}
