@@ -33,7 +33,7 @@ export async function NavBar() {
         {!user && (
           <>
             <Link className="whitespace-nowrap px-1.5 py-2 text-sm font-medium text-brand" href="/login">{t("nav.login")}</Link>
-            <Link className="inline-flex whitespace-nowrap rounded-[var(--radius-stock)] bg-accent px-3.5 py-1.5 text-sm font-semibold text-ink shadow-[0_3px_0_0_var(--color-accent-deep)]" href="/signup">{t("nav.signup")}</Link>
+            <Link className="inline-flex whitespace-nowrap rounded-[var(--radius-stock)] bg-brand px-4 py-2 text-sm font-semibold text-white" href="/signup">{t("nav.signup")}</Link>
           </>
         )}
       </div>

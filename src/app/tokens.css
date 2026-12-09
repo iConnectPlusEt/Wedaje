@@ -16,13 +16,14 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --color-error: oklch(52% 0.19 27);
   --color-success: oklch(50% 0.12 150);
-  --color-paper: oklch(97% 0.012 95);
-  --color-paper-2: oklch(94.5% 0.018 95);
-  --color-paper-3: oklch(91% 0.022 95);
-  --color-ink: oklch(20% 0.014 255);
-  --color-ink-2: oklch(29% 0.014 255);
-  --color-muted: oklch(47% 0.014 255);
-  --color-rule: oklch(87% 0.016 95);
+  /* Apple-style neutral surfaces: a cool systemGroupedBackground gray with pure-white cards. */
+  --color-paper: oklch(96.5% 0.003 255);
+  --color-paper-2: oklch(93.5% 0.004 255);
+  --color-paper-3: oklch(89% 0.005 255);
+  --color-ink: oklch(21% 0.012 260);
+  --color-ink-2: oklch(32% 0.01 260);
+  --color-muted: oklch(53% 0.008 260);
+  --color-rule: oklch(90% 0.003 255);
   --color-accent: oklch(87% 0.175 96);
   --color-accent-deep: oklch(72% 0.16 92);
   --color-accent-ink: oklch(20% 0.014 255);
@@ -31,24 +32,25 @@
   --color-mint: oklch(82% 0.15 152);
   --color-mint-deep: oklch(48% 0.12 155);
   --color-focus: oklch(50% 0.17 250);
-  --color-card: oklch(98.8% 0.007 95);
-  --color-edge: oklch(83% 0.04 88);
-  --color-fringe: oklch(99.2% 0.006 95);
+  --color-card: oklch(100% 0 0);
+  --color-edge: oklch(88% 0.004 255);
+  --color-fringe: oklch(100% 0 0);
   --color-kraft: oklch(63% 0.085 62);
   --color-sand: oklch(77% 0.1 76);
   --color-sugar: oklch(89% 0.035 236);
   --color-hill-1: oklch(94.5% 0.03 118);
   --color-hill-2: oklch(91.5% 0.045 135);
   --color-leaf: oklch(64% 0.15 150);
-  --font-display: "Chillax", var(--font-ethiopic), "Noto Sans Ethiopic", ui-rounded, ui-sans-serif, sans-serif;
+  /* San Francisco on Apple devices; clean grotesque fallbacks elsewhere, Ethiopic for Amharic. */
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", var(--font-ethiopic), "Noto Sans Ethiopic", system-ui, sans-serif;
   --font-body: var(--font-display);
-  --radius-card: 18px;
-  --radius-stock: 12px;
-  --radius-input: 12px;
+  --radius-card: 14px;
+  --radius-stock: 10px;
+  --radius-input: 10px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px oklch(20% 0.014 255 / 0.05), 0 6px 16px -12px oklch(20% 0.014 255 / 0.16);
-  --shadow-paper: drop-shadow(0 0 0.6px oklch(20% 0.014 255 / 0.32)) drop-shadow(1.5px 2.5px 1.5px oklch(20% 0.014 255 / 0.1)) drop-shadow(6px 14px 16px oklch(20% 0.014 255 / 0.13));
-  --tracking-display: -0.03em;
+  --shadow-card: 0 1px 2px oklch(20% 0.01 260 / 0.05);
+  --shadow-paper: drop-shadow(0 1px 1px oklch(20% 0.01 260 / 0.08)) drop-shadow(0 8px 20px oklch(20% 0.01 260 / 0.12));
+  --tracking-display: -0.021em;
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
 }

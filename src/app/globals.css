@@ -34,20 +34,20 @@
   --color-danger-soft: var(--color-error-tint);
   --color-white: var(--color-on-dark);
   --font-sans: var(--font-body);
-  /* Hum sets two weights, 500 and 600: every heavier class lands on 600, every lighter one on 500. */
-  --font-weight-light: 500;
-  --font-weight-normal: 500;
+  /* San Francisco carries a full weight range: regular body text, semibold emphasis, bold headings. */
+  --font-weight-light: 400;
+  --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-weight-bold: 600;
-  --font-weight-extrabold: 600;
-  --font-weight-black: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
 }
 
 body {
   overflow-wrap: anywhere; /* a long word with no spaces (in a bio or chat message) must never push the page wider than the phone */
-  background: var(--grain), var(--fibre), var(--color-paper);
-  font-weight: 500;
+  background: var(--color-paper);
+  font-weight: 400;
   -webkit-text-size-adjust: 100%;
 }
 :lang(am) body { line-height: 1.65; } /* Ethiopic letters are taller: give lines more room */
@@ -59,14 +59,15 @@ input[type="text"], input[type="email"], input[type="password"], input[type="tel
 input[type="datetime-local"], input[type="file"], select, textarea {
   width: 100%;
   min-height: 46px;
-  border: var(--rule-hair) solid var(--color-muted);
+  border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-input);
   padding: var(--space-xs) var(--space-md);
   background: var(--color-card);
   color: var(--color-ink);
   transition: border-color var(--dur-micro) var(--ease-snap);
 }
-input:hover, select:hover, textarea:hover { border-color: var(--color-ink-2); }
+input:hover, select:hover, textarea:hover { border-color: var(--color-muted); }
+input:focus, select:focus, textarea:focus { border-color: var(--color-brand); outline: none; }
 input:disabled, select:disabled, textarea:disabled { background: var(--color-paper-2); color: var(--color-muted); cursor: not-allowed; }
 input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--color-error); }
 textarea { min-height: 84px; }
@@ -74,37 +75,26 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 }
 
 @layer components {
-/* Card stock: a solid edge below that rises on hover and presses flat on tap. */
+/* Flat, iOS-style controls: a solid fill, a gentle radius, no 3D edge; a quick fade-dim on press. */
 .btn {
-  --edge: 2px;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
   min-height: 46px; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-stock);
   font-weight: 600; cursor: pointer; text-align: center; text-decoration: none;
-  background: var(--grain), var(--fibre), var(--color-card); color: var(--color-ink);
-  box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule), 0 var(--edge) 0 0 var(--color-edge);
-  margin-bottom: var(--edge);
-  transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap), background-color var(--dur-micro) var(--ease-snap);
+  background: var(--color-paper-2); color: var(--color-ink);
+  transition: opacity var(--dur-micro) var(--ease-snap), background-color var(--dur-micro) var(--ease-snap);
 }
-.btn:hover { --edge: 4px; translate: 0 -2px; }
-.btn:active { --edge: 1px; translate: 0 2px; }
-.btn:disabled, .btn[aria-disabled="true"] { --edge: 1px; translate: 0 2px; opacity: 0.55; cursor: not-allowed; }
-.btn-primary {
-  background: var(--grain), var(--fibre), var(--color-accent); color: var(--color-accent-ink);
-  box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep), 0 calc(var(--edge) + 3px) 8px -5px color-mix(in oklab, var(--color-ink) 28%, transparent);
-  transition-timing-function: var(--ease-spring);
-}
-.btn-secondary { color: var(--color-brand); box-shadow: inset 0 0 0 1.5px var(--color-brand), 0 var(--edge) 0 0 var(--color-brand-mid); }
-.btn-danger {
-  background: var(--grain), var(--color-error); color: var(--color-on-dark);
-  box-shadow: 0 var(--edge) 0 0 color-mix(in oklab, var(--color-error) 70%, var(--color-ink));
-}
-.btn-ghost { background: var(--grain), var(--color-paper-2); box-shadow: 0 var(--edge) 0 0 var(--color-paper-3); }
+.btn:active { opacity: 0.6; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: var(--color-brand); color: var(--color-white); }
+.btn-secondary { background: var(--color-brand-soft); color: var(--color-brand-dark); }
+.btn-danger { background: var(--color-error); color: var(--color-white); }
+.btn-ghost { background: var(--color-paper-2); color: var(--color-ink); }
 .card {
-  background: var(--grain), var(--color-card); border: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-card);
   border-radius: var(--radius-card); padding: var(--space-md); box-shadow: var(--shadow-card);
 }
-.large-title { font-size: clamp(2rem, 1.6rem + 2vw, 2.6rem); line-height: 1.04; font-weight: var(--display-weight); letter-spacing: var(--tracking-display); max-width: 22ch; }
-.ios-group { background: var(--color-paper-2); border-radius: var(--radius-stock); overflow: hidden; }
+.large-title { font-size: clamp(1.75rem, 1.45rem + 1.6vw, 2.25rem); line-height: 1.08; font-weight: 700; letter-spacing: var(--tracking-display); max-width: 22ch; }
+.ios-group { background: var(--color-card); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--shadow-card); }
 .ios-group > * + * { border-top: var(--rule-hair) solid var(--color-rule); }
 .pill { display: inline-flex; align-items: center; gap: var(--space-2xs); border-radius: var(--radius-pill); padding: var(--space-3xs) var(--space-sm); font-size: var(--text-xs); font-weight: 600; }
 .label { display: block; font-weight: 600; margin-bottom: var(--space-xs); }
@@ -122,11 +112,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* Big display titles (home, How it works): very large on wide screens, tight, balanced over two lines. */
 .hero-title { font-size: clamp(2.3rem, 1.35rem + 4.3vw, 4.75rem); line-height: 1; font-weight: var(--display-weight); letter-spacing: -0.035em; max-width: 15ch; text-wrap: balance; }
-/* One colour used like a highlighter: a pear-yellow stroke that draws itself behind one word. */
-.marker { color: inherit; padding: 0 0.06em; margin: 0 -0.06em; border-radius: 0.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-  background: linear-gradient(transparent 56%, var(--color-accent) 56%, var(--color-accent) 94%, transparent 94%) no-repeat 0 0 / 100% 100%;
-  animation: marker-draw 0.9s var(--ease-out) 0.2s backwards; }
-@keyframes marker-draw { from { background-size: 0% 100%; } }
+/* One accent word, tinted in the brand green rather than highlighted. */
+.marker { color: var(--color-brand); background: none; }
 
 /* Every page fades in briefly on arrival (opacity only, so fixed bars inside pages keep working). */
 .page-in { animation: page-in 0.24s var(--ease-out) backwards; }

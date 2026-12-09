@@ -28,7 +28,7 @@ export function BrowseMode({ grid, slides, labels }: {
     try { localStorage.setItem("wedaj.browseMode", m); } catch { /* ignore */ }
   };
 
-  const seg = (on: boolean) => `flex-1 rounded-full px-3 py-1.5 text-sm font-semibold ${on ? "bg-ink text-white" : "text-ink"}`;
+  const seg = (on: boolean) => `flex-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${on ? "bg-card text-ink shadow-sm" : "text-muted"}`;
   const atLast = i >= total - 1;
 
   return (
