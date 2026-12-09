@@ -354,6 +354,18 @@ model PushSubscription {
   @@index([userId])
 }
 
+/// An installed native app (Android/iOS) that turned on notifications. The token is the FCM
+/// registration token (Android) or APNs token (iOS); push is sent through Firebase Cloud Messaging.
+model NativePushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String // "android" | "ios"
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
 /// Someone blocked someone: they no longer see each other in search, can't message or book each other.
 model Block {
   id        String   @id @default(cuid())

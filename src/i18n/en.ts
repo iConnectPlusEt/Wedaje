@@ -658,6 +658,7 @@ export const en = {
   "nt.pushIos": "On iPhone, first add Wedaj to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on notifications.",
   "nt.pushBlocked": "Notifications are blocked for Wedaj in this browser. Allow them in your browser settings, or use Telegram.",
   "nt.pushNo": "This browser can't show notifications. Use Telegram instead.",
+  "nt.pushHint": "Only the useful ones — bookings, replies, messages and safety. No nudges or streaks, and you can turn them off anytime.",
   "ft.about": "About",
   "ft.contact": "Contact",
   "ft.terms": "Terms",

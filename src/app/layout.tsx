@@ -6,6 +6,7 @@ import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
 import { Flash } from "@/components/Flash";
 import { InstallApp } from "@/components/InstallApp";
+import { NativeApp } from "@/components/NativeApp";
 import { getCurrentUser } from "@/lib/auth";
 import { listConversations } from "@/lib/messages";
 import { LiveUnread } from "@/components/LiveUnread";
@@ -74,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <p>{t("ft.platonic")}</p>
         </footer>
         <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
+        <NativeApp />
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
         {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
       </body>

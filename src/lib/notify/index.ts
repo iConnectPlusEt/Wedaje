@@ -5,6 +5,7 @@ import { adminAccounts } from "../admin-access";
 import { telegramBot } from "../settings";
 import { tgCall } from "../adapters/telegram";
 import { sendPush } from "../adapters/webpush";
+import { sendNativePush } from "../adapters/nativepush";
 import { CATEGORIES, isCategory } from "../constants";
 import { formatAddis } from "../time";
 import { notificationText, reminderDue, safetyText, shouldNotifyMessage, type NotifyEvent } from "./texts";
@@ -25,11 +26,11 @@ async function log(target: string, action: string) {
   await db.auditLog.create({ data: { actorId: "system", action, target: target.slice(0, 300) } }).catch(() => {});
 }
 
-type Delivery = { telegram: boolean; push: number };
+type Delivery = { telegram: boolean; push: number; native: number };
 
 /** Sends one notification to one person on every channel they turned on. */
 async function deliver(user: { id: string; telegramChatId: string | null }, text: { title: string; body: string; url: string }, tag: string): Promise<Delivery> {
-  const out: Delivery = { telegram: false, push: 0 };
+  const out: Delivery = { telegram: false, push: 0, native: 0 };
   const link = text.url.startsWith("http") ? text.url : `${siteUrl()}${text.url}`;
   const jobs: Promise<unknown>[] = [];
   if (user.telegramChatId) {
@@ -58,6 +59,14 @@ async function deliver(user: { id: string; telegramChatId: string | null }, text
       if (r === "gone") await db.pushSubscription.delete({ where: { id: s.id } }).catch(() => {});
     }
   })());
+  jobs.push((async () => {
+    const tokens = await db.nativePushToken.findMany({ where: { userId: user.id } });
+    for (const d of tokens) {
+      const r = await sendNativePush(d.token, { title: text.title, body: text.body, url: text.url });
+      if (r === "sent") out.native++;
+      if (r === "gone") await db.nativePushToken.delete({ where: { id: d.id } }).catch(() => {});
+    }
+  })());
   await Promise.allSettled(jobs);
   return out;
 }
@@ -71,7 +80,7 @@ export async function notifyUser(userId: string, event: NotifyEvent): Promise<vo
       const text = notificationText(event, user.language);
       const key = "bookingId" in event ? event.bookingId : "url" in event ? event.url : event.kind.toLowerCase();
       const d = await deliver(user, text, "bookingId" in event ? `booking-${event.bookingId}` : key);
-      await log(`${userId}:${key}`, `notify:${event.kind}:tg=${d.telegram ? 1 : 0}:push=${d.push}`);
+      await log(`${userId}:${key}`, `notify:${event.kind}:tg=${d.telegram ? 1 : 0}:push=${d.push}:native=${d.native}`);
     })(), 6000);
   } catch (e) {
     await log(userId, `notify-error:${event.kind}:${e instanceof Error ? e.message.slice(0, 80) : "?"}`);
@@ -113,7 +122,7 @@ export async function notifyMessage(recipientId: string, fromName: string, threa
       const user = await db.user.findUnique({ where: { id: recipientId }, select: { id: true, language: true, telegramChatId: true, banned: true } });
       if (!user || user.banned) return;
       const d = await deliver(user, notificationText({ kind: "MESSAGE", from: fromName.split(" ")[0], url }, user.language), threadKey);
-      await log(target, `notify:MESSAGE:tg=${d.telegram ? 1 : 0}:push=${d.push}`);
+      await log(target, `notify:MESSAGE:tg=${d.telegram ? 1 : 0}:push=${d.push}:native=${d.native}`);
     })(), 6000);
   } catch { /* never block the message */ }
 }
@@ -128,8 +137,8 @@ export async function safetyTeam() {
 }
 
 /** Sends a safety alert to the whole team (and the safety Telegram group, if set). Marks it as sent. */
-export async function notifySafetyAlert(alertId: string): Promise<{ telegram: number; push: number }> {
-  const total = { telegram: 0, push: 0 };
+export async function notifySafetyAlert(alertId: string): Promise<{ telegram: number; push: number; native: number }> {
+  const total = { telegram: 0, push: 0, native: 0 };
   try {
     // Claim it first, so two servers never send the same alert twice.
     const claimed = await db.safetyAlert.updateMany({ where: { id: alertId, notifiedAt: null }, data: { notifiedAt: new Date() } });
@@ -159,7 +168,7 @@ export async function notifySafetyAlert(alertId: string): Promise<{ telegram: nu
       adminUrl: `${siteUrl()}/admin`,
     });
     const r = await sendToTeam(text, `alert-${a.id}`);
-    await log(a.id, `notify:SAFETY_${a.type}:tg=${r.telegram}:push=${r.push}`);
+    await log(a.id, `notify:SAFETY_${a.type}:tg=${r.telegram}:push=${r.push}:native=${r.native}`);
     return r;
   } catch (e) {
     await log(alertId, `notify-error:SAFETY:${e instanceof Error ? e.message.slice(0, 80) : "?"}`);
@@ -167,12 +176,12 @@ export async function notifySafetyAlert(alertId: string): Promise<{ telegram: nu
   }
 }
 
-export async function sendToTeam(text: { title: string; body: string }, tag: string): Promise<{ telegram: number; push: number }> {
-  const out = { telegram: 0, push: 0 };
+export async function sendToTeam(text: { title: string; body: string }, tag: string): Promise<{ telegram: number; push: number; native: number }> {
+  const out = { telegram: 0, push: 0, native: 0 };
   const team = await safetyTeam();
   const msg = { title: text.title, body: text.body, url: "/admin" };
   const results = await Promise.allSettled(team.map((u) => deliver(u, msg, tag)));
-  for (const r of results) if (r.status === "fulfilled") { out.telegram += r.value.telegram ? 1 : 0; out.push += r.value.push; }
+  for (const r of results) if (r.status === "fulfilled") { out.telegram += r.value.telegram ? 1 : 0; out.push += r.value.push; out.native += r.value.native; }
   const bot = await telegramBot();
   if (bot?.safetyChatId) {
     const r = await tgCall(bot.token, "sendMessage", { chat_id: bot.safetyChatId, text: `${text.title}\n${text.body}`, disable_web_page_preview: true });

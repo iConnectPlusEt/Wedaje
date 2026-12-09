@@ -1,11 +1,11 @@
 // Safety team: connect the Wedaj Telegram bot, see who gets alerts, send a test alert.
 import Link from "next/link";
-import { removeTelegramBotAction, saveTelegramBotAction, testAlertAction } from "@/app/actions/notify";
+import { removeFcmAction, removeTelegramBotAction, saveFcmAction, saveTelegramBotAction, testAlertAction } from "@/app/actions/notify";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { getT } from "@/i18n";
 import { requireAdmin } from "@/lib/auth";
 import { safetyTeam } from "@/lib/notify";
-import { telegramBot } from "@/lib/settings";
+import { getSetting, telegramBot } from "@/lib/settings";
 import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ export default async function TelegramAdminPage() {
   const me = await requireAdmin();
   const { t } = await getT();
   const bot = await telegramBot();
+  const fcmOn = Boolean(await getSetting("push.fcm"));
+  const nativeCount = await db.nativePushToken.count();
   const team = await safetyTeam();
   const pushCounts = await db.pushSubscription.groupBy({ by: ["userId"], where: { userId: { in: team.map((u) => u.id) } }, _count: true });
   const people = await db.user.count({ where: { telegramChatId: { not: null } } });
@@ -73,6 +75,32 @@ export default async function TelegramAdminPage() {
           </form>
         </>
       )}
+
+      <section className="card space-y-3" data-testid="fcm-setup">
+        <div>
+          <h2 className="text-lg font-bold">App notifications (installed Android/iOS app)</h2>
+          <p className="text-sm muted">The Wedaj app uses Firebase to send notifications to installed phones. Paste a Firebase service-account key once to turn it on. Telegram and browser notifications work without this.</p>
+        </div>
+        {fcmOn ? (
+          <>
+            <p className="font-semibold text-brand" data-testid="fcm-on">✓ App push is on{nativeCount ? ` · ${nativeCount} ${nativeCount === 1 ? "device" : "devices"} connected` : ""}</p>
+            <form action={removeFcmAction}><button className="py-1 text-sm text-danger underline" data-testid="fcm-remove">Remove the Firebase key</button></form>
+          </>
+        ) : (
+          <>
+            <ol className="space-y-3 text-sm">
+              <li className={step}><span className={n}>1</span><span>In the <a className="font-semibold text-brand underline" href="https://console.firebase.google.com" target="_blank" rel="noreferrer">Firebase console</a>, create a project and add an Android app with package <code>app.wedaj</code>. Download its <code>google-services.json</code> and add it to the app build (see MOBILE.md).</span></li>
+              <li className={step}><span className={n}>2</span><span>Open <em>Project settings → Service accounts</em> and press <em>Generate new private key</em>. A JSON file downloads.</span></li>
+              <li className={step}><span className={n}>3</span><span>Paste the whole file here. It is stored encrypted and never shown again.</span></li>
+            </ol>
+            <form action={saveFcmAction} className="space-y-2">
+              <label htmlFor="fcm" className="font-semibold">Firebase service-account JSON</label>
+              <textarea id="fcm" name="fcm" rows={4} autoComplete="off" required placeholder='{ "type": "service_account", "project_id": "…", … }' className="w-full font-mono text-xs" data-testid="fcm-json" />
+              <button className="btn btn-primary w-full" data-testid="fcm-save">Turn on app push</button>
+            </form>
+          </>
+        )}
+      </section>
     </div>
   );
 }

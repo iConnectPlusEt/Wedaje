@@ -1,8 +1,11 @@
 "use client";
 
-// "Turn on phone notifications" (Web Push). On iPhone this only works once Wedaj is on the Home Screen (iOS 16.4+).
+// "Turn on phone notifications." Inside the installed app this uses native notifications (Firebase).
+// In a browser it uses Web Push. On iPhone (browser) it only works once Wedaj is on the Home Screen (iOS 16.4+).
+// We never ask on launch — only here, when the person chooses it — and turning it off is one tap.
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { disableNativePush, enableNativePush, isNativeApp, nativePushState } from "@/lib/native-client";
 
 type State = "loading" | "unsupported" | "ios" | "blocked" | "off" | "on" | "busy";
 
@@ -16,11 +19,17 @@ function b64ToBytes(s: string): Uint8Array<ArrayBuffer> {
 
 export function PushToggle({ publicKey, labels }: {
   publicKey: string;
-  labels: { on: string; turnOn: string; turnOff: string; ios: string; blocked: string; unsupported: string };
+  labels: { on: string; turnOn: string; turnOff: string; ios: string; blocked: string; unsupported: string; hint?: string };
 }) {
   const [state, setState] = useState<State>("loading");
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
+    if (isNativeApp()) {
+      setNative(true);
+      nativePushState().then(setState).catch(() => setState("off"));
+      return;
+    }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone;
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
@@ -36,6 +45,10 @@ export function PushToggle({ publicKey, labels }: {
 
   async function turnOn() {
     setState("busy");
+    if (native) {
+      setState(await enableNativePush());
+      return;
+    }
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return setState(permission === "denied" ? "blocked" : "off");
@@ -51,6 +64,11 @@ export function PushToggle({ publicKey, labels }: {
 
   async function turnOff() {
     setState("busy");
+    if (native) {
+      await disableNativePush();
+      setState("off");
+      return;
+    }
     try {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
@@ -73,8 +91,11 @@ export function PushToggle({ publicKey, labels }: {
     );
   }
   return (
-    <button type="button" onClick={turnOn} disabled={state === "busy"} className="btn btn-secondary w-full" data-testid="push-on-button">
-      <Icon name="bell" />{labels.turnOn}
-    </button>
+    <div className="space-y-1.5">
+      <button type="button" onClick={turnOn} disabled={state === "busy"} className="btn btn-secondary w-full" data-testid="push-on-button">
+        <Icon name="bell" />{labels.turnOn}
+      </button>
+      {labels.hint && <p className="text-xs muted">{labels.hint}</p>}
+    </div>
   );
 }

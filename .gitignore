@@ -65,3 +65,7 @@ shadow.db*
 # Local Android SDK and Gradle cache (downloaded for a one-off build check; never commit)
 /.android-sdk/
 /.gradle/
+
+# Firebase app config, added per build to turn on native push (not committed)
+/android/app/google-services.json
+/ios/App/App/GoogleService-Info.plist

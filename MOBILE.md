@@ -79,18 +79,39 @@ Developer account). Press **Run** for the simulator or a connected iPhone. To su
 - **Icon, splash, app name, native plugins, or the `server.url`:** change them, run
   `npm run cap:sync`, rebuild, and ship a new store version.
 
-## Adding native device features later
+## Push notifications (built in)
 
-The app currently uses the web platform's own geolocation, notifications, and camera inside
-the WebView. To use the native equivalents (better reliability, native push tokens), install
-the plugin and wire it in — for example:
+The installed app has native push wired up through Firebase Cloud Messaging (`@capacitor/push-notifications`).
+It sits alongside the existing Telegram and Web Push channels — the server sends to whichever a person
+turned on. Notifications are deliberately gentle: nothing is requested on launch, only the useful events are
+sent (bookings, replies, messages, safety), there are no streaks or re-engagement nudges, and turning them
+off is one tap in **Profile → Notifications**.
+
+Code is already in place — it only needs a Firebase project and two credentials:
+
+1. **Create a Firebase project** and add an **Android app** with package `app.wedaj`
+   (and, for iOS, an iOS app with bundle id `app.wedaj` plus an APNs key under
+   *Project settings → Cloud Messaging*).
+2. **`google-services.json`** → put it in `android/app/`. (For iOS, `GoogleService-Info.plist`
+   into `ios/App/App/`.) Both are git-ignored. The Android build applies the Google Services
+   plugin automatically **only when the file is present**, so the app still builds without it.
+3. **Service-account key** → in *Project settings → Service accounts → Generate new private key*,
+   download the JSON and paste it at **/admin/telegram → "App notifications"**. It is stored
+   encrypted (no environment variable needed). Until it is pasted, device tokens are still
+   collected and start receiving the moment the key is added.
+
+`POST_NOTIFICATIONS` (Android 13+) is already declared; the app requests it only when the person
+turns notifications on.
+
+## Adding more native device features later
+
+The app uses the web platform's own geolocation and camera inside the WebView. To use the native
+equivalents, install the plugin, run `npm run cap:sync`, and add the permission strings:
 
 ```bash
-npm install @capacitor/geolocation @capacitor/push-notifications @capacitor/camera
+npm install @capacitor/geolocation @capacitor/camera
 npm run cap:sync
 ```
-
-Then add the required permission strings:
 
 - **iOS** (`ios/App/App/Info.plist`): `NSLocationWhenInUseUsageDescription`,
   `NSCameraUsageDescription`, etc.

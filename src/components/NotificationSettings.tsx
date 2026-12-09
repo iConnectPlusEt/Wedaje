@@ -34,7 +34,7 @@ export async function NotificationSettings({ user, t, back, safety = false }: {
         </form>
       ))}
       {key && (
-        <PushToggle publicKey={key} labels={{ on: t("nt.pushOn"), turnOn: t("nt.push"), turnOff: t("nt.pushOff"), ios: t("nt.pushIos"), blocked: t("nt.pushBlocked"), unsupported: t("nt.pushNo") }} />
+        <PushToggle publicKey={key} labels={{ on: t("nt.pushOn"), turnOn: t("nt.push"), turnOff: t("nt.pushOff"), ios: t("nt.pushIos"), blocked: t("nt.pushBlocked"), unsupported: t("nt.pushNo"), hint: t("nt.pushHint") }} />
       )}
     </section>
   );

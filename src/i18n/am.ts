@@ -661,6 +661,7 @@ export const am: Partial<Record<DictKey, string>> = {
   "nt.pushIos": "በአይፎን መጀመሪያ ወዳጅን ወደ መነሻ ገጽ ያክሉ (Share፣ ከዚያ Add to Home Screen)፣ ከዚያ ከዚያ ከፍተው ማሳወቂያዎችን ያብሩ።",
   "nt.pushBlocked": "በዚህ ብራውዘር ለወዳጅ ማሳወቂያዎች ታግደዋል። በብራውዘር ቅንብሮች ይፍቀዱ ወይም ቴሌግራም ይጠቀሙ።",
   "nt.pushNo": "ይህ ብራውዘር ማሳወቂያ ማሳየት አይችልም። ቴሌግራም ይጠቀሙ።",
+  "nt.pushHint": "አስፈላጊዎቹ ብቻ — ቀጠሮዎች፣ ምላሾች፣ መልዕክቶች እና ደህንነት። ማባበያ ወይም streak የለም፣ በማንኛውም ጊዜ ማጥፋት ይችላሉ።",
   "ft.about": "ስለ እኛ",
   "ft.contact": "ያግኙን",
   "ft.terms": "ደንቦች",
