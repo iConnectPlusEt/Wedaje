@@ -52,6 +52,7 @@ next-env.d.ts
 # netlify
 .netlify
 /wedaj-mvp.zip
+/deploy-*.zip
 /prisma/schema.postgres.prisma
 .neon
 shadow.db*
