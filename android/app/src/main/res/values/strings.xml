@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wedaj</string>
+    <string name="title_activity_main">Wedaj</string>
+    <string name="package_name">app.wedaj</string>
+    <string name="custom_url_scheme">app.wedaj</string>
+</resources>

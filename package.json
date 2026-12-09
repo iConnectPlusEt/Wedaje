@@ -16,7 +16,11 @@
     "verify:postgres": "npx prisma generate --schema prisma/schema.postgres.prisma && tsx scripts/verify-postgres.mts; npx prisma generate",
     "test:neon": "playwright test -c playwright.neon.config.ts; npx prisma generate",
     "verify:neon": "npx prisma generate --schema prisma/schema.postgres.prisma && (set -a; . ./.env.neon; set +a; tsx scripts/verify-neon.mts); npx prisma generate",
-    "build:hosted": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && node scripts/apply-migrations.mjs && next build"
+    "build:hosted": "node scripts/make-postgres-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && node scripts/apply-migrations.mjs && next build",
+    "cap:sync": "cap sync",
+    "cap:android": "cap open android",
+    "cap:ios": "cap open ios",
+    "app:assets": "node scripts/make-app-logo.mjs && capacitor-assets generate --iconBackgroundColor '#00713e' --iconBackgroundColorDark '#00713e' --splashBackgroundColor '#00713e' --splashBackgroundColorDark '#00713e'"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1170.0",
@@ -42,6 +46,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
+    "@capacitor/keyboard": "^7.0.6",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
     "@eslint/eslintrc": "^3",
     "@netlify/database-dev": "^1.0.2",
     "@playwright/test": "^1.65.1",

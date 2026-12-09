@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Wedaj</title>
+  <style>
+    :root { color-scheme: light; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+      background: #f2f2f7; color: #1c1c1e;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      text-align: center; padding: 24px;
+    }
+    .mark { width: 72px; height: 72px; border-radius: 18px; background: #00713e; display: grid; place-items: center; }
+    .mark svg { width: 44px; height: 44px; }
+    h1 { font-size: 20px; margin: 0; font-weight: 600; }
+    p { margin: 0; color: #6b6b70; font-size: 15px; max-width: 28ch; }
+    .spin { width: 22px; height: 22px; border: 2px solid #d1d1d6; border-top-color: #00713e; border-radius: 50%; animation: s 0.8s linear infinite; }
+    @keyframes s { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <!-- Shown only briefly while the live app loads, or if the device is offline. -->
+  <div class="mark" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="9" r="1.3" fill="#fff" stroke="none" /><circle cx="15" cy="9" r="1.3" fill="#fff" stroke="none" />
+      <path d="M8 14c1 1.3 2.4 2 4 2s3-0.7 4-2" />
+    </svg>
+  </div>
+  <h1>Wedaj</h1>
+  <div class="spin" aria-label="Loading"></div>
+  <p>Connecting you to Wedaj. This needs an internet connection.</p>
+</body>
+</html>
