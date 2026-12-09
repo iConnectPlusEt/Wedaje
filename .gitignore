@@ -61,3 +61,6 @@ shadow.db*
 
 # Temporary deploy source (copied from git archive at deploy time)
 /scratchpad/
+
+# Local Android SDK (downloaded for a one-off build check; never commit)
+/.android-sdk/
