@@ -1,7 +1,8 @@
-import { defineConfig, devices } from "@playwright/test";
+import { chromium, defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
 const DB = "file:./e2e.db";
+const CHROMIUM = process.env.E2E_CHROMIUM_EXECUTABLE_PATH ?? (process.platform === "win32" ? chromium.executablePath() : "/opt/pw-browsers/chromium");
 
 // Tests and the server share one throwaway SQLite database that is rebuilt on every run.
 process.env.DATABASE_URL = DB;
@@ -16,13 +17,13 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
     ...devices["Pixel 5"],
-    launchOptions: { executablePath: "/opt/pw-browsers/chromium", args: ["--no-sandbox"] },
+    launchOptions: { executablePath: CHROMIUM, ...(process.platform === "win32" ? {} : { args: ["--no-sandbox"] }) },
     permissions: ["geolocation"],
     geolocation: { latitude: 9.0192, longitude: 38.7525 },
   },
   webServer: {
     command: [
-      "rm -f prisma/e2e.db prisma/e2e.db-journal",
+      "node scripts/clean-e2e-db.mjs",
       "npx prisma migrate deploy",
       "npx tsx prisma/seed.ts",
       `npx next start -p ${PORT}`,

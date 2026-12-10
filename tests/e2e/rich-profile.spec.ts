@@ -62,7 +62,7 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     const age = now.getFullYear() - 1998 - (now.getMonth() < 2 || (now.getMonth() === 2 && now.getDate() < 14) ? 1 : 0);
     await expect(visitor.getByRole("heading", { level: 1 })).toContainText(`Hanna, ${age}`);
     await expect(visitor.getByTestId("what-we-can-do")).toBeVisible();
-    await expect(visitor.getByTestId("profile-lock")).toBeVisible();
+    await expect(visitor.getByTestId("booking-stepper")).toBeVisible();
 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
@@ -83,7 +83,7 @@ test.describe.serial("Rich profiles and finding people (phone-sized)", () => {
     await expect(visitor.getByTestId("companion-Hanna")).toBeVisible();
     await expect(visitor.getByTestId("companion-Abel")).toHaveCount(0);
     await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-area")).toBeVisible();
-    await expect(visitor.getByTestId("companion-Hanna")).not.toContainText("ETB"); // price comes last, on the profile
+    await expect(visitor.getByTestId("companion-Hanna").getByTestId("card-price")).toContainText("ETB"); // guests can compare rates before opening a profile
 
     await visitor.goto("/companions?q=football");
     await expect(visitor.getByTestId("companion-Abel")).toBeVisible();

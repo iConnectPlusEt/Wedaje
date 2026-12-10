@@ -73,30 +73,23 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         ))}
       </nav>}
 
-      <details className="ios-group" open={activeFilters > 0} data-testid="filters">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">
-          <span>{t("search.filters")}{activeFilters ? ` (${activeFilters})` : ""}</span>
-          <span className="text-sm font-normal text-muted" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}</span>
-        </summary>
-        <div className="space-y-3 bg-white p-4">
-        <nav aria-label={t("search.sort")} className="flex flex-wrap items-center gap-1.5" data-testid="sort">
+      <section className="space-y-2" aria-label={t("search.sort")}>
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="sort">
+          <span className="mr-1 text-xs font-semibold text-muted" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}</span>
           <span className="text-xs font-semibold text-muted">{t("search.sort")}:</span>
           {Object.keys(SORTS).map((k) => {
             const on = (sp.sort ?? "recommended") === k;
-            return (
-              <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>
-                {t(`sort.${k}` as DictKey)}
-              </Link>
-            );
+            return <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>{t(`sort.${k}` as DictKey)}</Link>;
           })}
-          {canMatch && (
-            <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match"
-              className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>
-              ✨ {t("sort.match")}
-            </Link>
-          )}
-        </nav>
+          {canMatch && <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match" className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>✨ {t("sort.match")}</Link>}
+        </div>
+      </section>
+      <details className="ios-group" open={activeFilters > 0} data-testid="filters">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">
+          <span>{t("search.filters")}{activeFilters ? ` (${activeFilters})` : ""}</span>
+          <span aria-hidden="true" className="text-sm font-normal text-muted">⌄</span>
+        </summary>
+        <div className="space-y-3 bg-white p-4">
         <form method="get" className="mt-3 grid grid-cols-2 gap-3">
           {hidden(["q", "group", "category", "sort"])}
           <label className="text-sm">{t("search.area")}

@@ -4,6 +4,7 @@ import { WEEKDAYS, WEEKDAYS_AM, groupWeek } from "@/lib/availability";
 import type { T } from "@/i18n";
 import { reportGalleryPhotoAction } from "@/app/actions/profile";
 import { letterTint } from "@/components/Logo";
+import { formatEtb } from "@/lib/pricing";
 
 type P = {
   headline: string; bio: string; occupation: string; areas: string; languages: string; hourlyRate: number; avatarHue: number;
@@ -45,9 +46,10 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
 }
 
 /** Phones: Message and Book stay at the bottom of the screen, above the tab bar. */
-export function BookBar({ label, message }: { label: string; message: React.ReactNode }) {
+export function BookBar({ label, message, rate, lang, perHour }: { label: string; message: React.ReactNode; rate: number; lang: string; perHour: string }) {
   return (
     <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
+      <p className="mb-2 text-center text-sm font-semibold" data-testid="book-bar-price">{rate > 0 ? `${formatEtb(rate, lang)} / ${perHour}` : (lang === "am" ? "በፈቃድዎ ይክፈሉ" : "Pay what you want")}</p>
       <div className="flex items-center gap-2 [&>*]:flex-1 [&_button]:w-full">
         {message}
         <a href="#book" className="btn btn-primary !min-h-11 !px-5">{label}</a>

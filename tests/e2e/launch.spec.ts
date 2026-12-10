@@ -45,7 +45,13 @@ test.describe.serial("Launch checks (phone-sized)", () => {
     const hanna = await db.user.findFirstOrThrow({ where: { phone: "0911000001" } });
     const person = await newPage(browser, baseURL!);
     await person.goto(`/companions/${hanna.id}`);
-    await person.getByTestId("profile-lock").getByRole("link", { name: "Create free account" }).click();
+    const preview = person.getByTestId("booking-stepper");
+    await preview.getByTestId("step-next").click();
+    await preview.locator('[data-testid="day-options"] button').first().click();
+    await preview.locator('[data-testid="time-options"] button').first().click();
+    await preview.getByTestId("step-next").click();
+    await expect(preview.getByTestId("booking-preview-summary")).toBeVisible();
+    await preview.getByTestId("booking-preview-continue").click();
     await expect(person).toHaveURL(/\/signup\?next=/);
     await person.getByLabel("First name").fill("Abeba");
     await person.getByLabel(/phone number/i).fill("bad number");
@@ -63,7 +69,8 @@ test.describe.serial("Launch checks (phone-sized)", () => {
       await person.getByLabel(/6-digit code/i).fill(code);
       await person.getByRole("button", { name: "Continue" }).click();
     }
-    await expect(person).toHaveURL(new RegExp(`/companions/${hanna.id}`)); // back to the profile they came from
+    await expect(person).toHaveURL(new RegExp(`/companions/${hanna.id}\\?booking=1`)); // chosen activity and time return with the visitor
+    await expect(person.getByTestId("step-label")).toContainText("3 / 3");
     await expect(person.getByTestId("flash")).toContainText("Welcome to Wedaj");
     await person.goto(`/verify?next=${encodeURIComponent(`/companions/${hanna.id}`)}`);
     const photo = await cameraPhoto();

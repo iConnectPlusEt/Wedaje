@@ -36,24 +36,26 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
   const texts = { ready: t("ph.ready"), done: t("ph.done"), tap: t("ph.tap"), gallery: t("ph.gallery"), camera: t("ph.camera"), dark: t("photo.dark") };
   const picked = p?.categories.split(",") ?? [];
   const offer = (
-    <div className="field" data-testid="offer-groups">
-      <span className="label">{t("cf.offer")}</span>
+    <fieldset className="field" data-testid="offer-groups">
+      <legend className="label">{t("cf.offer")}</legend>
+      <p className="mb-2 text-xs muted">{t("cf.offerHelp")}</p>
       <div className="space-y-3">
         {CATEGORY_GROUPS.map((g) => (
           <div key={g.key}>
             <p className="mb-1 text-sm font-medium text-muted">{lang === "am" ? g.labelAm : g.label}</p>
             <Chips name="categories" selected={picked}
-              options={g.items.map((k) => ({ value: k, label: `$${lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}` }))} />
+              options={g.items.map((k) => ({ value: k, label: lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label }))} />
           </div>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
   const area = (
-    <div className="field">
-      <span className="label">{t("cf.areas")}</span>
+    <fieldset className="field">
+      <legend className="label">{t("cf.areas")}</legend>
+      <p className="mb-2 text-xs muted">{t("cf.areaHelp")}</p>
       <Chips name="areas" options={AREAS.map((a) => ({ value: a, label: a }))} selected={p?.areas.split(",") ?? []} />
-    </div>
+    </fieldset>
   );
   const price = (
     <div className="field">

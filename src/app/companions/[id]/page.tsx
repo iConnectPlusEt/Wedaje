@@ -31,9 +31,10 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   };
 }
 
-export default async function CompanionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ venue?: string }> }) {
+export default async function CompanionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ venue?: string; booking?: string; category?: string; startAt?: string; hours?: string }> }) {
   const { id } = await params;
-  const { venue: pickedVenue } = await searchParams;
+  const sp = await searchParams;
+  const { venue: pickedVenue } = sp;
   const { t, lang } = await getT();
   const me = await getCurrentUser();
   const u = await db.user.findUnique({
@@ -83,6 +84,11 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     }))
     .filter((o) => o.maxHours >= 1);
   const categories = p.categories.split(",").filter(isCategory);
+  const draftCategory = categories.find((c) => c === sp.category);
+  const draftStart = starts.find((o) => o.value === sp.startAt)?.value;
+  const continueDraft = sp.booking === "1" && !!draftCategory && !!draftStart;
+  const requestedHours = Number(sp.hours);
+  const draftHours = Number.isInteger(requestedHours) && requestedHours > 0 ? requestedHours : undefined;
   const gallery = await db.galleryPhoto.findMany({ where: { userId: u.id, status: "APPROVED" }, orderBy: { createdAt: "asc" } });
   const mainPhoto = photoUrl(me, u);
   const photos = [
@@ -90,7 +96,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
     ...gallery.filter((g) => canSeePhoto(me, { id: u.id, role: u.role, photo: g.name })).map((g) => ({ src: `/api/gallery/${g.id}`, galleryId: g.id })),
   ];
   const age = u.birthDate ? ageOn(u.birthDate, now) : ageFrom(p.birthYear, now);
-  const newBadge = null;
+  const newBadge = completedCount === 0 ? <span className="pill bg-brand-soft text-brand-dark">{t("trust.new")}</span> : null;
   const header = <ProfileHeader name={u.name} age={age} p={p} badge={newBadge} verified={t("pp.idOk")} />;
   const signupHref = `/signup?next=${encodeURIComponent(`/companions/${u.id}`)}`;
 
@@ -111,6 +117,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           {count > 0 ? `★ ${avg!.toFixed(1)} (${count})` : ""}{count > 0 && completedCount > 0 ? " · " : ""}{completedCount > 0 ? `${completedCount} ${t("pp.meetings").toLowerCase()}` : ""}{rate != null ? ` · ${rate}% ${t("pp.response").toLowerCase()}` : ""}
         </p>
       )}
+      <p className="text-base font-semibold" data-testid="profile-rate-summary">
+        {p.hourlyRate > 0 ? `${formatEtb(p.hourlyRate, lang)} / ${t("tile.hr")}` : t("price.pwyw")}
+      </p>
       <div className="hidden gap-2 sm:flex">
         {me ? (
           <form action={startConversationAction} className="flex-1">
@@ -122,7 +131,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         )}
         <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
       </div>
-      <BookBar label={t("pp.book")}
+      <BookBar label={t("pp.book")} rate={p.hourlyRate} lang={lang} perHour={t("tile.hr")}
         message={
           me ? (
             <form action={startConversationAction}>
@@ -134,7 +143,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
       <WhatWeCanDo p={p} lang={lang} t={t} />
       <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />
 
-      {/* Price comes last: people get to know the person first. */}
+      {/* Keep the rate easy to find before visitors start the booking flow. */}
       <section className="space-y-2" data-testid="price-section">
         <h2 className="text-xl font-bold">{t("price.title")}</h2>
         <ul className="ios-group text-[15px]">
@@ -151,15 +160,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
 
       <section id="book" className="scroll-mt-4">
         <h2 className="mb-3 text-xl font-bold">{t("profile.book")}</h2>
-        {!me ? (
-          <div className="space-y-2 rounded-[20px] bg-soft p-4 text-center" data-testid="profile-lock">
-            <Link href={signupHref} className="btn btn-primary w-full">{t("lock.signup")}</Link>
-            <Link href={`/login?next=/companions/${u.id}`} className="text-sm text-brand">{t("lock.login")}</Link>
-          </div>
-        ) : me.verificationStatus !== "APPROVED" ? (
-          <Link href="/verify" className="btn btn-primary">{t("profile.verifyToBook")}</Link>
-        ) : (
-          <BookingStepper
+        <BookingStepper
             action={requestBookingAction}
             companionId={u.id}
             companionName={u.name}
@@ -172,6 +173,10 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             addPlaceHref={p.publicPlaces ? addPlaceHref : null}
             rate={p.hourlyRate}
             fees={paymentsMode() === "off" ? null : { service: SERVICE_FEE_ETB, transport: TRANSPORT_FEE_ETB }}
+            previewMode={!me || me.verificationStatus !== "APPROVED"}
+            continueTo={me ? "verify" : "signup"}
+            loginHref={!me ? `/login?next=${encodeURIComponent(`/companions/${u.id}?booking=1&category=${draftCategory ?? ""}&startAt=${draftStart ?? ""}&hours=${draftHours ?? "1"}#book`)}` : undefined}
+            initial={{ category: draftCategory, startAt: draftStart, hours: draftHours, continueDraft }}
             labels={{
               step: t("step.step"), stepActivity: t("step.activity"), stepTime: t("step.time"), stepDuration: t("step.duration"), stepPlace: t("step.place"), stepConfirm: t("step.confirm"),
               whatToDo: t("step.whatToDo"), activityHelp: t("step.activityHelp"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
@@ -181,14 +186,15 @@ export default async function CompanionPage({ params, searchParams }: { params: 
               policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
               back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
               forSomeone: t("guest.forSomeone"), forSomeoneHelp: t("guest.forSomeoneHelp"), guestName: t("guest.name"), guestPhone: t("guest.phone"), guestAgree: t("guest.agree"),
+              previewPlace: t("step.previewPlace"), continueSignup: t("step.continueSignup"), continueVerify: t("step.continueVerify"),
+              previewSignupNote: t("step.previewSignupNote"), previewVerifyNote: t("step.previewVerifyNote"), loginLabel: t("lock.login"),
             }}
           />
-        )}
       </section>
 
       <section>
         <h2 className="mb-3 text-xl font-bold">{t("profile.reviews")}</h2>
-        {count === 0 ? <p className="muted">{t("profile.noReviews")}</p> : (
+        {count === 0 ? <p className="muted">{t(completedCount === 0 ? "profile.noReviewsNew" : "profile.noReviewsPending")}</p> : (
           <ul className="space-y-3">
             {reviews.map((r) => (
               <li key={r.id} className="card"><Stars value={r.stars} count={1} /> <span className="muted">{r.author.name}</span>{r.comment && <p>{r.comment}</p>}</li>

@@ -15,6 +15,7 @@ export default async function BecomeCompanionPage() {
       <SignupSteps steps={COMPANION_STEPS} current={1} />
       <h1 className="mb-1 text-2xl font-bold">{t("cf.title")}</h1>
       <p className="mb-4 muted">{t("cf.sub")}</p>
+      <p className="mb-4 rounded-xl border border-line bg-soft p-3 text-sm" role="note">{t("cf.signupHint")}</p>
       <CompanionForm p={user.profile} lang={lang} needsPhoto={!user.photo && !user.pendingPhoto} editing={false} t={t} />
     </div>
   );

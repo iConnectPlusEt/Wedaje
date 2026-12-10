@@ -3,6 +3,7 @@ import type { ListedCompanion } from "@/lib/companion-list";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { letterTint } from "@/components/Logo";
 import { TilePhoto } from "@/components/TilePhoto";
+import { formatEtb } from "@/lib/pricing";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -45,6 +46,7 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
           <span className="shrink-0 text-brand" aria-label="ID verified" title="ID verified">✓</span>
         </p>
         {area && <p className="truncate text-sm text-muted" data-testid="card-area">{area}</p>}
+        <p className="text-sm font-semibold text-ink" data-testid="card-price">{c.profile.hourlyRate > 0 ? `${formatEtb(c.profile.hourlyRate, lang)} / ${lang === "am" ? "ሰዓት" : "hr"}` : (lang === "am" ? "በፈቃድዎ ይክፈሉ" : "Pay what you want")}</p>
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
         {bio && <p className="text-[13px] leading-snug text-ink/80" data-testid="tile-bio" title={full}>{bio}</p>}
         {/* At most two short tags (one activity, one interest), so they always fit on one line and nothing hides under them. */}

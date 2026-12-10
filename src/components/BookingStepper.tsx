@@ -3,6 +3,7 @@
 // Booking in 5 short steps: activity, time, duration, place, confirm. Only the companion's open times are offered;
 // the server checks everything again (src/lib/booking-rules.ts).
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { CATEGORY_GROUPS } from "@/lib/constants";
 
 export type StepperProps = {
@@ -19,13 +20,18 @@ export type StepperProps = {
   rate: number;
   fees: { service: number; transport: number } | null; // null = Wedaj collects no fee (pilot)
   labels: Record<string, string>;
+  previewMode?: boolean;
+  continueTo?: "signup" | "verify";
+  loginHref?: string;
+  initial?: { category?: string; startAt?: string; hours?: number; continueDraft?: boolean };
 };
 
 const etb = (n: number) => `${n.toLocaleString("en-US")} ETB`;
 
 export function BookingStepper(p: StepperProps) {
-  const [step, setStep] = useState(1);
-  const [activity, setActivity] = useState(p.activities[0]?.key ?? "");
+  const initialActivity = p.activities.some((a) => a.key === p.initial?.category) ? p.initial!.category! : p.activities[0]?.key ?? "";
+  const [step, setStep] = useState(p.initial?.continueDraft ? 3 : 1);
+  const [activity, setActivity] = useState(initialActivity);
   const act = p.activities.find((a) => a.key === activity);
   const activityGroups = CATEGORY_GROUPS
     .map((group) => ({
@@ -35,13 +41,14 @@ export function BookingStepper(p: StepperProps) {
     .filter((group) => group.activities.length > 0);
   const starts = useMemo(() => p.starts.filter((s) => s.maxHours >= (act?.minHours ?? 1)), [p.starts, act]);
   const days = useMemo(() => [...new Map(starts.map((s) => [s.day, s.dayLabel])).entries()], [starts]);
-  const [day, setDay] = useState(days[0]?.[0] ?? "");
+  const initialStart = starts.find((s) => s.value === p.initial?.startAt);
+  const [day, setDay] = useState(initialStart?.day ?? days[0]?.[0] ?? "");
   const dayStarts = starts.filter((s) => s.day === (days.some(([d]) => d === day) ? day : days[0]?.[0]));
-  const [start, setStart] = useState(starts[0]?.value ?? "");
+  const [start, setStart] = useState(initialStart?.value ?? starts[0]?.value ?? "");
   const chosen = starts.find((s) => s.value === start) ?? dayStarts[0];
   const minH = act?.minHours ?? 1;
   const maxH = Math.max(minH, chosen?.maxHours ?? minH);
-  const [hours, setHours] = useState(minH);
+  const [hours, setHours] = useState(p.initial?.hours ?? minH);
   const h = Math.min(Math.max(hours, minH), maxH);
   const [place, setPlace] = useState(p.pickedPlace && p.places.some((x) => x.id === p.pickedPlace) ? p.pickedPlace : "");
   const [placeName, setPlaceName] = useState("");
@@ -57,21 +64,27 @@ export function BookingStepper(p: StepperProps) {
   const pwyw = rate === 0;
   const companionFee = rate * h;
   const total = companionFee + (p.fees ? p.fees.service + p.fees.transport : 0);
-  const names = [p.labels.stepActivity, p.labels.stepTime, p.labels.stepDuration, p.labels.stepPlace, p.labels.stepConfirm];
+  const allNames = [p.labels.stepActivity, p.labels.stepTime, p.labels.stepDuration, p.labels.stepPlace, p.labels.stepConfirm];
+  const names = p.previewMode ? allNames.slice(0, 3) : allNames;
+  const resumePath = `/companions/${p.companionId}?${new URLSearchParams({ booking: "1", category: activity, startAt: chosen?.value ?? "", hours: String(h) }).toString()}#book`;
+  const continueHref = `${p.continueTo === "verify" ? "/verify" : "/signup"}?next=${encodeURIComponent(resumePath)}`;
+  const loginHref = `/login?next=${encodeURIComponent(resumePath)}`;
   const canNext = (step === 1 && !!act) || (step === 2 && !!chosen) || step === 3 || (step === 4 && !!where);
 
   const choice = (on: boolean) => `w-full rounded-2xl border-2 bg-white p-3 text-left ${on ? "border-brand" : "border-line"}`;
 
   return (
-    <form action={p.action} className="card space-y-4" data-testid="booking-stepper">
-      <input type="hidden" name="companionId" value={p.companionId} />
-      <input type="hidden" name="category" value={activity} />
-      <input type="hidden" name="startAt" value={chosen?.value ?? ""} />
-      <input type="hidden" name="hours" value={h} />
-      <input type="hidden" name="venueId" value={picked ? place : ""} />
-      <input type="hidden" name="placeName" value={picked ? "" : placeName} />
-      <input type="hidden" name="placeArea" value={picked ? "" : placeArea} />
-      <input type="hidden" name="placeMap" value={picked ? "" : placeMap} />
+    <form action={p.action} onSubmit={p.previewMode ? (event) => event.preventDefault() : undefined} className="card space-y-4" data-testid="booking-stepper">
+      {!p.previewMode && <>
+        <input type="hidden" name="companionId" value={p.companionId} />
+        <input type="hidden" name="category" value={activity} />
+        <input type="hidden" name="startAt" value={chosen?.value ?? ""} />
+        <input type="hidden" name="hours" value={h} />
+        <input type="hidden" name="venueId" value={picked ? place : ""} />
+        <input type="hidden" name="placeName" value={picked ? "" : placeName} />
+        <input type="hidden" name="placeArea" value={picked ? "" : placeArea} />
+        <input type="hidden" name="placeMap" value={picked ? "" : placeMap} />
+      </>}
 
       <div>
         <p className="text-sm muted" data-testid="step-label">{p.labels.step} {step} / 5 · {names[step - 1]}</p>
@@ -91,8 +104,8 @@ export function BookingStepper(p: StepperProps) {
                 <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-muted">{group.activities.length}</span>
               </summary>
               <div className="grid gap-2 pb-3 sm:grid-cols-2">
-                {group.activities.map((a) => (
-                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} onClick={() => setActivity(a.key)}>
+          {group.activities.map((a) => (
+                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} onClick={() => { setActivity(a.key); setHours(a.minHours); }}>
                     <strong className="block">{a.label}</strong>
                     <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
                   </button>
@@ -139,6 +152,22 @@ export function BookingStepper(p: StepperProps) {
             <button type="button" aria-label={p.labels.longer} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.min(maxH, h + 1))}>+</button>
           </div>
           <p className="text-center text-sm muted">{p.labels.minMax.replace("{min}", String(minH)).replace("{max}", String(maxH))}</p>
+          {p.previewMode && chosen && (
+            <div className="space-y-2 rounded-2xl bg-soft p-3 text-sm" data-testid="booking-preview-summary">
+              <p><strong>{act?.label}</strong> · {p.companionName}</p>
+              <p>{chosen.dayLabel} · {chosen.label} ({chosen.ethiopian}) · {h} h</p>
+              {pwyw ? (
+                <p className="flex justify-between border-t border-line pt-2 text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{p.labels.pwyw}</span></p>
+              ) : (
+                <>
+                  <p className="flex justify-between border-t border-line pt-2"><span>{etb(rate)} × {h} h</span><span>{etb(companionFee)}</span></p>
+                  {p.fees && <p className="flex justify-between muted"><span>{p.labels.fees}</span><span>{etb(p.fees.service + p.fees.transport)}</span></p>}
+                  <p className="flex justify-between text-base font-bold" data-testid="booking-total"><span>{p.labels.total}</span><span>{etb(total)}</span></p>
+                </>
+              )}
+              <p className="border-t border-line pt-2 text-xs muted">{p.labels.previewPlace}</p>
+            </div>
+          )}
         </div>
       )}
 
@@ -229,8 +258,16 @@ export function BookingStepper(p: StepperProps) {
 
       <div className="flex gap-2">
         {step > 1 && <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>{p.labels.back}</button>}
-        {step < 5 ? (
+        {step < names.length ? (
           <button type="button" className="btn btn-primary flex-1" disabled={!canNext} onClick={() => setStep(step + 1)} data-testid="step-next">{p.labels.next}</button>
+        ) : p.previewMode ? (
+          <div className="flex-1 space-y-2">
+            <Link href={continueHref} className="btn btn-primary w-full" data-testid="booking-preview-continue">
+              {p.continueTo === "verify" ? p.labels.continueVerify : p.labels.continueSignup}
+            </Link>
+            <p className="text-xs muted">{p.continueTo === "verify" ? p.labels.previewVerifyNote : p.labels.previewSignupNote}</p>
+            {p.loginHref && <Link href={loginHref} className="block text-center text-sm text-brand underline" data-testid="booking-preview-login">{p.labels.loginLabel}</Link>}
+          </div>
         ) : (
           <button className="btn btn-primary flex-1">{p.labels.send}</button>
         )}

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans_Ethiopic } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "@/components/NavBar";
 import { BottomNav } from "@/components/BottomNav";
@@ -14,7 +13,6 @@ import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 import { siteUrl } from "@/lib/site";
 
-const ethiopic = Noto_Sans_Ethiopic({ variable: "--font-ethiopic", subsets: ["ethiopic"], weight: ["500", "600"] });
 
 export const SITE_URL = siteUrl();
 
@@ -43,12 +41,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const user = await getCurrentUser();
   const unread = user ? (await listConversations(user.id)).filter((c) => c.unread) : [];
   return (
-    <html lang={lang} className={ethiopic.variable}>
+    <html lang={lang}>
       <body className="min-h-screen antialiased">
-        {/* Chillax, Hum's one face, from Fontshare (free for commercial use). Amharic falls back to Noto Sans Ethiopic.
-            `precedence` lets React hoist it into <head> once, so server and client markup match. */}
+        {/* Chillax, Hum's Latin face, and Noto Sans Ethiopic load in the browser so builds don't depend on remote font fetches. */}
         <link rel="preconnect" href="https://api.fontshare.com" crossOrigin="" />
         <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=chillax@500,600&display=swap" precedence="default" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;600&display=swap" precedence="default" />
         {DEMO_MODE ? (
           <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
             {t("demo.banner")}

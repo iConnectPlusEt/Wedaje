@@ -3,6 +3,7 @@ import { signupVerify } from "@/app/actions/auth";
 import { getT } from "@/i18n";
 import { DEMO_MODE } from "@/lib/config";
 import { getSession } from "@/lib/session";
+import { COMPANION_STEPS, SignupSteps } from "@/components/SignupSteps";
 
 export default async function CodePage() {
   
@@ -11,6 +12,7 @@ export default async function CodePage() {
   if (!session.pending) redirect("/signup");
   return (
     <div className="mx-auto max-w-md">
+      {session.pending.wantsCompanion && <SignupSteps steps={COMPANION_STEPS} current={0} />}
       <h1 className="mb-4 text-2xl font-bold">{t("auth.code")}</h1>
       {DEMO_MODE && (
         <p className="mb-4 rounded-xl bg-accent-soft p-3" data-testid="demo-code">

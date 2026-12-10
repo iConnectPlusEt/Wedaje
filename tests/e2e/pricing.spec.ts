@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { db } from "../../src/lib/db";
 import { addisSlot, bookViaSteps, login, newPage } from "./helpers";
 
-test("price comes last; local friends set any price and per-activity prices", async ({ browser, baseURL }) => {
+test("prices are visible early; local friends set any price and per-activity prices", async ({ browser, baseURL }) => {
   const abel = await db.user.findFirstOrThrow({ where: { phone: "0911000008" }, include: { profile: true } });
   const before = { hourlyRate: abel.profile!.hourlyRate, activityPrices: abel.profile!.activityPrices };
   try {
@@ -21,13 +21,14 @@ test("price comes last; local friends set any price and per-activity prices", as
     expect(saved.hourlyRate).toBe(375);
     expect(JSON.parse(saved.activityPrices)).toEqual({ COFFEE: 250, CONVERSATION: 0 });
 
-    // A visitor sees the person first: no price on the tile or the top of the profile; prices at the end.
+    // Visitors can compare rates on the tile and profile before opening the detailed price section.
     const v = await newPage(browser, baseURL!);
     await v.goto("/");
-    await expect(v.getByTestId("companion-Abel")).not.toContainText("ETB");
+    await expect(v.getByTestId("companion-Abel").getByTestId("card-price")).toContainText("375 ETB");
     await v.goto(`/companions/${abel.id}`);
     await expect(v.getByTestId("profile-facts")).not.toContainText("ETB");
-    await expect(v.getByTestId("book-bar")).not.toContainText("ETB");
+    await expect(v.getByTestId("profile-rate-summary")).toContainText("375 ETB");
+    await expect(v.getByTestId("book-bar-price")).toContainText("375 ETB");
     const price = v.getByTestId("price-section");
     await expect(price).toContainText("375 ETB/hr");
     await expect(v.getByTestId("price-row-COFFEE")).toContainText("250 ETB/hr");

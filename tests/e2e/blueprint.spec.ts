@@ -9,7 +9,7 @@ const hannaId = async () => (await db.user.findFirstOrThrow({ where: { phone: "0
 const saraId = async () => (await db.user.findFirstOrThrow({ where: { email: "sara@wedaj.demo" } })).id;
 
 test.describe.serial("Blueprint screens (phone-sized)", () => {
-  test("visitors browse free with limited profiles; members see the full profile and the 5-step booking", async ({ browser, baseURL }) => {
+  test("visitors browse free and preview a booking; members see the full 5-step booking", async ({ browser, baseURL }) => {
     const visitor = await newPage(browser, baseURL!);
     await visitor.goto("/");
     await expect(visitor.getByTestId("how-link")).toHaveAttribute("href", "/how-it-works");
@@ -20,8 +20,9 @@ test.describe.serial("Blueprint screens (phone-sized)", () => {
     await visitor.goto("/companions");
     await visitor.getByTestId("companion-Hanna").click();
     await expect(visitor.getByTestId("bio")).toBeVisible(); // visitors see the full profile
-    await expect(visitor.getByTestId("profile-lock")).toContainText(/Create free account/);
-    await expect(visitor.getByTestId("booking-stepper")).toHaveCount(0);
+    await expect(visitor.getByTestId("booking-stepper")).toBeVisible();
+    await expect(visitor.getByTestId("step-label")).toContainText("1 / 3");
+    await expect(visitor.getByTestId("booking-preview-continue")).toHaveCount(0);
 
     const sara = await newPage(browser, baseURL!);
     await login(sara, "sara@wedaj.demo");
