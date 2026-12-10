@@ -20,17 +20,17 @@ export function TilePhoto({ src, name, tint }: { src: string; name: string; tint
     }
   }, [src]);
 
-  if (failed) {
-    return (
-      <div aria-hidden="true" className="flex h-full w-full items-center justify-center font-display text-6xl font-extrabold" style={tint} data-testid="avatar-fallback">
+  return (
+    <div className="relative h-full w-full">
+      <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-6xl font-extrabold" style={tint} data-testid="avatar-fallback">
         {name.slice(0, 1).toUpperCase()}
       </div>
-    );
-  }
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
-    <img ref={img} src={src} alt={`Photo of ${name}`} className="tile-photo h-full w-full object-cover" data-testid="avatar-photo" data-loaded={loaded || undefined} loading="lazy"
-      onError={() => setFailed(true)}
-      onLoad={(e) => { if (imageLooksBlank(e.currentTarget)) setFailed(true); else setLoaded(true); }} />
+      {!failed && (
+        // eslint-disable-next-line @next/next/no-img-element -- private, access-checked image
+        <img ref={img} src={src} alt={`Photo of ${name}`} className={`tile-photo absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${loaded ? "opacity-100" : "opacity-0"}`} data-testid="avatar-photo" data-loaded={loaded || undefined} loading="lazy"
+          onError={() => setFailed(true)}
+          onLoad={(e) => { if (imageLooksBlank(e.currentTarget)) setFailed(true); else setLoaded(true); }} />
+      )}
+    </div>
   );
 }

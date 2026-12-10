@@ -50,7 +50,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <h1 className="hero-title">{t("home6.titleLead")} <mark className="marker">{t("home6.titleMark")}</mark> {t("home6.titleTail")}</h1>
         <p className="mt-2 max-w-xl text-[15px] text-muted sm:mt-4 sm:text-lg">{t("home4.sub")}</p>
         {fromRate > 0 && (
-          <p className="mt-1 text-[15px] font-semibold sm:text-lg" data-testid="home-price">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
+          <div data-testid="home-price">
+            <p className="mt-1 text-[15px] font-semibold sm:text-lg">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
+            <p className="text-xs text-muted">{t("home5.priceNote")}</p>
+          </div>
         )}
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-ink-2 sm:text-sm" data-testid="home-trust">
           {([["shield", "home5.trustId"], ["pin", "home5.trustPublic"], ["signal", "home5.trustSos"]] as const).map(([icon, key]) => (

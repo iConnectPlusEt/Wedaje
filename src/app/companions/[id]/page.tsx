@@ -163,6 +163,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             action={requestBookingAction}
             companionId={u.id}
             companionName={u.name}
+            lang={lang}
             activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours, rate: priceFor(p, c) }))}
             starts={starts}
             areas={[...p.areas.split(",").filter(Boolean), ...AREAS.filter((a) => !p.areas.split(",").includes(a))]}
@@ -173,7 +174,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             fees={paymentsMode() === "off" ? null : { service: SERVICE_FEE_ETB, transport: TRANSPORT_FEE_ETB }}
             labels={{
               step: t("step.step"), stepActivity: t("step.activity"), stepTime: t("step.time"), stepDuration: t("step.duration"), stepPlace: t("step.place"), stepConfirm: t("step.confirm"),
-              whatToDo: t("step.whatToDo"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
+              whatToDo: t("step.whatToDo"), activityHelp: t("step.activityHelp"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
               shorter: t("step.shorter"), longer: t("step.longer"), minMax: t("step.minMax"), where: t("step.where"), noPlaces: t("step.noPlaces"),
               addPlace: t("profile.addPlace"), placeHelp: t("place.help"), placeName: t("place.name"), placeArea: t("place.area"),
               placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),

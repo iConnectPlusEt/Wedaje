@@ -87,7 +87,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
       <ul className="mb-2 list-disc space-y-0.5 pl-5 text-sm muted" data-testid="bio-prompts">
         <li>{t("cf.prompt1")}</li><li>{t("cf.prompt2")}</li><li>{t("cf.prompt3")}</li><li>{t("cf.prompt4")}</li>
       </ul>
-      <textarea id="bio" name="bio" required minLength={60} maxLength={800} rows={rows} className="!min-h-0" defaultValue={p?.bio ?? ""}
+      <textarea id="bio" name="bio" required minLength={60} maxLength={800} rows={rows} lang={lang === "am" ? "am" : "en"} spellCheck className="!min-h-0" defaultValue={p?.bio ?? ""}
         placeholder={t("cf.bioPlaceholder")} />
       <p className="mt-1 text-xs muted">{t("cf.bioRule")}{editing ? ` ${t("cf.aboutHelp")}` : ""}</p>
     </div>

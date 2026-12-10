@@ -3,11 +3,13 @@
 // Booking in 5 short steps: activity, time, duration, place, confirm. Only the companion's open times are offered;
 // the server checks everything again (src/lib/booking-rules.ts).
 import { useMemo, useState } from "react";
+import { CATEGORY_GROUPS } from "@/lib/constants";
 
 export type StepperProps = {
   action: (form: FormData) => void | Promise<void>;
   companionId: string;
   companionName: string;
+  lang: string;
   activities: { key: string; label: string; detail: string; minHours: number; rate?: number }[];
   starts: { value: string; day: string; dayLabel: string; label: string; ethiopian: string; maxHours: number }[];
   places: { id: string; name: string; tag: string; partner: boolean }[];
@@ -25,6 +27,12 @@ export function BookingStepper(p: StepperProps) {
   const [step, setStep] = useState(1);
   const [activity, setActivity] = useState(p.activities[0]?.key ?? "");
   const act = p.activities.find((a) => a.key === activity);
+  const activityGroups = CATEGORY_GROUPS
+    .map((group) => ({
+      ...group,
+      activities: p.activities.filter((a) => group.items.includes(a.key as (typeof group.items)[number])),
+    }))
+    .filter((group) => group.activities.length > 0);
   const starts = useMemo(() => p.starts.filter((s) => s.maxHours >= (act?.minHours ?? 1)), [p.starts, act]);
   const days = useMemo(() => [...new Map(starts.map((s) => [s.day, s.dayLabel])).entries()], [starts]);
   const [day, setDay] = useState(days[0]?.[0] ?? "");
@@ -75,11 +83,22 @@ export function BookingStepper(p: StepperProps) {
       {step === 1 && (
         <div className="space-y-2">
           <h3 className="text-lg font-bold">{p.labels.whatToDo}</h3>
-          {p.activities.map((a) => (
-            <button key={a.key} type="button" className={choice(a.key === activity)} onClick={() => setActivity(a.key)}>
-              <strong className="block">{a.label}</strong>
-              <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
-            </button>
+          <p className="text-sm muted">{p.labels.activityHelp}</p>
+          {activityGroups.map((group) => (
+            <details key={group.key} open={group.activities.some((a) => a.key === activity)} className="rounded-2xl border border-line bg-white px-3">
+              <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2 font-semibold">
+                <span>{p.lang === "am" ? group.labelAm : group.label}</span>
+                <span className="rounded-full bg-soft px-2.5 py-1 text-xs font-medium text-muted">{group.activities.length}</span>
+              </summary>
+              <div className="grid gap-2 pb-3 sm:grid-cols-2">
+                {group.activities.map((a) => (
+                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} onClick={() => setActivity(a.key)}>
+                    <strong className="block">{a.label}</strong>
+                    <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
+                  </button>
+                ))}
+              </div>
+            </details>
           ))}
         </div>
       )}
