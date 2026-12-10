@@ -42,12 +42,12 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const anything = activeFilters > 0 || !!sp.q || !!sp.category || !!sp.group;
   const group = CATEGORY_GROUPS.find((g) => g.key === sp.group);
   const activityKeys = group ? group.items : CATEGORY_KEYS;
-  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium ${on ? "bg-ink text-white" : "bg-soft text-ink"}`;
+  const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium ${on ? "bg-ink text-white" : "bg-soft text-ink"}`;
   const smallChip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium ${on ? "bg-brand-soft text-brand-dark ring-1 ring-brand" : "bg-soft text-ink"}`;
   const hidden = (keep: (keyof SP)[]) => keep.filter((k) => sp[k]).map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <h1 className="large-title">{t("browse.title")}</h1>
 
       <form method="get" className="relative" role="search" data-testid="search-form">
