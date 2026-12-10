@@ -17,19 +17,19 @@ const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string; hue: number; photos: { src: string; galleryId?: string }[]; t: T; reportBack?: string }) {
   if (!photos.length) {
     return (
-      <div aria-hidden="true" className="-mx-4 -mt-6 flex aspect-[4/3] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:rounded-3xl"
+      <div aria-hidden="true" className="-mx-4 -mt-4 flex aspect-[16/9] max-h-[280px] items-center justify-center font-display text-8xl font-extrabold sm:mx-0 sm:mt-0 sm:aspect-[4/5] sm:rounded-3xl"
         style={letterTint(hue)}>
         {name.slice(0, 1).toUpperCase()}
       </div>
     );
   }
   return (
-    <div className="-mx-4 -mt-6 sm:mx-0 sm:mt-0" data-testid="photo-strip">
+    <div className="-mx-4 -mt-4 sm:mx-0 sm:mt-0" data-testid="photo-strip">
       <ul className="flex snap-x snap-mandatory overflow-x-auto sm:gap-2">
         {photos.map(({ src, galleryId }, i) => (
           <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
-            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[4/3] w-full object-cover sm:aspect-[4/5] sm:rounded-3xl" />
+            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[16/9] max-h-[280px] w-full object-cover sm:aspect-[4/5] sm:rounded-3xl" />
             {galleryId && reportBack && (
               <form action={reportGalleryPhotoAction} className="absolute left-3 top-3">
                 <input type="hidden" name="photoId" value={galleryId} />
@@ -48,11 +48,13 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
 /** Phones: Message and Book stay at the bottom of the screen, above the tab bar. */
 export function BookBar({ label, message, rate, lang, perHour }: { label: string; message: React.ReactNode; rate: number; lang: string; perHour: string }) {
   return (
-    <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-white/95 px-4 py-2.5 backdrop-blur sm:hidden" data-testid="book-bar">
-      <p className="mb-2 text-center text-sm font-semibold" data-testid="book-bar-price">{rate > 0 ? `${formatEtb(rate, lang)} / ${perHour}` : (lang === "am" ? "በፈቃድዎ ይክፈሉ" : "Pay what you want")}</p>
-      <div className="flex items-center gap-2 [&>*]:flex-1 [&_button]:w-full">
+    <div className="fixed inset-x-0 bottom-[60px] z-20 border-t border-line bg-card/95 px-3 py-1.5 backdrop-blur sm:hidden" data-testid="book-bar">
+      <div className="mx-auto flex max-w-2xl flex-wrap items-center gap-2 min-[400px]:flex-nowrap">
+        <p className="order-first mb-0.5 w-full text-center text-xs font-semibold min-[400px]:order-none min-[400px]:mb-0 min-[400px]:w-auto min-[400px]:shrink-0 min-[400px]:text-left" data-testid="book-bar-price">{rate > 0 ? `${formatEtb(rate, lang)} / ${perHour}` : (lang === "am" ? "በፈቃድዎ ይክፈሉ" : "Pay what you want")}</p>
+        <div className="flex w-full items-center gap-2 min-[400px]:flex-1 [&>*]:flex-1 [&_button]:w-full">
         {message}
-        <a href="#book" className="btn btn-primary !min-h-11 !px-5">{label}</a>
+        <a href="#book" className="btn btn-primary !min-h-10 !px-4">{label}</a>
+        </div>
       </div>
     </div>
   );

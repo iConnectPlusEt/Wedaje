@@ -106,13 +106,17 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 .chart-hit:hover { fill: color-mix(in oklab, var(--color-ink) 6%, transparent); }
 }
 
+/* Keep horizontally scrolling filters usable without showing a second scrollbar on phones. */
+.scroll-row { scrollbar-width: none; -ms-overflow-style: none; }
+.scroll-row::-webkit-scrollbar { display: none; }
+
 /* Phones: the top bar and the bottom tab bar (plus the Book bar) are fixed, so anything scrolled to must stay clear of them. */
 @media (max-width: 639px) {
-  html { scroll-padding-top: 64px; scroll-padding-bottom: 150px; }
+  html { scroll-padding-top: 64px; scroll-padding-bottom: 136px; }
 }
 
 /* Big display titles (home, How it works): very large on wide screens, tight, balanced over two lines. */
-.hero-title { font-size: clamp(2.3rem, 1.35rem + 4.3vw, 4.75rem); line-height: 1; font-weight: var(--display-weight); letter-spacing: -0.035em; max-width: 15ch; text-wrap: balance; }
+.hero-title { font-size: clamp(2rem, 1.2rem + 4vw, 4.75rem); line-height: 1.02; font-weight: var(--display-weight); letter-spacing: -0.035em; max-width: 15ch; text-wrap: balance; }
 /* One accent word, tinted in the brand green rather than highlighted. */
 .marker { color: var(--color-brand); background: none; }
 

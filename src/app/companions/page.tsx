@@ -57,7 +57,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
       </form>
 
-      <nav aria-label="Activity groups" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
+      <nav aria-label="Activity groups" className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
         <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)}>{t("search.all")}</Link>
         {CATEGORY_GROUPS.map((g) => (
           <Link key={g.key} href={href({ group: g.key, category: undefined })} className={chip(sp.group === g.key)} data-testid={`gchip-${g.key}`}>
@@ -65,7 +65,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      {(group || sp.category) && <nav aria-label="Activities" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
+      {(group || sp.category) && <nav aria-label="Activities" className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
         {activityKeys.map((k) => (
           <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`}>
             {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
@@ -74,12 +74,12 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
       </nav>}
 
       <section className="space-y-2" aria-label={t("search.sort")}>
-        <div className="flex flex-wrap items-center gap-1.5" data-testid="sort">
+        <div className="scroll-row flex items-center gap-1.5 overflow-x-auto" data-testid="sort">
           <span className="mr-1 text-xs font-semibold text-muted" data-testid="result-count"><strong>{list.length}</strong> {list.length === 1 ? t("search.person") : t("search.people")}</span>
           <span className="text-xs font-semibold text-muted">{t("search.sort")}:</span>
           {Object.keys(SORTS).map((k) => {
             const on = (sp.sort ?? "recommended") === k;
-            return <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`} className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>{t(`sort.${k}` as DictKey)}</Link>;
+            return <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`} className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:py-1.5 sm:text-xs ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>{t(`sort.${k}` as DictKey)}</Link>;
           })}
           {canMatch && <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match" className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>✨ {t("sort.match")}</Link>}
         </div>

@@ -34,9 +34,9 @@ export function BrowseMode({ grid, slides, labels }: {
   return (
     <div data-testid="browse-mode">
       {total > 1 && (
-        <div className="mb-3 flex gap-1 rounded-full bg-soft p-1" role="group" aria-label={labels.focus}>
-          <button type="button" className={seg(mode === "grid")} aria-pressed={mode === "grid"} onClick={() => choose("grid")} data-testid="view-grid">{labels.grid}</button>
-          <button type="button" className={seg(mode === "focus")} aria-pressed={mode === "focus"} onClick={() => choose("focus")} data-testid="view-focus">{labels.focus}</button>
+        <div className="mb-2 flex gap-1 rounded-full bg-soft p-0.5 sm:mb-3 sm:p-1" role="group" aria-label={labels.focus}>
+          <button type="button" className={`${seg(mode === "grid")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "grid"} onClick={() => choose("grid")} data-testid="view-grid">{labels.grid}</button>
+          <button type="button" className={`${seg(mode === "focus")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "focus"} onClick={() => choose("focus")} data-testid="view-focus">{labels.focus}</button>
         </div>
       )}
 

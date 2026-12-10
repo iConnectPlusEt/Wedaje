@@ -46,7 +46,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
   return (
     <div className="mx-auto max-w-5xl">
-      <header className="pb-4 pt-1 sm:pb-8 sm:pt-10">
+      <header className="pb-3 pt-0 sm:pb-8 sm:pt-10">
         <h1 className="hero-title">{t("home6.titleLead")} <mark className="marker">{t("home6.titleMark")}</mark> {t("home6.titleTail")}</h1>
         <p className="mt-2 max-w-xl text-[15px] text-muted sm:mt-4 sm:text-lg">{t("home4.sub")}</p>
         {fromRate > 0 && (
@@ -55,27 +55,27 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             <p className="text-xs text-muted">{t("home5.priceNote")}</p>
           </div>
         )}
-        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-ink-2 sm:text-sm" data-testid="home-trust">
+        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-ink-2 sm:mt-3 sm:gap-x-4 sm:text-sm" data-testid="home-trust">
           {([["shield", "home5.trustId"], ["pin", "home5.trustPublic"], ["signal", "home5.trustSos"]] as const).map(([icon, key]) => (
             <li key={key} className="inline-flex items-center gap-1.5"><span className="text-brand"><Icon name={icon} size={15} /></span>{t(key)}</li>
           ))}
         </ul>
       </header>
 
-      <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-3 pt-1 backdrop-blur-xl" data-testid="home-search">
+      <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-2 pt-1 backdrop-blur-xl sm:pb-3" data-testid="home-search">
         <form action="/companions" method="get" role="search" className="relative">
           <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input name="q" type="search" placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
             className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
         </form>
-        <nav aria-label="Activities" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4" data-testid="home-groups">
-          <Link href="/companions" className={`${chip} !bg-ink !text-white`}>{t("search.all")}</Link>
+        <nav aria-label="Activities" className="scroll-row -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 sm:mt-3" data-testid="home-groups">
+          <Link href="/companions" className={`${chip} !px-3 !py-1.5 !bg-ink !text-white sm:!px-4 sm:!py-2`}>{t("search.all")}</Link>
           {QUICK.map((k) => (
-            <Link key={k} href={`/companions?category=${k}`} className={chip} data-testid={`quick-${k}`}>
+            <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`}>
               {t(`quick.${k}`)}
             </Link>
           ))}
-          <Link href="/experiences" className={chip}>{t("home4.more")}</Link>
+          <Link href="/experiences" className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`}>{t("home4.more")}</Link>
         </nav>
       </div>
 

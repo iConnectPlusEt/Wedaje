@@ -50,18 +50,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@500;600&display=swap" precedence="default" />
         {DEMO_MODE ? (
-          <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
+          <div className="bg-soft px-4 py-1 text-center text-[11px] leading-4 text-muted" role="note">
             {t("demo.banner")}
           </div>
         ) : (
           paymentsMode() === "off" && (
-            <div className="bg-soft px-4 py-1.5 text-center text-xs text-muted" role="note">
+            <div className="bg-soft px-4 py-1 text-center text-[11px] leading-4 text-muted" role="note">
               {t("pilot.banner")}
             </div>
           )
         )}
         <NavBar />
-        <main className="mx-auto max-w-5xl px-4 py-6"><Flash />{children}</main>
+        <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6"><Flash />{children}</main>
         <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/how-it-works" className="hover:underline" data-testid="how-link">{t("nav.how")}</Link>
