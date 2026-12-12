@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { NotificationSettings } from "@/components/NotificationSettings";
-import { saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
+import { confirmAvailabilityAction, saveAvailabilityAction, saveBoundariesAction, toggleAvailability } from "@/app/actions/profile";
 import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser } from "@/lib/auth";
-import { WEEKDAYS, shortAddis } from "@/lib/availability";
+import { isAvailabilityFresh, WEEKDAYS, shortAddis } from "@/lib/availability";
 import { autoCompleteMeetings, companionFees, expireStaleRequests } from "@/lib/bookings";
 import { wedajTelebirr } from "@/lib/fees";
 import { CATEGORIES, isCategory } from "@/lib/constants";
@@ -179,6 +179,12 @@ export default async function DashboardPage() {
 
           <form action={saveAvailabilityAction} id="free-times" className="card scroll-mt-4 space-y-3" data-testid="availability-form">
             <h2 className="text-lg font-bold">When you&apos;re free (Addis time)</h2>
+            {companion.slots.length > 0 && user.profile.slotsSetAt && !isAvailabilityFresh(user.profile.slotsSetAt, now) && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft p-3" data-testid="availability-stale">
+                <p className="text-sm">Your listed open times are over 14 days old. Confirm them to show customers your next available time.</p>
+                <button type="submit" formAction={confirmAvailabilityAction} className="btn btn-secondary !min-h-0 !py-2">Confirm times</button>
+              </div>
+            )}
             {!companion.slots.length && (
               <p className="rounded-xl bg-accent-soft p-3 text-sm font-semibold" data-testid="no-slots">You have no open times, so customers can&apos;t book you. Add at least one day below.</p>
             )}

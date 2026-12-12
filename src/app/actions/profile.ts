@@ -201,7 +201,10 @@ export async function saveAvailabilityAction(form: FormData) {
 export async function confirmAvailabilityAction() {
   const user = await requireUser("/dashboard");
   if (!user.profile) return backWith("/dashboard", "error", "Only local friends set open times.");
-  await db.companionProfile.update({ where: { id: user.profile!.id }, data: { availabilityConfirmedAt: new Date() } });
+  const slots = await db.availability.count({ where: { profileId: user.profile.id } });
+  if (!slots || !user.profile.slotsSetAt) return backWith("/dashboard", "error", "Save your open times first.");
+  const now = new Date();
+  await db.companionProfile.update({ where: { id: user.profile.id }, data: { availabilityConfirmedAt: now, slotsSetAt: now } });
   return backWith("/dashboard", "notice", "Thanks. Your open times are confirmed for 14 more days.");
 }
 
