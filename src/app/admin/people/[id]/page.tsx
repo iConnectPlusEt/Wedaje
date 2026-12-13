@@ -120,7 +120,11 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
         ) : (
           <>
             <p className="text-sm">
-              {status === "APPROVED" && (friend ? "Approved: they show in search and can be booked." : "Approved: they can book and message local friends.")}
+              {status === "APPROVED" && (friend
+                ? !p ? "ID approved, but they have not finished a local friend profile yet, so they are not visible in search. They need to complete their profile first."
+                  : !p.available ? "ID approved, but this profile is hidden from search. They need to resume bookings before customers can find them."
+                  : "ID approved and this profile is set to appear in search."
+                : "Approved: they can book and message local friends.")}
               {status === "UNVERIFIED" && "They have not sent their ID yet. Until they do, or you approve them here, they can't " + (friend ? "be booked." : "book.")}
               {status === "REJECTED" && "Not approved. They can send their ID again from their profile."}
               {status === "BANNED" && "Banned: they can't use Wedaj. Approval changes nothing until you unban them."}

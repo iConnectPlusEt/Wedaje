@@ -29,7 +29,7 @@ export function PhotoStrip({ name, hue, photos, t, reportBack }: { name: string;
         {photos.map(({ src, galleryId }, i) => (
           <li key={src} className={`relative w-full shrink-0 snap-center ${photos.length > 1 ? "sm:w-[48%]" : ""}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- private, access-checked image */}
-            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="aspect-[16/9] max-h-[280px] w-full object-cover sm:aspect-[4/5] sm:rounded-3xl" />
+            <img src={src} alt={`${name}, photo ${i + 1} of ${photos.length}`} className="block max-h-[70vh] w-full bg-soft object-contain sm:max-h-[560px] sm:rounded-3xl" />
             {galleryId && reportBack && (
               <form action={reportGalleryPhotoAction} className="absolute left-3 top-3">
                 <input type="hidden" name="photoId" value={galleryId} />

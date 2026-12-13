@@ -86,7 +86,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
                     {u.role === "COMPANION" ? "Local friend" : "Customer"} · {u.phone ?? u.email} · joined {formatAddis(u.createdAt)}
                   </span>
                   <span className="block text-sm text-muted">
-                    {bookings} booking{bookings === 1 ? "" : "s"}{u.strikes ? ` · ${u.strikes} strike${u.strikes === 1 ? "" : "s"}` : ""}{u.pendingPhoto ? " · new photo to check" : ""}{u.role === "COMPANION" && u.profile && !u.profile.available ? " · hidden from search" : ""}
+                    {bookings} booking{bookings === 1 ? "" : "s"}{u.strikes ? ` · ${u.strikes} strike${u.strikes === 1 ? "" : "s"}` : ""}{u.pendingPhoto ? " · new photo to check" : ""}{u.role === "COMPANION" && !u.profile ? " · profile not started" : ""}{u.role === "COMPANION" && u.profile && !u.profile.available ? " · hidden from search" : ""}
                   </span>
                 </span>
                 <span className={`pill shrink-0 ${STATUS_STYLE[status] ?? "bg-soft"}`} data-testid="person-status">{STATUS_LABEL[status] ?? status}</span>
