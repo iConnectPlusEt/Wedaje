@@ -5,6 +5,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_GROUPS } from "@/lib/constants";
+import { googleMapsLink } from "@/lib/geo";
+import { MapPicker } from "@/components/MapPicker";
 
 export type StepperProps = {
   action: (form: FormData) => void | Promise<void>;
@@ -13,7 +15,7 @@ export type StepperProps = {
   lang: string;
   activities: { key: string; label: string; detail: string; minHours: number; rate?: number }[];
   starts: { value: string; day: string; dayLabel: string; label: string; ethiopian: string; maxHours: number }[];
-  places: { id: string; name: string; tag: string; partner: boolean }[];
+  places: { id: string; name: string; tag: string; partner: boolean; lat?: number | null; lng?: number | null }[];
   pickedPlace?: string;
   addPlaceHref: string | null;
   areas: string[];
@@ -185,16 +187,23 @@ export function BookingStepper(p: StepperProps) {
                 {p.areas.map((a) => <option key={a}>{a}</option>)}
               </select>
             </label>
-            <label className="block text-sm font-semibold">{p.labels.placeMap}
-              <input type="url" value={placeMap} maxLength={300} placeholder="maps.app.goo.gl/…" className="mt-1" onChange={(e) => setPlaceMap(e.target.value)} />
-            </label>
           </div>
+          <a
+            className="btn btn-secondary w-full"
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${placeName.trim() || picked?.name || "public meeting places"}, ${placeArea}, Addis Ababa, Ethiopia`)}`}
+            target="_blank"
+            rel="noreferrer"
+            data-testid="google-maps-search"
+          >
+            {p.labels.searchGoogleMaps}
+          </a>
+          <p className="text-xs muted">{p.labels.googleMapsHelp}</p>
           {p.places.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-muted">{p.labels.orPick}</p>
               <div className="flex flex-wrap gap-2">
                 {p.places.map((x) => (
-                  <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); }} data-testid="place-option"
+                  <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); setPlaceMap(""); }} data-testid="place-option"
                     className={`rounded-full border px-3 py-1.5 text-sm ${x.id === place ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white"}`}>
                     {x.name}
                   </button>
@@ -202,6 +211,28 @@ export function BookingStepper(p: StepperProps) {
               </div>
             </div>
           )}
+          <div className="space-y-2 rounded-2xl border border-line p-3" data-testid="meeting-place-map">
+            <h4 className="font-semibold">{p.labels.chooseOnMap}</h4>
+            <p className="text-sm muted">{p.labels.mapHelp}</p>
+            <MapPicker
+              key={picked?.id ?? "custom-place"}
+              places={p.places.flatMap((x) => x.lat != null && x.lng != null ? [{ id: x.id, name: x.name, lat: x.lat, lng: x.lng, partner: x.partner }] : [])}
+              initial={picked?.lat != null && picked?.lng != null ? { lat: picked.lat, lng: picked.lng } : null}
+              onPick={(point) => { setPlace(""); setPlaceMap(googleMapsLink(point)); }}
+              onMapLinkChange={setPlaceMap}
+              labels={{
+                search: p.labels.mapSearch,
+                searchButton: p.labels.searchButton,
+                noResults: p.labels.mapNoResults,
+                tapHint: p.labels.mapTapHint,
+                picked: p.labels.mapPicked,
+                googleLink: p.labels.placeMap,
+                useLink: p.labels.useMapLink,
+                badLink: p.labels.badMapsLink,
+                myLocation: p.labels.myLocation,
+              }}
+            />
+          </div>
           <p className="rounded-xl bg-soft p-3 text-xs">{p.labels.publicOnly}</p>
         </div>
       )}

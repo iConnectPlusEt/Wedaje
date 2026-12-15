@@ -5,13 +5,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as LeafletMap, CircleMarker } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ADDIS, parseGoogleMapsUrl } from "@/lib/geo";
+import { ADDIS, googleMapsLink, parseGoogleMapsUrl } from "@/lib/geo";
 
 type Place = { id: string; name: string; lat: number; lng: number; partner: boolean };
 
-export function MapPicker({ places = [], initial, labels }: {
+export function MapPicker({ places = [], initial, labels, onPick, onMapLinkChange }: {
   places?: Place[];
   initial?: { lat: number; lng: number } | null;
+  onPick?: (point: { lat: number; lng: number }) => void;
+  onMapLinkChange?: (link: string) => void;
   labels: { search: string; searchButton: string; noResults: string; tapHint: string; picked: string; googleLink: string; useLink: string; badLink: string; myLocation: string };
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -63,6 +65,10 @@ export function MapPicker({ places = [], initial, labels }: {
   const fly = (p: { lat: number; lng: number }) => {
     setPoint(p);
     map.current?.setView([p.lat, p.lng], 17);
+    const mapLink = googleMapsLink(p);
+    setLink(mapLink);
+    onPick?.(p);
+    onMapLinkChange?.(mapLink);
   };
 
   async function search() {
@@ -120,7 +126,7 @@ export function MapPicker({ places = [], initial, labels }: {
       <div className="space-y-1">
         <label className="label" htmlFor="mapsLink">{labels.googleLink}</label>
         <div className="flex gap-2">
-          <input id="mapsLink" name="mapsLink" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://maps.app.goo.gl/…" className="flex-1" />
+          <input id="mapsLink" name="mapsLink" value={link} onChange={(e) => { setLink(e.target.value); onMapLinkChange?.(e.target.value); }} placeholder="https://maps.app.goo.gl/…" className="flex-1" />
           <button type="button" className="btn btn-ghost !min-h-0 !py-2" onClick={useLink}>{labels.useLink}</button>
         </div>
         {linkError && <p className="text-sm text-danger">{linkError}</p>}

@@ -168,7 +168,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
             activities={categories.map((c) => ({ key: c, label: lang === "am" ? CATEGORIES[c].labelAm : CATEGORIES[c].label, detail: lang === "am" ? CATEGORIES[c].detailAm : CATEGORIES[c].detail, minHours: CATEGORIES[c].minHours, rate: priceFor(p, c) }))}
             starts={starts}
             areas={[...p.areas.split(",").filter(Boolean), ...AREAS.filter((a) => !p.areas.split(",").includes(a))]}
-            places={[...partnerVenues, ...publicPlaces].slice(0, 10).map((v) => ({ id: v.id, name: `${v.name} (${v.area})`, partner: v.partner, tag: v.partner ? t("profile.partnerVenues") : v.checked ? t("profile.publicPlaces") : t("booking.newPlace") }))}
+            places={[...partnerVenues, ...publicPlaces].slice(0, 10).map((v) => ({ id: v.id, name: `${v.name} (${v.area})`, partner: v.partner, tag: v.partner ? t("profile.partnerVenues") : v.checked ? t("profile.publicPlaces") : t("booking.newPlace"), lat: v.lat, lng: v.lng }))}
             pickedPlace={pickedVenue}
             addPlaceHref={p.publicPlaces ? addPlaceHref : null}
             rate={p.hourlyRate}
@@ -182,7 +182,11 @@ export default async function CompanionPage({ params, searchParams }: { params: 
               whatToDo: t("step.whatToDo"), activityHelp: t("step.activityHelp"), when: t("step.when"), noTimes: t("step.noTimes"), clockNote: t("step.clockNote"), howLong: t("step.howLong"),
               shorter: t("step.shorter"), longer: t("step.longer"), minMax: t("step.minMax"), where: t("step.where"), noPlaces: t("step.noPlaces"),
               addPlace: t("profile.addPlace"), placeHelp: t("place.help"), placeName: t("place.name"), placeArea: t("place.area"),
-              placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
+              placeMap: t("place.map"), orPick: t("place.orPick"), publicOnly: t("place.publicOnly"), searchGoogleMaps: t("place.searchGoogleMaps"), googleMapsHelp: t("place.googleMapsHelp"),
+              chooseOnMap: t("place.chooseOnMap"), mapHelp: t("place.mapHelp"), mapSearch: t("place.mapSearch"), searchButton: t("place.mapSearchButton"),
+              mapNoResults: t("place.mapNoResults"), mapTapHint: t("place.mapTapHint"), mapPicked: t("place.mapPicked"), useMapLink: t("place.useMapLink"),
+              badMapsLink: t("place.badMapsLink"), myLocation: t("place.myLocation"),
+              check: t("step.check"), fees: t("step.fees"), total: t("step.total"),
               policyPilot: t("step.policyPilot"), policyPaid: t("step.policyPaid"), note: t("step.note"), platonic: t("rules.platonicAgree"),
               back: t("step.back"), next: t("step.next"), send: t("profile.send"), pwyw: t("price.pwyw"),
               forSomeone: t("guest.forSomeone"), forSomeoneHelp: t("guest.forSomeoneHelp"), guestName: t("guest.name"), guestPhone: t("guest.phone"), guestAgree: t("guest.agree"),
