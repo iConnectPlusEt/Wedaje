@@ -12,6 +12,7 @@ import { LiveUnread } from "@/components/LiveUnread";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 import { siteUrl } from "@/lib/site";
+import { ProfileCompletionPrompt } from "@/components/ProfileCompletionPrompt";
 
 
 export const SITE_URL = siteUrl();
@@ -40,6 +41,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { t, lang } = await getT();
   const user = await getCurrentUser();
   const unread = user ? (await listConversations(user.id)).filter((c) => c.unread) : [];
+  const setupPrompt = user?.role === "COMPANION"
+    ? !user.profile
+      ? { href: "/become-companion", title: t("setup.companionTitle"), description: t("setup.companionText"), action: t("setup.companionAction") }
+      : user.verificationStatus === "UNVERIFIED" || user.verificationStatus === "REJECTED"
+        ? { href: "/verify", title: t("setup.verifyTitle"), description: t("setup.verifyText"), action: t("setup.verifyAction") }
+        : null
+    : user && !user.prefsSetAt
+      ? { href: "/preferences", title: t("setup.customerTitle"), description: t("setup.customerText"), action: t("setup.customerAction") }
+      : null;
   return (
     <html lang={lang}>
       <body className="min-h-screen antialiased">
@@ -61,7 +71,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           )
         )}
         <NavBar />
-        <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6"><Flash />{children}</main>
+        <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6">
+          <Flash />
+          {setupPrompt && <ProfileCompletionPrompt {...setupPrompt} />}
+          {children}
+        </main>
         <footer className="mx-auto max-w-5xl space-y-3 px-4 pb-28 pt-8 text-sm text-muted sm:pb-10" data-testid="footer">
           <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/how-it-works" className="hover:underline" data-testid="how-link">{t("nav.how")}</Link>

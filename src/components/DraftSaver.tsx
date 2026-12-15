@@ -3,7 +3,7 @@
 // Keeps what someone typed in a form if the page reloads with an error (or the connection drops).
 // Text, choices and ticks are saved to this browser tab only (sessionStorage) and put back for up to 30 minutes.
 // Passwords and files are never saved.
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const MAX_AGE_MS = 30 * 60_000;
 type Draft = { at: number; values: Record<string, string | string[]> };
@@ -16,7 +16,8 @@ function fields(form: HTMLFormElement) {
   );
 }
 
-export function DraftSaver({ formId }: { formId: string }) {
+export function DraftSaver({ formId, resumeMessage }: { formId: string; resumeMessage?: string }) {
+  const [restored, setRestored] = useState(false);
   useEffect(() => {
     const form = document.getElementById(formId);
     if (!(form instanceof HTMLFormElement)) return;
@@ -35,6 +36,7 @@ export function DraftSaver({ formId }: { formId: string }) {
             el.value = v;
           }
         }
+        setRestored(true);
       }
     } catch { /* storage blocked: the form simply starts empty */ }
 
@@ -58,5 +60,5 @@ export function DraftSaver({ formId }: { formId: string }) {
       form.removeEventListener("change", save);
     };
   }, [formId]);
-  return null;
+  return restored && resumeMessage ? <p className="mb-3 rounded-xl border border-brand/20 bg-brand-soft px-3 py-2 text-sm text-brand-dark" role="status">{resumeMessage}</p> : null;
 }
