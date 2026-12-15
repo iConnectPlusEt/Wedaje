@@ -111,13 +111,27 @@ export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
 /** About, perfect meet-up, favourite spots, personality, interests, languages, good to know, free times. */
 export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slots: { weekday: number; startMin: number; endMin: number }[]; t: T }) {
   const tags = list(p.goodToKnow).filter((k): k is keyof typeof GOOD_TO_KNOW => k in GOOD_TO_KNOW);
-  const more = !!p.idealMeetup || list(p.personality).length > 0 || list(p.interests).length > 0 || list(p.favoriteSpots).length > 0 || tags.length > 0;
+  const more = list(p.personality).length > 0 || list(p.interests).length > 0 || list(p.favoriteSpots).length > 0 || tags.length > 0;
   return (
     <div className="space-y-6">
       <section className="space-y-1">
         <h2 className="text-xl font-bold">{t("pp.about")}</h2>
         <p className="whitespace-pre-line text-[17px] leading-relaxed" data-testid="bio">{p.bio}</p>
       </section>
+
+      {p.occupation.trim() && (
+        <div className="ios-group px-4 py-3" data-testid="profile-occupation">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("cf.work")}</p>
+          <p className="mt-1 font-medium">{p.occupation}</p>
+        </div>
+      )}
+
+      {p.idealMeetup.trim() && (
+        <section className="card space-y-2" data-testid="ideal-meetup">
+          <h2 className="text-lg font-bold">{t("pp.meetup")}</h2>
+          <p className="text-[15px] leading-relaxed">“{p.idealMeetup}”</p>
+        </section>
+      )}
 
       <div className="ios-group text-[15px]">
         <div className="flex justify-between gap-4 px-4 py-3"><span className="text-muted">{t("pp.languages")}</span><span className="text-right">{list(p.languages).join(", ")}</span></div>
@@ -145,9 +159,6 @@ export function ProfileDetails({ p, lang, slots, t }: { p: P; lang: string; slot
         <details className="ios-group" data-testid="profile-more">
           <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">{t("pp.more")} <span aria-hidden="true" className="text-muted">›</span></summary>
           <div className="space-y-4 bg-white px-4 py-4">
-            {p.idealMeetup && (
-              <div data-testid="ideal-meetup"><h3 className="text-sm font-semibold text-muted">{t("pp.meetup")}</h3><p>“{p.idealMeetup}”</p></div>
-            )}
             {list(p.personality).length > 0 && (
               <div><h3 className="text-sm font-semibold text-muted">{t("pp.personality")}</h3><p>{list(p.personality).join(" · ")}</p></div>
             )}
