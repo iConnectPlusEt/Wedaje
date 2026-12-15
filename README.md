@@ -5,7 +5,7 @@ coffee, a city tour, a museum, an event plus-one, language practice, help on you
 It works like RentAFriend, but safer: browsing is free, people message before they book, every companion's ID is checked,
 and meetings happen only in public places.
 
-Live: https://wedaj.netlify.app (English and Amharic). It installs like an app: open it in Chrome on Android and tap **Install**, or on iPhone use Safari → Share → Add to Home Screen.
+Live: https://wedaj.vercel.app (English and Amharic). It installs like an app: open it in Chrome on Android and tap **Install**, or on iPhone use Safari → Share → Add to Home Screen. Netlify is retained as a rollback site during the Vercel migration.
 
 ## What it does
 
@@ -66,9 +66,9 @@ Never commit `.env*` files; `.gitignore` already excludes them.
 
 Vercel builds with `npm run build:hosted` (set in `vercel.json`, functions in `cle1`, next to the Neon database in
 us-east-2). The 5-minute job (missed check-ins, unsent safety alerts, 1-hour reminders) runs from GitHub Actions
-(`.github/workflows/tick.yml`): the workflow signs in with a short-lived GitHub token, so no secret is stored in GitHub.
-Set the repository variable `WEDAJ_URL` if the site moves to another address. The older Netlify setup (`netlify.toml`,
-`netlify/functions/tick.mts`) still works.
+(`.github/workflows/tick.yml`) against `https://wedaj.vercel.app`: the workflow signs in with a short-lived GitHub token,
+so no secret is stored in GitHub. Set the repository variable `WEDAJ_URL` if the site moves to another address.
+Netlify remains available for rollback while DNS and Android release settings are updated.
 
 `npm run build:hosted` generates the Postgres version of the Prisma schema, applies each SQL file in `db/migrations/`
 once (tracked in `_wedaj_migrations`), then builds the app. Never edit an applied migration; add a new file, plus its

@@ -9,7 +9,7 @@ const config: CapacitorConfig = {
   appName: "Wedaj",
   webDir: "native/www",
   server: {
-    url: "https://wedaj.netlify.app",
+    url: "https://wedaj.vercel.app",
     androidScheme: "https",
     iosScheme: "https",
     cleartext: false,
