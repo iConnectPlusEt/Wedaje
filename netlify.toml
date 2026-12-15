@@ -16,3 +16,6 @@
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+[[plugins]]
+  package = "./netlify/plugins/fix-windows-function-paths"
