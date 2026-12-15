@@ -32,6 +32,8 @@ import { googleMapsLink } from "@/lib/geo";
 import { bookingEvent, directionsLink, googleCalendarLink } from "@/lib/calendar";
 import { guestPhoneVisible } from "@/lib/guest-rules";
 import { ShareLink } from "@/components/ShareLink";
+import { MeetingTimer } from "@/components/MeetingTimer";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { Verified } from "@/components/Verified";
 import { BookingError, bookingEnd, expireStaleRequests, halfwayTime, loadBookingFor } from "@/lib/bookings";
 import { ethiopianTime, openStarts, shortAddis } from "@/lib/availability";
@@ -337,6 +339,7 @@ export default async function BookingPage({
 
       {isParty && !payerAway && b.status === "IN_PROGRESS" && (
         <section className="card space-y-3">
+          <MeetingTimer endsAt={bookingEnd(b).toISOString()} labels={{ title: t("booking.inProgress"), remaining: t("booking.timeRemaining"), timeUp: t("booking.timeUp") }} />
           {halfwayDue && (
             <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
               {hid}
@@ -346,7 +349,12 @@ export default async function BookingPage({
           )}
           <form action={endMeetingAction}>
             {hid}
-            <button className="btn btn-secondary w-full">{now < bookingEnd(b) ? t("booking.leave") : t("booking.end")}</button>
+            <ConfirmSubmit
+              label={now < bookingEnd(b) ? t("booking.leave") : t("booking.end")}
+              className="btn btn-secondary w-full"
+              confirmMessage={t("booking.endConfirm")}
+              confirm={now >= bookingEnd(b)}
+            />
           </form>
           <p className="text-sm muted">{t("booking.leaveNote")}</p>
         </section>
