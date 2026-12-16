@@ -716,7 +716,6 @@ export const am: Partial<Record<DictKey, string>> = {
   "home5.trustPublic": "በሕዝብ ቦታ ብቻ",
   "home5.trustSos": "በእያንዳንዱ ቀጠሮ SOS",
   "home5.price": "ከ{price} በሰዓት",
-  "home5.priceNote": "የእያንዳንዱን የሰዓት ዋጋ በመገለጫው ይመልከቱ።",
   "home5.stepsTitle": "ቀጠሮ እንዴት ይካሄዳል",
   "home5.stepsMore": "ሙሉውን ታሪክ ይመልከቱ",
   "home5.doorVisitTitle": "ማንን እንደሚመርጡ እርግጠኛ አይደሉም?",

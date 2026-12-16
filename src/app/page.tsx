@@ -52,7 +52,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         {fromRate > 0 && (
           <div data-testid="home-price">
             <p className="mt-0.5 text-[15px] font-semibold sm:mt-1 sm:text-lg">{t("home5.price").replace("{price}", formatEtb(fromRate, lang))}</p>
-            <p className="text-xs text-muted">{t("home5.priceNote")}</p>
           </div>
         )}
         <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium text-ink-2 sm:mt-3 sm:gap-x-4 sm:text-sm" data-testid="home-trust">
@@ -69,7 +68,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
         </form>
         <nav aria-label="Activities" className="scroll-row -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 sm:mt-3" data-testid="home-groups">
-          <Link href="/companions" className={`${chip} !px-3 !py-1.5 !bg-ink !text-white sm:!px-4 sm:!py-2`}>{t("search.all")}</Link>
           {QUICK.map((k) => (
             <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`}>
               {t(`quick.${k}`)}

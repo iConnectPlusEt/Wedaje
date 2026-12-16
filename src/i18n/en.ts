@@ -713,7 +713,6 @@ export const en = {
   "home5.trustPublic": "Public places only",
   "home5.trustSos": "SOS on every meeting",
   "home5.price": "From {price} an hour",
-  "home5.priceNote": "Each profile shows their hourly rate.",
   "home5.stepsTitle": "How a meeting works",
   "home5.stepsMore": "See the whole story",
   "home5.doorVisitTitle": "Not sure who to pick?",

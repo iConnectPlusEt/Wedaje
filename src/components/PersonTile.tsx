@@ -4,7 +4,6 @@ import { CATEGORIES, isCategory } from "@/lib/constants";
 import { letterTint } from "@/components/Logo";
 import { TilePhoto } from "@/components/TilePhoto";
 import { formatEtb } from "@/lib/pricing";
-import { isAvailabilityFresh, openStarts } from "@/lib/availability";
 
 /** A short label for a tag: "Coffee and conversation" → "Coffee", "City and culture guide" → "City guide". */
 function shortLabel(label: string): string {
@@ -22,18 +21,8 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
   const p = c.profile;
   const area = p.areas.split(",")[0];
   const full = (p.headline || p.bio).trim();
-  // Two short lines at most, cut at a word, so no hidden third line sits under the tags.
   const bio = full.length <= 56 ? full : `${full.slice(0, 56).replace(/\s+\S*$/, "")}…`;
   const acts = p.categories.split(",").filter(isCategory).slice(0, 1);
-  // New profiles receive default hours; only show a time when the companion has recently confirmed theirs.
-  const nextStart = p.slotsSetAt && isAvailabilityFresh(p.slotsSetAt)
-    ? openStarts(p.slots, new Date(), 7, 1)[0]?.startAt
-    : undefined;
-  const nextLabel = nextStart
-    ? new Intl.DateTimeFormat(lang === "am" ? "am-ET" : "en-GB", {
-        timeZone: "Africa/Addis_Ababa", weekday: "short", hour: "numeric", minute: "2-digit", hour12: true,
-      }).format(nextStart)
-    : undefined;
   return (
     <Link href={`/companions/${c.user.id}`} className="tile-card group block" style={{ "--i": Math.min(index, 11) } as React.CSSProperties} data-testid={`companion-${c.user.name}`}>
       <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-2xl bg-soft">
@@ -56,10 +45,9 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
         </p>
         {area && <p className="truncate text-sm text-muted" data-testid="card-area">{area}</p>}
         <p className="text-sm font-semibold text-ink" data-testid="card-price">{c.profile.hourlyRate > 0 ? `${formatEtb(c.profile.hourlyRate, lang)} / ${lang === "am" ? "ሰዓት" : "hr"}` : (lang === "am" ? "በፈቃድዎ ይክፈሉ" : "Pay what you want")}</p>
-        {nextLabel && <p className="text-xs font-medium text-brand" data-testid="card-next-available">{lang === "am" ? `ቀጣይ፦ ${nextLabel}` : `Next available · ${nextLabel}`}</p>}
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
-        {bio && <p className="text-[13px] leading-snug text-ink/80" data-testid="tile-bio" title={full}>{bio}</p>}
-        {/* Keep cards to one useful activity cue. Free-text interests remain on the full profile. */}
+        {bio && <p className="hidden text-[13px] leading-snug text-ink/80 sm:block" data-testid="tile-bio" title={full}>{bio}</p>}
+        {/* Keep cards to one useful activity cue; personal descriptions belong on the full profile on phones. */}
         {acts.length > 0 && (
           <div className="flex min-w-0 gap-1" data-testid="tile-tags">
             {acts.map((k) => (
