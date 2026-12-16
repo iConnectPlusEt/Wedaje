@@ -25,7 +25,6 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
   // Two short lines at most, cut at a word, so no hidden third line sits under the tags.
   const bio = full.length <= 56 ? full : `${full.slice(0, 56).replace(/\s+\S*$/, "")}…`;
   const acts = p.categories.split(",").filter(isCategory).slice(0, 1);
-  const interests = p.interests.split(",").map((x) => x.trim()).filter((x) => x && x.length <= 12).slice(0, 1);
   // New profiles receive default hours; only show a time when the companion has recently confirmed theirs.
   const nextStart = p.slotsSetAt && isAvailabilityFresh(p.slotsSetAt)
     ? openStarts(p.slots, new Date(), 7, 1)[0]?.startAt
@@ -60,16 +59,13 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
         {nextLabel && <p className="text-xs font-medium text-brand" data-testid="card-next-available">{lang === "am" ? `ቀጣይ፦ ${nextLabel}` : `Next available · ${nextLabel}`}</p>}
         {reason && <p className="truncate text-[13px] font-medium text-brand" data-testid="match-reason">{reason}</p>}
         {bio && <p className="text-[13px] leading-snug text-ink/80" data-testid="tile-bio" title={full}>{bio}</p>}
-        {/* At most two short tags (one activity, one interest), so they always fit on one line and nothing hides under them. */}
-        {(acts.length > 0 || interests.length > 0) && (
+        {/* Keep cards to one useful activity cue. Free-text interests remain on the full profile. */}
+        {acts.length > 0 && (
           <div className="flex min-w-0 gap-1" data-testid="tile-tags">
             {acts.map((k) => (
               <span key={k} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">
                 {lang === "am" ? CATEGORIES[k].labelAm.split(" ")[0] : shortLabel(CATEGORIES[k].label)}
               </span>
-            ))}
-            {interests.map((x) => (
-              <span key={x} className="min-w-0 truncate whitespace-nowrap rounded-full bg-soft px-2 py-0.5 text-[11px] leading-[18px] text-ink/80">{x}</span>
             ))}
           </div>
         )}

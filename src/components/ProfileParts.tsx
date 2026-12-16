@@ -91,19 +91,31 @@ export function TrustStats({ items }: { items: { label: string; value: string }[
 
 export function WhatWeCanDo({ p, lang, t }: { p: P; lang: string; t: T }) {
   const cats = list(p.categories).filter(isCategory) as CategoryKey[];
+  const first = cats.slice(0, 3);
+  const extra = cats.slice(3);
+  const activity = (k: CategoryKey) => (
+    <li key={k} className="card flex items-center justify-between gap-3 !p-3">
+      <span>
+        <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
+        <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
+      </span>
+    </li>
+  );
   return (
     <section className="space-y-2" data-testid="what-we-can-do">
       <h2 className="text-xl font-bold">{t("pp.together")}</h2>
       <ul className="space-y-2">
-        {cats.map((k) => (
-          <li key={k} className="card flex items-center justify-between gap-3 !p-3">
-            <span>
-              <strong className="block">{lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}</strong>
-              <span className="text-sm muted">{lang === "am" ? CATEGORIES[k].detailAm : CATEGORIES[k].detail}</span>
-            </span>
-          </li>
-        ))}
+        {first.map(activity)}
       </ul>
+      {extra.length > 0 && (
+        <details className="group" data-testid="more-activities">
+          <summary className="btn btn-ghost flex w-full cursor-pointer list-none justify-between !min-h-10 !px-3 !py-2 text-sm" data-testid="show-more-activities">
+            <span>{t("pp.showActivities").replace("{count}", String(extra.length))}</span>
+            <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+          </summary>
+          <ul className="mt-2 space-y-2" data-testid="extra-activities">{extra.map(activity)}</ul>
+        </details>
+      )}
     </section>
   );
 }

@@ -379,6 +379,7 @@ export const am: Partial<Record<DictKey, string>> = {
   "pp.notFree": "ነጻ አይደለም",
   "pp.freeNote": "የአዲስ አበባ ሰዓት። ሲይዙ ትክክለኛ ሰዓት ይምረጡ።",
   "pp.together": "አብረን ልናደርግ የምንችለው",
+  "pp.showActivities": "{count} ተጨማሪ እንቅስቃሴዎችን ይመልከቱ",
   "pp.min": "ሰዓት ቢያንስ",
   "pp.meetings": "ቀጠሮዎች",
   "pp.response": "የምላሽ መጠን",

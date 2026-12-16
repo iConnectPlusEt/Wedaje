@@ -117,6 +117,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color:
 
 /* Big display titles (home, How it works): very large on wide screens, tight, balanced over two lines. */
 .hero-title { font-size: clamp(2rem, 1.2rem + 4vw, 4.75rem); line-height: 1.02; font-weight: var(--display-weight); letter-spacing: -0.035em; max-width: 15ch; text-wrap: balance; }
+@media (max-width: 639px) { .hero-title { font-size: 30px; } }
 /* One accent word, tinted in the brand green rather than highlighted. */
 .marker { color: var(--color-brand); background: none; }
 

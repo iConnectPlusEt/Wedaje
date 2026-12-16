@@ -376,6 +376,7 @@ export const en = {
   "pp.notFree": "Not free",
   "pp.freeNote": "Addis Ababa time. Pick an exact time when you book.",
   "pp.together": "What we can do together",
+  "pp.showActivities": "See {count} more activities",
   "pp.min": "h min",
   "pp.meetings": "Meetings",
   "pp.response": "Response rate",
