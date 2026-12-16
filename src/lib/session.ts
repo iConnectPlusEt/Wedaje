@@ -16,6 +16,8 @@ export type PendingSignup = {
 
 export type SessionData = {
   userId?: string;
+  /** Password changes increment the stored version to expire every older login cookie. */
+  sessionVersion?: number;
   pending?: PendingSignup;
 };
 

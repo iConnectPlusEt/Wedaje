@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { audit, requireAdmin, isAdmin } from "@/lib/auth";
 import { adminPaymentAction } from "@/lib/bookings";
@@ -189,10 +190,20 @@ export async function reviewGalleryPhotoAction(form: FormData) {
 export async function resetPasswordAction(form: FormData) {
   const admin = await requireAdmin();
   const user = await db.user.findUnique({ where: { id: str(form, "userId") } });
-  if (!user || isAdmin(user)) return backWith("/admin#password-help", "error", "That account can't be reset here.");
+  const resettingSelf = user?.id === admin.id;
+  if (!user || (isAdmin(user) && !resettingSelf)) return backWith("/admin#password-help", "error", "Another admin account can't be reset here.");
   const words = ["buna", "injera", "entoto", "meskel", "piassa", "abay", "tana", "lalibela"];
   const temp = `${words[randomInt(words.length)]}-${randomInt(1000, 10000)}`;
-  await db.user.update({ where: { id: user.id }, data: { passwordHash: await bcrypt.hash(temp, 10) } });
+  const updated = await db.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(temp, 10), sessionVersion: { increment: 1 } },
+    select: { sessionVersion: true },
+  });
+  if (resettingSelf) {
+    const session = await getSession();
+    session.sessionVersion = updated.sessionVersion;
+    await session.save();
+  }
   await audit(admin.id, "password.reset", user.id);
   (await cookies()).set("wedaj_temp_pw", JSON.stringify({ name: user.name, contact: user.phone ?? user.email, temp }), {
     httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/admin", maxAge: 120,

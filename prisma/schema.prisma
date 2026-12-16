@@ -20,6 +20,7 @@ model User {
   phone              String?   @unique
   email              String?   @unique
   passwordHash       String
+  sessionVersion     Int       @default(0)
   language           String    @default("en") // en | am
   verificationStatus String    @default("UNVERIFIED") // UNVERIFIED | PENDING | APPROVED | REJECTED
   banned             Boolean   @default(false)
@@ -55,6 +56,20 @@ model User {
   convosAsCustomer    Conversation[]    @relation("ConvCustomer")
   convosAsCompanion   Conversation[]    @relation("ConvCompanion")
   directMessages      DirectMessage[]
+  passwordReset       PasswordResetToken?
+}
+
+/// Single active, expiring email reset token per account. The raw token is never stored.
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
 }
 
 /// Messages between a member and a companion before (or between) bookings, like RentAFriend.

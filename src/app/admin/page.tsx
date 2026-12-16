@@ -294,10 +294,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <section data-testid="password-help" id="password-help">
         <h2 className="mb-2 text-xl font-bold">Password help ({helpUsers.length})</h2>
+        <div className="card mb-3">Locked out of your admin login? You can issue yourself a temporary password while signed in. It appears here for 2 minutes; use it to update your password in Profile. Other admin accounts remain protected.
+          <form action={resetPasswordAction} className="mt-3">
+            <input type="hidden" name="userId" value={me.id} />
+            <button className="btn btn-secondary !min-h-0 !py-2">Reset my admin password</button>
+          </form>
+        </div>
         {temp && (
           <p className="mb-3 rounded-xl border-2 border-brand bg-brand-soft p-3" data-testid="temp-password">
             Temporary password for <strong>{temp.name}</strong> ({temp.contact}): <strong className="font-mono text-lg">{temp.temp}</strong><br />
-            <span className="text-sm">Read it out on the phone, then ask them to change it on their Profile page. It disappears from here in 2 minutes.</span>
+            <span className="text-sm">{temp.contact === (me.phone ?? me.email) ? "Use this to update your password in Profile. It disappears from here in 2 minutes." : "Read it out on the phone, then ask them to change it on their Profile page. It disappears from here in 2 minutes."}</span>
           </p>
         )}
         <p className="muted mb-2">Call the number. Ask them their name and something only they know (who they booked, their area). Only then set a temporary password.</p>

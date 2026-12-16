@@ -49,6 +49,7 @@ npm run verify:postgres   # the Postgres migrations and a full booking, against 
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (Neon) connection |
 | `SESSION_SECRET` | Signs login sessions and encrypts stored settings (32+ random characters). Keep the same value when moving hosts |
 | `SITE_URL` | The public address, for links in alerts and the Telegram webhook (Netlify's `URL` and Vercel's production host are used if unset) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Enables 30-minute, one-use password reset emails. Verify the sender domain in Resend before setting these in Vercel. Password recovery currently supports accounts with email; phone-only recovery needs an SMS provider. |
 | `NEON_STORAGE_*` | Private photo and ID storage |
 | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | Live booking chat (optional; without it, chat refreshes every few seconds) |
 | `ADMIN_ACCOUNTS` | Comma-separated emails or phones that also get the safety-team pages |
