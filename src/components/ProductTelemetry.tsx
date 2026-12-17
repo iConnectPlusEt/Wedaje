@@ -2,13 +2,14 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { PRODUCT_ANALYTICS_TARGETS, type ProductAnalyticsTarget } from "@/lib/product-analytics-targets";
 
-type ProductEvent = "page_view" | "click" | "form_start" | "form_submit" | "form_success" | "form_invalid" | "form_stuck" | "rage_click" | "page_exit" | "push_on" | "push_off" | "install_accept";
-type Target = "button" | "link" | "signup_form" | "login_form" | "booking_form" | "profile_form" | "search_form" | "message_form" | "signup_continue" | "login_submit" | "home_find_friends" | "home_become_companion" | "home_search" | "home_activity" | "companion_card" | "companion_book" | "booking_activity" | "booking_time" | "booking_place" | "booking_back" | "booking_next" | "booking_submit" | "notification_enable" | "notification_disable" | "install_app" | "nav_discover" | "nav_messages" | "nav_bookings" | "nav_safety" | "nav_profile" | "nav_browse" | "nav_signup" | "chat_send" | "meeting_checkin" | "meeting_end" | "other";
+type ProductEvent = "page_view" | "click" | "control_change" | "form_start" | "form_submit" | "form_success" | "form_invalid" | "form_stuck" | "rage_click" | "page_exit" | "push_on" | "push_off" | "install_accept";
+type Target = ProductAnalyticsTarget;
 type Device = "mobile" | "tablet" | "desktop";
 type Pending = { event: ProductEvent; route: string; target?: Target; device: Device; durationMs?: number };
 
-const validTargets = new Set<Target>(["button", "link", "signup_form", "login_form", "booking_form", "profile_form", "search_form", "message_form", "signup_continue", "login_submit", "home_find_friends", "home_become_companion", "home_search", "home_activity", "companion_card", "companion_book", "booking_activity", "booking_time", "booking_place", "booking_back", "booking_next", "booking_submit", "notification_enable", "notification_disable", "install_app", "nav_discover", "nav_messages", "nav_bookings", "nav_safety", "nav_profile", "nav_browse", "nav_signup", "chat_send", "meeting_checkin", "meeting_end", "other"]);
+const validTargets = new Set<string>(PRODUCT_ANALYTICS_TARGETS);
 const queue: Pending[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 let sessionKey: string | null = null;
@@ -20,7 +21,7 @@ function cleanRoute(path: string): string {
   if (/^\/bookings\/[^/]+\/?$/.test(path)) return "/bookings/[id]";
   if (/^\/messages\/[^/]+\/?$/.test(path)) return "/messages/[id]";
   const route = path.replace(/\/$/, "") || "/";
-  const allowed = new Set(["/signup", "/signup/code", "/login", "/forgot", "/reset-password", "/preferences", "/companions", "/become-companion", "/verify", "/verification", "/messages", "/dashboard", "/profile", "/how-it-works", "/experiences", "/safety", "/request"]);
+  const allowed = new Set(["/signup", "/signup/code", "/login", "/forgot", "/reset-password", "/preferences", "/companions", "/become-companion", "/verify", "/verification", "/messages", "/dashboard", "/dashboard/earnings", "/profile", "/how-it-works", "/experiences", "/safety", "/request", "/places/new", "/earn", "/about", "/about-the-job", "/contact", "/terms", "/privacy", "/photo"]);
   return allowed.has(route) ? route : "/other";
 }
 
@@ -67,7 +68,21 @@ export function trackProductEvent(event: ProductEvent, target?: Target) {
 function namedTarget(element: Element): Target {
   const named = element.getAttribute("data-analytics-event");
   if (named && validTargets.has(named as Target)) return named as Target;
-  return element.matches("a[href]") ? "link" : "button";
+  if (element instanceof HTMLAnchorElement) {
+    const destination = cleanRoute(new URL(element.href, window.location.origin).pathname);
+    const linkTargets: Record<string, Target> = {
+      "/": "link_home", "/signup": "link_signup", "/signup/code": "link_signup_code", "/login": "link_login",
+      "/forgot": "link_forgot_password", "/reset-password": "link_reset_password", "/preferences": "link_preferences",
+      "/companions": "link_companions", "/companions/[id]": "link_companion_profile", "/become-companion": "link_become_companion",
+      "/verify": "link_verify", "/verification": "link_verification", "/bookings/[id]": "link_booking", "/messages": "link_messages",
+      "/messages/[id]": "link_conversation", "/dashboard": "link_dashboard", "/profile": "link_profile", "/how-it-works": "link_how_it_works",
+      "/experiences": "link_experiences", "/safety": "link_safety", "/request": "link_request", "/earn": "link_earn",
+      "/about": "link_about", "/about-the-job": "link_about_the_job", "/contact": "link_contact", "/terms": "link_terms", "/privacy": "link_privacy", "/places/new": "link_places", "/photo": "link_photo", "/dashboard/earnings": "link_dashboard_earnings",
+      "/other": "link_other",
+    };
+    return linkTargets[destination] ?? "link_other";
+  }
+  return "button";
 }
 
 function formTarget(form: HTMLFormElement): Target | null {
@@ -103,7 +118,7 @@ export function ProductTelemetry() {
     } catch { /* analytics storage is optional */ }
 
     const onClick = (event: MouseEvent) => {
-      const target = event.target instanceof Element ? event.target.closest("a[href],button,[role=button],input[type=submit]") : null;
+      const target = event.target instanceof Element ? event.target.closest("a[href],button,[role=button],input[type=submit],summary[data-analytics-event]") : null;
       if (!target || (target instanceof HTMLButtonElement && target.disabled)) return;
       const action = namedTarget(target);
       record("click", route, action);
@@ -117,6 +132,12 @@ export function ProductTelemetry() {
         next.reported = true;
         record("rage_click", route, action);
       }
+    };
+    const onControlChange = (event: Event) => {
+      const control = event.target instanceof Element ? event.target.closest("select[data-analytics-event],input[type=checkbox][data-analytics-event],input[type=radio][data-analytics-event]") : null;
+      if (!control) return;
+      const action = control.getAttribute("data-analytics-event");
+      if (action && validTargets.has(action)) record("control_change", route, action as Target);
     };
     const onFocus = (event: FocusEvent) => {
       const field = event.target instanceof Element ? event.target : null;
@@ -163,6 +184,7 @@ export function ProductTelemetry() {
     };
 
     document.addEventListener("click", onClick, true);
+    document.addEventListener("change", onControlChange, true);
     document.addEventListener("focusin", onFocus, true);
     document.addEventListener("invalid", onInvalid, true);
     document.addEventListener("submit", onSubmit, true);
@@ -170,6 +192,7 @@ export function ProductTelemetry() {
     window.addEventListener("appinstalled", onInstalled);
     return () => {
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("change", onControlChange, true);
       document.removeEventListener("focusin", onFocus, true);
       document.removeEventListener("invalid", onInvalid, true);
       document.removeEventListener("submit", onSubmit, true);

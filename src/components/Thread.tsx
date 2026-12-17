@@ -88,15 +88,15 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
         <div role="alertdialog" aria-label={warning} className="space-y-2 rounded-xl border-2 border-accent bg-accent-soft p-3 text-sm" data-testid="chat-warning">
           <p>{warning}</p>
           <div className="flex gap-2">
-            <button type="button" className="btn btn-ghost !min-h-10" onClick={() => setWarning(null)}>{labels.edit}</button>
-            <button type="button" className="btn btn-secondary !min-h-10" onClick={() => send(text, true)} data-testid="send-anyway">{labels.sendAnyway}</button>
+            <button type="button" className="btn btn-ghost !min-h-10" onClick={() => setWarning(null)} data-analytics-event="chat_edit_message">{labels.edit}</button>
+            <button type="button" className="btn btn-secondary !min-h-10" onClick={() => send(text, true)} data-testid="send-anyway" data-analytics-event="chat_send_anyway">{labels.sendAnyway}</button>
           </div>
         </div>
       )}
       {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" data-testid="thread-error">{error}</p>}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
         {quick.map((q) => (
-          <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm">{q}</button>
+          <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm" data-analytics-event="chat_quick_reply">{q}</button>
         ))}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2" data-analytics-form="message">

@@ -48,10 +48,10 @@ export default async function ProfilePage() {
           <p className={`text-sm ${user.verificationStatus === "APPROVED" ? "text-brand" : "muted"}`}>{status}</p>
           {user.pendingPhoto && <p className="text-xs muted">{t("pf.newPhoto")}</p>}
         </div>
-        {p && user.verificationStatus === "APPROVED" && <Link href={`/companions/${user.id}`} className="btn btn-ghost !min-h-0 !px-3 !py-2 text-sm">{t("pf.view")}</Link>}
+        {p && user.verificationStatus === "APPROVED" && <Link href={`/companions/${user.id}`} className="btn btn-ghost !min-h-0 !px-3 !py-2 text-sm" data-analytics-event="profile_view_public">{t("pf.view")}</Link>}
       </section>
 
-      {needsVerify && <Link href="/verify" className="btn btn-primary w-full">{t("pf.verifyMe")}</Link>}
+      {needsVerify && <Link href="/verify" className="btn btn-primary w-full" data-analytics-event="profile_verify">{t("pf.verifyMe")}</Link>}
 
       <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
 
@@ -80,7 +80,7 @@ export default async function ProfilePage() {
                   {g.status === "PENDING" && <span className="absolute bottom-1 left-1 rounded-full bg-white/90 px-2 text-xs">{t("pf.checking")}</span>}
                   <form action={removeGalleryPhotoAction} className="absolute right-1 top-1">
                     <input type="hidden" name="photoId" value={g.id} />
-                    <button aria-label="Remove photo" className="h-8 w-8 rounded-full bg-white/90 text-sm">✕</button>
+                  <button aria-label="Remove photo" className="h-8 w-8 rounded-full bg-white/90 text-sm" data-analytics-event="profile_remove_photo">✕</button>
                   </form>
                 </li>
               ))}
@@ -89,7 +89,7 @@ export default async function ProfilePage() {
           {gallery.length < MAX_GALLERY_PHOTOS && (
             <form action={addGalleryPhotoAction} className="space-y-2">
               <PhotoInput name="photo" label={t("pf.addPhoto")} testId="gallery-photo" texts={texts} />
-              <button className="btn btn-secondary w-full">{t("pf.upload")}</button>
+              <button className="btn btn-secondary w-full" data-analytics-event="profile_upload_photo">{t("pf.upload")}</button>
             </form>
           )}
         </section>
@@ -105,7 +105,7 @@ export default async function ProfilePage() {
             <label className="label" htmlFor="name">{t("su.name")}</label>
             <input id="name" name="name" type="text" required minLength={2} maxLength={40} defaultValue={user.name} />
           </div>
-          <button className="btn btn-primary w-full">{t("cf.save")}</button>
+          <button className="btn btn-primary w-full" data-analytics-event="profile_save">{t("cf.save")}</button>
         </form>
       )}
 
@@ -162,11 +162,11 @@ export default async function ProfilePage() {
       </details>
 
       <form action={logout}>
-        <button className="btn btn-ghost w-full" data-testid="logout">{t("pf.logout")}</button>
+        <button className="btn btn-ghost w-full" data-testid="logout" data-analytics-event="profile_logout">{t("pf.logout")}</button>
       </form>
 
       <form action={requestDeletionAction}>
-        <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request">{t("pf.deleteRequest")}</button>
+        <button className="w-full py-2 text-sm text-muted underline" data-testid="delete-request" data-analytics-event="profile_delete_request">{t("pf.deleteRequest")}</button>
       </form>
     </div>
   );

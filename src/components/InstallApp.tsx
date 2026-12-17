@@ -52,8 +52,8 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
     <div className="fixed inset-x-3 bottom-[72px] z-30 flex items-center gap-3 rounded-2xl bg-white/95 p-2.5 shadow-lg ring-1 ring-black/5 backdrop-blur sm:bottom-4 sm:left-auto sm:right-4 sm:w-96" role="region" aria-label={labels.title} data-testid="install-card">
       <LogoMark size={36} className="shrink-0" />
       <p className="min-w-0 flex-1 text-sm leading-tight"><strong className="block">{labels.title}</strong><span className="text-muted">{ios && !prompt ? labels.ios : android && !prompt ? labels.android : labels.text}</span></p>
-      {prompt && <button type="button" className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white" onClick={() => void install()} data-testid="install-button">{labels.install}</button>}
-      <button type="button" className="px-1 text-xl leading-none text-muted" onClick={later} aria-label={labels.later} data-testid="install-later">×</button>
+      {prompt && <button type="button" className="rounded-full bg-brand px-3 py-1.5 text-sm font-semibold text-white" onClick={() => void install()} data-testid="install-button" data-analytics-event="install_app">{labels.install}</button>}
+      <button type="button" className="px-1 text-xl leading-none text-muted" onClick={later} aria-label={labels.later} data-testid="install-later" data-analytics-event="install_dismiss">×</button>
     </div>
   );
 }
@@ -61,7 +61,7 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
 /** A button elsewhere (the Profile tab) that opens the install card again. */
 export function InstallAgain({ label, className = "btn btn-ghost w-full" }: { label: string; className?: string }) {
   return (
-    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event("wedaj:install"))} data-testid="install-again">
+    <button type="button" className={className} onClick={() => window.dispatchEvent(new Event("wedaj:install"))} data-testid="install-again" data-analytics-event="profile_install_app">
       <Icon name="download" />{label}
     </button>
   );

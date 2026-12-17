@@ -107,7 +107,7 @@ export function BookingStepper(p: StepperProps) {
               </summary>
               <div className="grid gap-2 pb-3 sm:grid-cols-2">
           {group.activities.map((a) => (
-                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} data-analytics-event="booking_activity" onClick={() => { setActivity(a.key); setHours(a.minHours); }}>
+                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} data-analytics-event={`activity_${a.key.toLowerCase()}`} onClick={() => { setActivity(a.key); setHours(a.minHours); }}>
                     <strong className="block">{a.label}</strong>
                     <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
                   </button>
@@ -127,13 +127,13 @@ export function BookingStepper(p: StepperProps) {
             <>
             <div className="flex gap-2 overflow-x-auto pb-1" data-testid="day-options">
               {days.map(([d, label]) => (
-                <button key={d} type="button" data-day={d} className={`shrink-0 rounded-full border-2 px-3 py-2 text-sm ${d === (dayStarts[0]?.day ?? "") ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
+                <button key={d} type="button" data-day={d} data-analytics-event="booking_day" className={`shrink-0 rounded-full border-2 px-3 py-2 text-sm ${d === (dayStarts[0]?.day ?? "") ? "border-brand bg-brand text-white" : "border-line bg-white"}`}
                   onClick={() => { setDay(d); const first = starts.find((s) => s.day === d); if (first) setStart(first.value); }}>{label}</button>
               ))}
             </div>
             <div className="grid grid-cols-2 gap-2" data-testid="time-options">
               {dayStarts.map((s) => (
-                <button key={s.value} type="button" className={choice(s.value === chosen?.value)} onClick={() => setStart(s.value)} data-value={s.value}>
+                <button key={s.value} type="button" className={choice(s.value === chosen?.value)} onClick={() => setStart(s.value)} data-value={s.value} data-analytics-event="booking_time_choice">
                   <strong className="block text-sm">{s.label}</strong>
                   <span className="text-xs muted">{s.ethiopian}</span>
                 </button>
@@ -149,9 +149,9 @@ export function BookingStepper(p: StepperProps) {
         <div className="space-y-3">
           <h3 className="text-lg font-bold">{p.labels.howLong}</h3>
           <div className="flex items-center justify-center gap-5">
-            <button type="button" aria-label={p.labels.shorter} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.max(minH, h - 1))}>−</button>
+            <button type="button" aria-label={p.labels.shorter} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.max(minH, h - 1))} data-analytics-event="booking_hour_decrease">−</button>
             <strong className="min-w-24 text-center text-xl" data-testid="hours-value">{h} h</strong>
-            <button type="button" aria-label={p.labels.longer} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.min(maxH, h + 1))}>+</button>
+            <button type="button" aria-label={p.labels.longer} className="h-12 w-12 rounded-full border border-line text-xl" onClick={() => setHours(Math.min(maxH, h + 1))} data-analytics-event="booking_hour_increase">+</button>
           </div>
           <p className="text-center text-sm muted">{p.labels.minMax.replace("{min}", String(minH)).replace("{max}", String(maxH))}</p>
           {p.previewMode && chosen && (
@@ -194,6 +194,7 @@ export function BookingStepper(p: StepperProps) {
             target="_blank"
             rel="noreferrer"
             data-testid="google-maps-search"
+            data-analytics-event="booking_google_maps"
           >
             {p.labels.searchGoogleMaps}
           </a>
@@ -203,7 +204,7 @@ export function BookingStepper(p: StepperProps) {
               <p className="text-sm font-medium text-muted">{p.labels.orPick}</p>
               <div className="flex flex-wrap gap-2">
                 {p.places.map((x) => (
-                  <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); setPlaceMap(""); }} data-testid="place-option"
+                  <button key={x.id} type="button" onClick={() => { setPlace(x.id); setPlaceName(""); setPlaceMap(""); }} data-testid="place-option" data-analytics-event="booking_place_pick"
                     className={`rounded-full border px-3 py-1.5 text-sm ${x.id === place ? "border-brand bg-brand-soft text-brand-dark" : "border-line bg-white"}`}>
                     {x.name}
                   </button>
@@ -293,11 +294,11 @@ export function BookingStepper(p: StepperProps) {
           <button type="button" className="btn btn-primary flex-1" disabled={!canNext} onClick={() => setStep(step + 1)} data-testid="step-next" data-analytics-event="booking_next">{p.labels.next}</button>
         ) : p.previewMode ? (
           <div className="flex-1 space-y-2">
-            <Link href={continueHref} className="btn btn-primary w-full" data-testid="booking-preview-continue">
+            <Link href={continueHref} className="btn btn-primary w-full" data-testid="booking-preview-continue" data-analytics-event="booking_preview_continue">
               {p.continueTo === "verify" ? p.labels.continueVerify : p.labels.continueSignup}
             </Link>
             <p className="text-xs muted">{p.continueTo === "verify" ? p.labels.previewVerifyNote : p.labels.previewSignupNote}</p>
-            {p.loginHref && <Link href={loginHref} className="block text-center text-sm text-brand underline" data-testid="booking-preview-login">{p.labels.loginLabel}</Link>}
+            {p.loginHref && <Link href={loginHref} className="block text-center text-sm text-brand underline" data-testid="booking-preview-login" data-analytics-event="booking_preview_login">{p.labels.loginLabel}</Link>}
           </div>
         ) : (
           <button className="btn btn-primary flex-1" data-analytics-event="booking_submit">{p.labels.send}</button>

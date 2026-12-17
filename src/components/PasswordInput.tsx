@@ -10,7 +10,7 @@ export function PasswordInput({ id, name, label, show, autoComplete, minLength =
       <label className="label" htmlFor={id}>{label}</label>
       <div className="relative">
         <input id={id} name={name} type={visible ? "text" : "password"} required minLength={minLength} maxLength={maxLength} autoComplete={autoComplete} className="!pr-20" />
-        <button type="button" onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-2 my-auto h-9 rounded-full px-3 text-sm text-brand" aria-pressed={visible}>
+        <button type="button" onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-2 my-auto h-9 rounded-full px-3 text-sm text-brand" aria-pressed={visible} data-analytics-event="password_reveal">
           {show}
         </button>
       </div>

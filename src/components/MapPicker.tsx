@@ -99,13 +99,13 @@ export function MapPicker({ places = [], initial, labels, onPick, onMapLinkChang
     <div className="space-y-2">
       <div className="flex gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void search(); } }} placeholder={labels.search} aria-label={labels.search} className="flex-1" />
-        <button type="button" className="btn btn-secondary !min-h-0 !py-2" onClick={() => void search()}>{labels.searchButton}</button>
+        <button type="button" className="btn btn-secondary !min-h-0 !py-2" onClick={() => void search()} data-analytics-event="booking_map_search">{labels.searchButton}</button>
       </div>
       {results && (
         <ul className="card space-y-1 text-sm" data-testid="map-results">
           {results.length === 0 && <li className="muted">{labels.noResults}</li>}
           {results.map((r, i) => (
-            <li key={i}><button type="button" className="text-left underline" onClick={() => { fly(r); setResults(null); }}>{r.name}</button></li>
+            <li key={i}><button type="button" className="text-left underline" onClick={() => { fly(r); setResults(null); }} data-analytics-event="booking_map_result">{r.name}</button></li>
           ))}
         </ul>
       )}
@@ -116,6 +116,7 @@ export function MapPicker({ places = [], initial, labels, onPick, onMapLinkChang
           type="button"
           className="underline"
           onClick={() => navigator.geolocation?.getCurrentPosition((pos) => fly({ lat: pos.coords.latitude, lng: pos.coords.longitude }))}
+          data-analytics-event="booking_map_my_location"
         >
           {labels.myLocation}
         </button>
@@ -127,7 +128,7 @@ export function MapPicker({ places = [], initial, labels, onPick, onMapLinkChang
         <label className="label" htmlFor="mapsLink">{labels.googleLink}</label>
         <div className="flex gap-2">
           <input id="mapsLink" name="mapsLink" value={link} onChange={(e) => { setLink(e.target.value); onMapLinkChange?.(e.target.value); }} placeholder="https://maps.app.goo.gl/…" className="flex-1" />
-          <button type="button" className="btn btn-ghost !min-h-0 !py-2" onClick={useLink}>{labels.useLink}</button>
+          <button type="button" className="btn btn-ghost !min-h-0 !py-2" onClick={useLink} data-analytics-event="booking_map_use_link">{labels.useLink}</button>
         </div>
         {linkError && <p className="text-sm text-danger">{linkError}</p>}
       </div>

@@ -69,16 +69,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         </form>
         <nav aria-label="Activities" className="scroll-row -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 sm:mt-3" data-testid="home-groups">
           {QUICK.map((k) => (
-            <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`} data-analytics-event="home_activity">
+            <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`} data-analytics-event={`activity_${k.toLowerCase()}`}>
               {t(`quick.${k}`)}
             </Link>
           ))}
-          <Link href="/experiences" className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`}>{t("home4.more")}</Link>
+          <Link href="/experiences" className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-analytics-event="companion_experience">{t("home4.more")}</Link>
         </nav>
       </div>
 
       {isCustomer && !hasPrefs(viewer!) && (
-        <Link href="/preferences" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="prefs-nudge">
+        <Link href="/preferences" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="prefs-nudge" data-analytics-event="home_preferences">
           <span className="flex items-center gap-2"><Icon name="heart" />{t("pref.nudge")}</span>
         </Link>
       )}
@@ -86,8 +86,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         <div className="flex items-center justify-between pt-2" data-testid="for-you-bar">
           <h2 className="text-xl font-bold">{personal ? t("foryou.title") : t("foryou.everyone")}</h2>
           <div className="flex gap-3 text-sm">
-            <Link href={personal ? "/?all=1" : "/"} className="text-brand" data-testid="for-you-toggle">{personal ? t("foryou.everyone") : t("foryou.title")}</Link>
-            <Link href="/preferences" className="text-brand">{t("foryou.edit")}</Link>
+            <Link href={personal ? "/?all=1" : "/"} className="text-brand" data-testid="for-you-toggle" data-analytics-event="home_for_you_toggle">{personal ? t("foryou.everyone") : t("foryou.title")}</Link>
+            <Link href="/preferences" className="text-brand" data-analytics-event="home_edit_preferences">{t("foryou.edit")}</Link>
           </div>
         </div>
       )}
@@ -97,7 +97,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           <div className="space-y-4 py-4" data-testid="no-companions">
             <p className="text-muted">{t("home3.joining")}</p>
             <ExampleCards all={all} t={t} lang={lang} />
-            <Link href="/request" className="btn btn-primary w-full sm:w-auto" data-testid="concierge-link">{t("cc.cta")}</Link>
+            <Link href="/request" className="btn btn-primary w-full sm:w-auto" data-testid="concierge-link" data-analytics-event="home_request_companion">{t("cc.cta")}</Link>
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -106,14 +106,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             ))}
           </ul>
         )}
-        {all.length > shown.length && <Link href="/companions" className="btn btn-ghost mt-6 w-full">{t("home4.showAll")}</Link>}
+        {all.length > shown.length && <Link href="/companions" className="btn btn-ghost mt-6 w-full" data-analytics-event="home_show_all">{t("home4.showAll")}</Link>}
       </section>
 
       {/* How a meeting works, in three steps; the full story stays on How it works. */}
       <section className="mt-10 rounded-[var(--radius-card)] bg-soft p-5 sm:p-6" data-testid="home-steps">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-xl font-bold">{t("home5.stepsTitle")}</h2>
-          <Link href="/how-it-works" className="text-sm font-semibold text-brand">{t("home5.stepsMore")} →</Link>
+          <Link href="/how-it-works" className="text-sm font-semibold text-brand" data-analytics-event="home_steps_more">{t("home5.stepsMore")} →</Link>
         </div>
         <ol className="mt-4 grid gap-4 sm:grid-cols-3">
           {([["shield", "simple.how1", "simple.how1t"], ["pin", "simple.how2", "simple.how2t"], ["heart", "simple.how3", "simple.how3t"]] as const).map(([icon, title, text], i) => (
@@ -135,7 +135,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             </span>
             <span className="font-semibold text-brand">{t("home5.doorVisitCta")} →</span>
           </Link>
-          <Link href="/earn" className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-white">
+          <Link href="/earn" className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-white" data-analytics-event="home_earn">
             <span>
               <strong className="block text-lg">{t("home2.earnTitle")}</strong>
               <span className="text-sm text-white/85">{t("home2.earnText")}</span>

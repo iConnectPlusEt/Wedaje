@@ -11,8 +11,8 @@ export function LanguageSwitch({ lang }: { lang: "en" | "am" }) {
   return (
     <form action={setLanguage} className="flex shrink-0 items-center rounded-full bg-soft p-0.5">
       <input type="hidden" name="back" value={`${path}${qs ? `?${qs}` : ""}`} />
-      <button name="lang" value="en" className={btn(lang === "en")} aria-label="English" aria-pressed={lang === "en"}>EN</button>
-      <button name="lang" value="am" className={btn(lang === "am")} aria-label="አማርኛ" aria-pressed={lang === "am"}>አማ</button>
+      <button name="lang" value="en" className={btn(lang === "en")} aria-label="English" aria-pressed={lang === "en"} data-analytics-event="language_english">EN</button>
+      <button name="lang" value="am" className={btn(lang === "am")} aria-label="አማርኛ" aria-pressed={lang === "am"} data-analytics-event="language_amharic">አማ</button>
     </form>
   );
 }

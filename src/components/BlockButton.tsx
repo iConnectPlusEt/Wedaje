@@ -13,7 +13,7 @@ export function BlockButton({ otherId, name, back, upcoming = false }: { otherId
           {upcoming ? " Your upcoming meetings with them are cancelled." : ""} They aren&apos;t told that you blocked them.
         </p>
         <p className="text-muted">If they did something unsafe, please also report it so the safety team can act.</p>
-        <button className="btn btn-secondary !min-h-0 !py-2" data-testid="block-confirm">Block {name}</button>
+        <button className="btn btn-secondary !min-h-0 !py-2" data-testid="block-confirm" data-analytics-event="block_person">Block {name}</button>
       </form>
     </details>
   );

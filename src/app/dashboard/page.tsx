@@ -174,7 +174,7 @@ export default async function DashboardPage() {
 
           <form action={toggleAvailability} className="card flex items-center justify-between gap-3">
             <span>{user.profile.available ? "Bookings are on." : "You are paused and hidden."}</span>
-            <button className="btn btn-secondary">{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
+            <button className="btn btn-secondary" data-analytics-event={user.profile.available ? "dashboard_pause_bookings" : "dashboard_resume_bookings"}>{user.profile.available ? "Pause bookings" : "Resume bookings"}</button>
           </form>
 
           <form action={saveAvailabilityAction} id="free-times" className="card scroll-mt-4 space-y-3" data-testid="availability-form">
@@ -182,7 +182,7 @@ export default async function DashboardPage() {
             {companion.slots.length > 0 && user.profile.slotsSetAt && !isAvailabilityFresh(user.profile.slotsSetAt, now) && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft p-3" data-testid="availability-stale">
                 <p className="text-sm">Your listed open times are over 14 days old. Confirm them to show customers your next available time.</p>
-                <button type="submit" formAction={confirmAvailabilityAction} className="btn btn-secondary !min-h-0 !py-2">Confirm times</button>
+                <button type="submit" formAction={confirmAvailabilityAction} className="btn btn-secondary !min-h-0 !py-2" data-analytics-event="dashboard_confirm_times">Confirm times</button>
               </div>
             )}
             {!companion.slots.length && (
@@ -202,7 +202,7 @@ export default async function DashboardPage() {
                 </div>
               );
             })}
-            <button className="btn btn-primary w-full" data-testid="save-availability">Save open times</button>
+            <button className="btn btn-primary w-full" data-testid="save-availability" data-analytics-event="dashboard_save_times">Save open times</button>
           </form>
 
           <form action={saveBoundariesAction} id="boundaries" className="card scroll-mt-4 space-y-2" data-testid="boundaries-form">
@@ -213,12 +213,12 @@ export default async function DashboardPage() {
             <label className="flex items-center gap-2"><input type="checkbox" name="daytimeOnly" defaultChecked={user.profile.daytimeOnly} className="h-5 w-5" data-testid="daytime-only" /> Daytime only (meetings end by 6 pm)</label>
             <label className="flex items-center justify-between gap-2">
               <span>Longest meeting</span>
-              <select name="maxHours" defaultValue={user.profile.maxHours ?? ""} className="!w-auto" data-testid="max-hours">
+              <select name="maxHours" defaultValue={user.profile.maxHours ?? ""} className="!w-auto" data-testid="max-hours" data-analytics-event="dashboard_max_hours_select">
                 <option value="">No limit</option>
                 {[1, 2, 3, 4, 5, 6].map((h) => <option key={h} value={h}>{h} hour{h > 1 ? "s" : ""}</option>)}
               </select>
             </label>
-            <button className="btn btn-secondary">Save boundaries</button>
+            <button className="btn btn-secondary" data-analytics-event="dashboard_save_boundaries">Save boundaries</button>
             {process.env.SAFETY_TELEGRAM && (
               <p className="text-sm"><a className="underline" href={`https://t.me/${process.env.SAFETY_TELEGRAM.replace(/^@/, "")}`} target="_blank" rel="noreferrer">Talk to the safety team on Telegram</a></p>
             )}

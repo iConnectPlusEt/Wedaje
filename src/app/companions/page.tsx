@@ -50,7 +50,7 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
     <div className="space-y-3">
       <h1 className="large-title">{t("browse.title")}</h1>
 
-      <form method="get" className="relative" role="search" data-testid="search-form">
+      <form method="get" className="relative" role="search" data-testid="search-form" data-analytics-form="search">
         {hidden(["group", "category", ...FILTER_KEYS, "sort"])}
         <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
         <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
@@ -58,16 +58,16 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
       </form>
 
       <nav aria-label="Activity groups" className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
-        <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)}>{t("search.all")}</Link>
+        <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)} data-analytics-event="companion_filter_all">{t("search.all")}</Link>
         {CATEGORY_GROUPS.map((g) => (
-          <Link key={g.key} href={href({ group: g.key, category: undefined })} className={chip(sp.group === g.key)} data-testid={`gchip-${g.key}`}>
+          <Link key={g.key} href={href({ group: g.key, category: undefined })} className={chip(sp.group === g.key)} data-testid={`gchip-${g.key}`} data-analytics-event={`group_${g.key}`}>
             {lang === "am" ? g.labelAm : g.label}
           </Link>
         ))}
       </nav>
       {(group || sp.category) && <nav aria-label="Activities" className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="activity-chips">
         {activityKeys.map((k) => (
-          <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`}>
+          <Link key={k} href={href({ category: sp.category === k ? undefined : k })} className={smallChip(sp.category === k)} data-testid={`chip-${k}`} data-analytics-event={`activity_${k.toLowerCase()}`}>
             {lang === "am" ? CATEGORIES[k].labelAm : CATEGORIES[k].label}
           </Link>
         ))}
@@ -79,13 +79,13 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
           <span className="text-xs font-semibold text-muted">{t("search.sort")}:</span>
           {Object.keys(SORTS).map((k) => {
             const on = (sp.sort ?? "recommended") === k;
-            return <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`} className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:py-1.5 sm:text-xs ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>{t(`sort.${k}` as DictKey)}</Link>;
+            return <Link key={k} href={href({ sort: k === "recommended" ? undefined : k })} aria-current={on ? "true" : undefined} data-testid={`sort-${k}`} data-analytics-event={`companion_sort_${k}`} className={`shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:py-1.5 sm:text-xs ${on ? "bg-ink text-white" : "bg-soft text-ink"}`}>{t(`sort.${k}` as DictKey)}</Link>;
           })}
-          {canMatch && <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match" className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>✨ {t("sort.match")}</Link>}
+          {canMatch && <Link href={href({ sort: "match" })} aria-current={sp.sort === "match" ? "true" : undefined} data-testid="sort-match" data-analytics-event="companion_sort_match" className={`whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${sp.sort === "match" ? "bg-ink text-white" : "bg-soft text-ink"}`}>✨ {t("sort.match")}</Link>}
         </div>
       </section>
       <details className="ios-group" open={activeFilters > 0} data-testid="filters">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-semibold" data-analytics-event="companion_filters_toggle">
           <span>{t("search.filters")}{activeFilters ? ` (${activeFilters})` : ""}</span>
           <span aria-hidden="true" className="text-sm font-normal text-muted">⌄</span>
         </summary>
@@ -93,24 +93,24 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         <form method="get" className="mt-3 grid grid-cols-2 gap-3">
           {hidden(["q", "group", "category", "sort"])}
           <label className="text-sm">{t("search.area")}
-            <select name="area" defaultValue={sp.area ?? ""}><option value="">{t("browse.allAreas")}</option>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
+            <select name="area" defaultValue={sp.area ?? ""} data-analytics-event="filter_area_select"><option value="">{t("browse.allAreas")}</option>{AREAS.map((a) => <option key={a}>{a}</option>)}</select>
           </label>
           <label className="text-sm">{t("search.language")}
-            <select name="language" defaultValue={sp.language ?? ""}><option value="">{t("browse.allLanguages")}</option>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select>
+            <select name="language" defaultValue={sp.language ?? ""} data-analytics-event="filter_language_select"><option value="">{t("browse.allLanguages")}</option>{LANGUAGES.map((l) => <option key={l}>{l}</option>)}</select>
           </label>
           <label className="text-sm">{t("search.age")}
-            <select name="age" defaultValue={sp.age ?? ""}><option value="">{t("search.anyAge")}</option>{AGE_BANDS.map((b) => <option key={b} value={b}>{b === "51-99" ? "51+" : b.replace("-", "–")}</option>)}</select>
+            <select name="age" defaultValue={sp.age ?? ""} data-analytics-event="filter_age_select"><option value="">{t("search.anyAge")}</option>{AGE_BANDS.map((b) => <option key={b} value={b}>{b === "51-99" ? "51+" : b.replace("-", "–")}</option>)}</select>
           </label>
           <label className="text-sm">{t("browse.maxPrice")}
             <input name="maxPrice" type="number" inputMode="numeric" min={200} step={50} placeholder={t("search.any")} defaultValue={sp.maxPrice ?? ""} />
           </label>
-          <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="today" value="1" defaultChecked={sp.today === "1"} className="h-5 w-5" /> {t("home.todayOnly")}</label>
-          <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="women" value="1" defaultChecked={sp.women === "1"} className="h-5 w-5" /> {t("browse.womenCompanions")}</label>
-          <button className="btn btn-primary col-span-2">{t("browse.apply")}</button>
+          <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="today" value="1" defaultChecked={sp.today === "1"} className="h-5 w-5" data-analytics-event="filter_today_toggle" /> {t("home.todayOnly")}</label>
+          <label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" name="women" value="1" defaultChecked={sp.women === "1"} className="h-5 w-5" data-analytics-event="filter_women_toggle" /> {t("browse.womenCompanions")}</label>
+          <button className="btn btn-primary col-span-2" data-analytics-event="companion_filter_apply">{t("browse.apply")}</button>
         </form>
         </div>
       </details>
-      {anything && <Link href="/companions" className="inline-block text-sm text-brand">{t("search.clear")}</Link>}
+      {anything && <Link href="/companions" className="inline-block text-sm text-brand" data-analytics-event="companion_filter_clear">{t("search.clear")}</Link>}
 
       {list.length === 0 ? (
         <div className="space-y-4">

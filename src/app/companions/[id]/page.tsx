@@ -108,7 +108,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         {me && (
           <form action={toggleFavoriteAction} className="shrink-0">
             <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite">{isFav ? t("pp.saved") : t("pp.save")}</button>
+            <button className="btn btn-ghost !min-h-0 !px-3 !py-1.5 text-sm" data-testid="favorite" data-analytics-event="favorite_toggle">{isFav ? t("pp.saved") : t("pp.save")}</button>
           </form>
         )}
       </div>
@@ -124,10 +124,10 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         {me ? (
           <form action={startConversationAction} className="flex-1">
             <input type="hidden" name="companionId" value={u.id} />
-            <button className="btn btn-secondary w-full" data-testid="message-btn">{t("msg.button")} {u.name}</button>
+            <button className="btn btn-secondary w-full" data-testid="message-btn" data-analytics-event="message_companion">{t("msg.button")} {u.name}</button>
           </form>
         ) : (
-          <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">{t("msg.button")} {u.name}</Link>
+          <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn" data-analytics-event="message_companion">{t("msg.button")} {u.name}</Link>
         )}
         <a href="#book" className="btn btn-primary flex-1" data-analytics-event="companion_book">{t("pp.book")} {u.name}</a>
       </div>
@@ -136,9 +136,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
           me ? (
             <form action={startConversationAction}>
               <input type="hidden" name="companionId" value={u.id} />
-              <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</button>
+              <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone" data-analytics-event="message_companion_mobile">{t("msg.button")}</button>
             </form>
-          ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone">{t("msg.button")}</Link>
+          ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone" data-analytics-event="message_companion_mobile">{t("msg.button")}</Link>
         } />
       <WhatWeCanDo p={p} lang={lang} t={t} />
       <ProfileDetails p={p} lang={lang} slots={p.slots} t={t} />

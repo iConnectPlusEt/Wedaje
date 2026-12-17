@@ -109,7 +109,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
 
   if (!editing) {
     return (
-      <form action={saveCompanionProfile} className="card" id="companion-signup-form">
+      <form action={saveCompanionProfile} className="card" id="companion-signup-form" data-analytics-form="companion_profile">
         <DraftSaver formId="companion-signup-form" />
         <PhotoInput name="photo" label={t("ph.face")} hint={t("ph.faceHint")} capture="user" required={needsPhoto} testId="companion-photo" texts={texts} remember />
         {bio(3)}
@@ -125,13 +125,13 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
             {text("interests", t("cf.interests"), p?.interests, "Art, Football")}
           </div>
         </details>
-        <SubmitButton label={t("cf.next")} pending={t("common.saving")} />
+        <SubmitButton label={t("cf.next")} pending={t("common.saving")} analyticsEvent="profile_save" />
       </form>
     );
   }
 
   return (
-    <form action={saveCompanionProfile} className="card" data-testid="companion-edit" id="companion-edit-form">
+    <form action={saveCompanionProfile} className="card" data-testid="companion-edit" id="companion-edit-form" data-analytics-form="companion_profile">
       <DraftSaver formId="companion-edit-form" />
       <input type="hidden" name="from" value="profile" />
       <Section title={t("cf.basics")}>
@@ -174,7 +174,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
             placeholder={t("cf.meetupPh")} />
         </div>
       </Section>
-      <SubmitButton label={t("cf.save")} pending={t("common.saving")} />
+        <SubmitButton label={t("cf.save")} pending={t("common.saving")} analyticsEvent="profile_save" />
     </form>
   );
 }

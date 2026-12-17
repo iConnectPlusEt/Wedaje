@@ -35,8 +35,8 @@ export function BrowseMode({ grid, slides, labels }: {
     <div data-testid="browse-mode">
       {total > 1 && (
         <div className="mb-2 flex gap-1 rounded-full bg-soft p-0.5 sm:mb-3 sm:p-1" role="group" aria-label={labels.focus}>
-          <button type="button" className={`${seg(mode === "grid")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "grid"} onClick={() => choose("grid")} data-testid="view-grid">{labels.grid}</button>
-          <button type="button" className={`${seg(mode === "focus")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "focus"} onClick={() => choose("focus")} data-testid="view-focus">{labels.focus}</button>
+          <button type="button" className={`${seg(mode === "grid")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "grid"} onClick={() => choose("grid")} data-testid="view-grid" data-analytics-event="companion_grid_view">{labels.grid}</button>
+          <button type="button" className={`${seg(mode === "focus")} !py-1 text-xs sm:!py-1.5 sm:text-sm`} aria-pressed={mode === "focus"} onClick={() => choose("focus")} data-testid="view-focus" data-analytics-event="companion_focus_view">{labels.focus}</button>
         </div>
       )}
 
@@ -46,9 +46,9 @@ export function BrowseMode({ grid, slides, labels }: {
           <p className="text-center text-xs text-muted">{labels.tapOpen}</p>
           {atLast && <p className="text-center text-sm text-muted" data-testid="focus-end">{labels.end}</p>}
           <div className="flex items-center justify-between gap-3">
-            <button type="button" className="btn btn-ghost flex-1" onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} data-testid="focus-back">‹ {labels.back}</button>
+            <button type="button" className="btn btn-ghost flex-1" onClick={() => setI((n) => Math.max(0, n - 1))} disabled={i === 0} data-testid="focus-back" data-analytics-event="companion_focus_back">‹ {labels.back}</button>
             <span className="shrink-0 text-sm font-semibold text-muted" data-testid="focus-counter">{labels.ofCount.replace("{n}", String(i + 1)).replace("{total}", String(total))}</span>
-            <button type="button" className="btn btn-primary flex-1" onClick={() => setI((n) => Math.min(total - 1, n + 1))} disabled={atLast} data-testid="focus-next">{labels.next} ›</button>
+            <button type="button" className="btn btn-primary flex-1" onClick={() => setI((n) => Math.min(total - 1, n + 1))} disabled={atLast} data-testid="focus-next" data-analytics-event="companion_focus_next">{labels.next} ›</button>
           </div>
         </div>
       ) : (

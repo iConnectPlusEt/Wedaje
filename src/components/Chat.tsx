@@ -164,14 +164,14 @@ export function Chat({
       {!readOnly && (
         <div className="mb-2 flex flex-wrap gap-2" data-testid="quick-replies">
           {(labels.quick ?? ["I'm on my way", "Running 10 minutes late", "I'm at the place"]).map((q) => (
-            <button key={q} type="button" className="rounded-full border border-line bg-white px-3 py-1.5 text-sm" onClick={() => setText(q)}>{q}</button>
+            <button key={q} type="button" className="rounded-full border border-line bg-white px-3 py-1.5 text-sm" onClick={() => setText(q)} data-analytics-event="chat_quick_reply">{q}</button>
           ))}
         </div>
       )}
       {!readOnly && (
-        <form onSubmit={send} className="flex gap-2">
+        <form onSubmit={send} className="flex gap-2" data-analytics-form="message">
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} aria-label="Message" placeholder="Write a message…" disabled={!ready} />
-          <button className="btn btn-primary" disabled={sending || !ready}>{labels.send}</button>
+          <button className="btn btn-primary" disabled={sending || !ready} data-analytics-event="chat_send">{labels.send}</button>
         </form>
       )}
     </div>

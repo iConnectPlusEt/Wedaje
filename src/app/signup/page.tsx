@@ -32,11 +32,11 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
           <legend className="label">{t("su.iWant")}</legend>
           <div className="grid grid-cols-2 gap-2">
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
-              <input type="radio" name="as" value="customer" defaultChecked={!companion} className="h-5 w-5" />
+              <input type="radio" name="as" value="customer" defaultChecked={!companion} className="h-5 w-5" data-analytics-event="signup_role_customer" />
               <span>{t("su.book")}</span>
             </label>
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
-              <input type="radio" name="as" value="companion" defaultChecked={companion} className="h-5 w-5" />
+              <input type="radio" name="as" value="companion" defaultChecked={companion} className="h-5 w-5" data-analytics-event="signup_role_companion" />
               <span>{t("su.be")}</span>
             </label>
           </div>
@@ -53,10 +53,10 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         </div>
         <PasswordInput id="password" name="password" label={t("su.password")} show={t("su.show")} autoComplete="new-password" />
         <p className="-mt-2 mb-3 text-xs muted">{t("su.passwordHelp")}</p>
-        <SubmitButton label={t("su.continue")} pending={t("common.sending")} />
+        <SubmitButton label={t("su.continue")} pending={t("common.sending")} analyticsEvent="signup_continue" />
         <p className="mt-3 text-center text-xs muted">{t("su.agree")} <Link href="/terms" className="underline">{t("legal.terms")}</Link> · <Link href="/privacy" className="underline">{t("legal.privacy")}</Link></p>
       </form>
-      <p className="mt-4 text-center"><Link href={`/login${back ? `?next=${encodeURIComponent(back)}` : ""}`} className="text-brand underline">{t("su.have")}</Link></p>
+      <p className="mt-4 text-center"><Link href={`/login${back ? `?next=${encodeURIComponent(back)}` : ""}`} className="text-brand underline" data-analytics-event="signup_have_account">{t("su.have")}</Link></p>
     </div>
   );
 }
