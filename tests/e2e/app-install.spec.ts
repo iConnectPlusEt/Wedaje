@@ -58,4 +58,13 @@ test.describe("installable app", () => {
     expect(await p.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
     await expect(p.getByTestId("install-card")).toHaveCount(0);
   });
+
+  test("Android users can open install instructions when Chrome has no install prompt", async ({ browser, baseURL }) => {
+    const p = await newPage(browser, baseURL!);
+    await p.addInitScript(() => Object.defineProperty(navigator, "userAgent", { configurable: true, value: `${navigator.userAgent} Android` }));
+    await p.goto("/");
+    await p.evaluate(() => window.dispatchEvent(new Event("wedaj:install")));
+    await expect(p.getByTestId("install-card")).toContainText("Install app");
+    await expect(p.getByTestId("install-button")).toHaveCount(0);
+  });
 });

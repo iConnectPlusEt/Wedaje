@@ -88,7 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </nav>
           <p>{t("ft.platonic")}</p>
         </footer>
-        <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios") }} />
+        <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios"), android: t("app.android") }} />
         <NativeApp />
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
         {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}

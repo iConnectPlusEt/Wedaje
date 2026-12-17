@@ -620,6 +620,7 @@ export const en = {
   "app.install": "Install",
   "app.later": "Not now",
   "app.ios": "Tap Share, then Add to Home Screen.",
+  "app.android": "In Chrome, tap ⋮ then Install app. If it isn't shown, choose Add to Home screen.",
   "app.installRow": "Install the Wedaj app",
   "simple.find": "Find a local friend",
   "ex.title": "What people book",

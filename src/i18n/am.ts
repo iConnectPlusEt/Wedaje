@@ -623,6 +623,7 @@ export const am: Partial<Record<DictKey, string>> = {
   "app.install": "ጫን",
   "app.later": "አሁን አይደለም",
   "app.ios": "Share ይጫኑ፣ ከዚያ Add to Home Screen።",
+  "app.android": "በChrome ውስጥ ⋮ ይጫኑና Install app ይምረጡ። ካልታየ Add to Home screen ይምረጡ።",
   "app.installRow": "የወዳጅ መተግበሪያን ጫን",
   "simple.find": "ወዳጅ ይፈልጉ",
   "ex.title": "ሰዎች የሚይዙት",
