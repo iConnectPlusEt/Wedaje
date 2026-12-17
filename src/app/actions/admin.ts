@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { audit, requireAdmin, isAdmin } from "@/lib/auth";
 import { adminPaymentAction } from "@/lib/bookings";
-import { deleteProfilePhoto, deleteVerificationImage } from "@/lib/adapters/id-check";
+import { deleteProfilePhoto, deleteVerificationImage, readProfilePhoto, storeProfilePhoto } from "@/lib/adapters/id-check";
 import { EscrowError } from "@/lib/escrow";
 import { makeVenueCode } from "@/lib/admin-setup";
 import { validLatLng } from "@/lib/geo";
@@ -157,6 +157,53 @@ export async function reviewPhotoAction(form: FormData) {
   }
   await audit(admin.id, approve ? "photo.approve" : "photo.reject", user.id);
   redirect(backTo(form));
+}
+
+/** Copy an already-approved photo to another approved companion account after an admin confirms they are the same person. */
+export async function copyApprovedPhotoAction(form: FormData) {
+  const admin = await requireAdmin();
+  const targetId = str(form, "userId");
+  const sourceId = str(form, "sourceId");
+  const back = backTo(form);
+  if (!targetId || !sourceId || targetId === sourceId || form.get("samePerson") !== "on") {
+    return backWith(back, "error", "Confirm that both approved accounts belong to the same person.");
+  }
+
+  const [source, target] = await Promise.all([
+    db.user.findUnique({ where: { id: sourceId }, select: { id: true, role: true, verificationStatus: true, photo: true, photoStatus: true, banned: true } }),
+    db.user.findUnique({ where: { id: targetId }, select: { id: true, role: true, verificationStatus: true, photo: true, pendingPhoto: true, banned: true } }),
+  ]);
+  if (!source || source.role !== "COMPANION" || source.verificationStatus !== "APPROVED" || source.photoStatus !== "APPROVED" || !source.photo || source.banned) {
+    return backWith(back, "error", "Choose an approved companion account with an approved photo.");
+  }
+  if (!target || target.role !== "COMPANION" || target.verificationStatus !== "APPROVED" || target.banned || target.photo || target.pendingPhoto) {
+    return backWith(back, "error", "This account is not eligible for a photo copy; check its approval and current photo first.");
+  }
+
+  const image = await readProfilePhoto(source.photo);
+  if (!image) return backWith(back, "error", "The approved source photo could not be read.");
+  let storedName: string | null = null;
+  let attached = false;
+  try {
+    const photoBytes = new Uint8Array(image.data.byteLength);
+    photoBytes.set(image.data);
+    storedName = await storeProfilePhoto(new File([photoBytes.buffer], "approved-profile-photo", { type: image.type }));
+    const updated = await db.user.updateMany({
+      where: { id: target.id, role: "COMPANION", verificationStatus: "APPROVED", banned: false, photo: null, pendingPhoto: null },
+      data: { photo: storedName, photoStatus: "APPROVED" },
+    });
+    if (updated.count !== 1) {
+      await deleteProfilePhoto(storedName).catch(() => {});
+      storedName = null;
+      return backWith(back, "error", "The target account changed before the photo could be connected. Refresh and check it again.");
+    }
+    attached = true;
+    await audit(admin.id, `photo.copy-approved-from:${source.id}`, target.id);
+  } catch (error) {
+    if (storedName && !attached) await deleteProfilePhoto(storedName).catch(() => {});
+    throw error;
+  }
+  return backWith(back, "notice", "The approved photo is now connected to this profile.");
 }
 
 /** The safety team looked at a member-added public place (busy, public, correctly pinned): lift the daytime-only limit. */

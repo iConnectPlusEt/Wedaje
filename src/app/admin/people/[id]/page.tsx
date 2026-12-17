@@ -1,7 +1,7 @@
 // Safety team: one person's full profile, their ID check, photos and history, with approve / not approve / ban.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { listingAction, profileDecisionAction, reviewPhotoAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
+import { copyApprovedPhotoAction, listingAction, profileDecisionAction, reviewPhotoAction, reviewVerificationAction, userAction } from "@/app/actions/admin";
 import { Avatar } from "@/components/Avatar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { isAdmin, requireAdmin } from "@/lib/auth";
@@ -57,6 +57,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     db.user.count({ where: { invitedById: id } }),
     u.invitedById ? db.user.findUnique({ where: { id: u.invitedById }, select: { id: true, name: true } }) : null,
   ]);
+  const photoSources = u.role === "COMPANION" && !u.photo && !u.pendingPhoto && u.verificationStatus === "APPROVED"
+    ? await db.user.findMany({
+        where: { id: { not: id }, role: "COMPANION", verificationStatus: "APPROVED", banned: false, photoStatus: "APPROVED", photo: { not: null } },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      })
+    : [];
   const back = `/admin/people/${u.id}`;
   const pending = u.verifications.find((v) => v.status === "PENDING");
   const status = u.banned ? "BANNED" : u.verificationStatus;
@@ -185,6 +192,31 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             <input type="hidden" name="back" value={back} />
             <button name="decision" value="approve" className={`${small} btn-primary`}>Approve photo</button>
             <button name="decision" value="reject" className={`${small} btn-danger`}>Reject photo</button>
+          </form>
+        </section>
+      )}
+
+      {photoSources.length > 0 && (
+        <section className="card space-y-3" data-testid="copy-approved-photo">
+          <div>
+            <h2 className="text-lg font-semibold">Connect an approved photo</h2>
+            <p className="text-sm text-muted">Use this only when both approved accounts belong to the same person. The copied photo stays approved and is stored without image metadata.</p>
+          </div>
+          <form action={copyApprovedPhotoAction} className="flex flex-wrap items-end gap-3">
+            <input type="hidden" name="userId" value={u.id} />
+            <input type="hidden" name="back" value={back} />
+            <label className="min-w-48 flex-1 text-sm">
+              Approved photo from
+              <select name="sourceId" required className="mt-1 w-full">
+                <option value="">Choose an account</option>
+                {photoSources.map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}
+              </select>
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="samePerson" required className="mt-1" />
+              <span>I confirmed these accounts belong to the same person.</span>
+            </label>
+            <button className={`${small} btn-primary`}>Connect photo</button>
           </form>
         </section>
       )}
