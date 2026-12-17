@@ -30,14 +30,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
         {back && <input type="hidden" name="next" value={back} />}
         <fieldset className="field">
           <legend className="label">{t("su.iWant")}</legend>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
               <input type="radio" name="as" value="customer" defaultChecked={!companion} className="h-5 w-5" data-analytics-event="signup_role_customer" />
-              <span>{t("su.book")}</span>
+              <span><strong className="block">{t("su.book")}</strong><span className="block text-xs text-muted">{t("su.bookHelp")}</span></span>
             </label>
             <label className="flex min-h-12 items-center gap-2 rounded-2xl border-2 border-line bg-white p-3 has-[:checked]:border-brand">
               <input type="radio" name="as" value="companion" defaultChecked={companion} className="h-5 w-5" data-analytics-event="signup_role_companion" />
-              <span>{t("su.be")}</span>
+              <span><strong className="block">{t("su.be")}</strong><span className="block text-xs text-muted">{t("su.beHelp")}</span></span>
             </label>
           </div>
         </fieldset>

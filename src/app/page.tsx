@@ -125,22 +125,22 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
         </ol>
       </section>
 
-      {/* Two ways in for anyone still unsure: ask for a suggestion, or become a local friend. */}
+      {/* Keep the customer and companion paths explicit and easy to tell apart. */}
       {shown.length > 0 && viewer?.role !== "COMPANION" && (
         <section className="mt-4 grid gap-4 sm:grid-cols-2" data-testid="home-doors">
-          <Link href="/request" className="card flex flex-col justify-between gap-3 hover:border-ink/30">
+          <Link href="/companions" className="card flex flex-col justify-between gap-3 hover:border-ink/30" data-analytics-event="home_find_friends">
             <span>
-              <strong className="block text-lg">{t("home5.doorVisitTitle")}</strong>
-              <span className="text-sm text-muted">{t("home5.doorVisitText")}</span>
+              <strong className="block text-lg">{t("home4.findTitle")}</strong>
+              <span className="text-sm text-muted">{t("home4.findText")}</span>
             </span>
-            <span className="font-semibold text-brand">{t("home5.doorVisitCta")} →</span>
+            <span className="font-semibold text-brand">{t("home4.findCta")} →</span>
           </Link>
-          <Link href="/earn" className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-white" data-analytics-event="home_earn">
+          <Link href="/earn" className="flex flex-col justify-between gap-3 rounded-[var(--radius-card)] bg-brand p-4 text-white" data-analytics-event="home_become_companion">
             <span>
-              <strong className="block text-lg">{t("home2.earnTitle")}</strong>
-              <span className="text-sm text-white/85">{t("home2.earnText")}</span>
+              <strong className="block text-lg">{t("home4.earnTitle")}</strong>
+              <span className="text-sm text-white/85">{t("home4.earnText")}</span>
             </span>
-            <span className="font-semibold">{t("home2.earnCta")} →</span>
+            <span className="font-semibold">{t("home4.earnCta")} →</span>
           </Link>
         </section>
       )}
