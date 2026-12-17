@@ -18,6 +18,16 @@ describe("earnings", () => {
     const t = totals([row("2026-12-01T10:00:00Z", 1000), row("2026-12-02T10:00:00Z", 500, { status: "ENDED_EARLY", hours: 1 }), row("2026-12-03T10:00:00Z", 900, { status: "CANCELLED" })]);
     expect(t).toEqual({ meetings: 2, hours: 3, earned: 1500, fees: 150, kept: 1350 });
   });
+  it("uses check-in and end times for counted hours after a meeting", () => {
+    const checkin = new Date("2026-12-01T10:15:00Z");
+    const t = totals([{
+      ...row("2026-12-01T10:00:00Z", 250, { hours: 2, status: "ENDED_EARLY" }),
+      customerCheckinAt: checkin,
+      companionCheckinAt: checkin,
+      endedAt: new Date("2026-12-01T10:45:00Z"),
+    }]);
+    expect(t).toEqual({ meetings: 1, hours: 0.5, earned: 250, fees: 25, kept: 225 });
+  });
   it("splits this week, this month, the 8-week series and fees owed vs paid", () => {
     const now = new Date("2026-12-07T10:00:00Z"); // Monday 7 Dec, Addis
     const s = earningsSummary([

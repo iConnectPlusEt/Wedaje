@@ -6,7 +6,7 @@ import { autoCompleteMeetings, companionFees } from "@/lib/bookings";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { earningsSummary, held, type Totals } from "@/lib/earnings";
-import { feeRate, wedajTelebirr } from "@/lib/fees";
+import { feeRate, hoursForEarnings, wedajTelebirr } from "@/lib/fees";
 import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
 
@@ -36,7 +36,7 @@ export default async function EarningsPage() {
     db.booking.findMany({
       where: { companionId: user.id, status: { in: ["COMPLETED", "ENDED_EARLY"] } },
       orderBy: { startAt: "desc" },
-      select: { id: true, startAt: true, hours: true, companionFee: true, wedajFee: true, feePaidAt: true, status: true, category: true, customer: { select: { name: true } } },
+      select: { id: true, startAt: true, hours: true, customerCheckinAt: true, companionCheckinAt: true, endedAt: true, companionFee: true, wedajFee: true, feePaidAt: true, status: true, category: true, customer: { select: { name: true } } },
     }),
     companionFees(user.id, now),
   ]);
@@ -97,7 +97,7 @@ export default async function EarningsPage() {
                 <Link href={`/bookings/${b.id}`} className="flex items-center justify-between gap-3 p-3 hover:bg-soft">
                   <span className="min-w-0">
                     <strong className="block truncate">{isCategory(b.category) ? CATEGORIES[b.category].label : b.category} with {b.customer.name.split(" ")[0]}</strong>
-                    <span className="block text-xs text-muted">{formatAddis(b.startAt)} · {b.hours} h{b.status === "ENDED_EARLY" ? " · ended early" : ""}</span>
+                    <span className="block text-xs text-muted">{formatAddis(b.startAt)} · {hoursForEarnings(b)} h counted{b.status === "ENDED_EARLY" ? " · ended early" : ""}</span>
                   </span>
                   <span className="shrink-0 text-right text-sm">
                     <strong className="block">{formatEtb(b.companionFee - b.wedajFee)}</strong>

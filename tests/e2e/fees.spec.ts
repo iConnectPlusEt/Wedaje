@@ -62,9 +62,13 @@ test.describe.serial("Wedaj fee (10% of completed meetings, paid by Telebirr)", 
     await expect(visitor.getByTestId("companion-Dawit")).toBeVisible();
   });
 
-  test("a meeting nobody ended counts as completed after 12 hours; 'Didn't happen' means no fee", async ({ browser, baseURL }) => {
+  test("only two check-ins auto-complete; a no-show can be reported without a fee", async ({ browser, baseURL }) => {
     const { abel, base } = await setup();
-    const old = await db.booking.create({ data: { ...base, companionId: abel.id, startAt: new Date(Date.now() - 20 * 3600_000), status: "PAID", companionFee: 900, total: 900, wedajFee: 90 } });
+    const oldStart = new Date(Date.now() - 20 * 3600_000);
+    const old = await db.booking.create({ data: {
+      ...base, companionId: abel.id, startAt: oldStart, status: "IN_PROGRESS", customerCheckinAt: oldStart, companionCheckinAt: oldStart,
+      companionFee: 900, total: 900, wedajFee: 90,
+    } });
     const recent = await db.booking.create({ data: { ...base, companionId: abel.id, startAt: new Date(Date.now() - 1 * 3600_000), status: "PAID", companionFee: 900, total: 900, wedajFee: 90 } });
 
     const sara = await newPage(browser, baseURL!);

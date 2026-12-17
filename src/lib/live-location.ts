@@ -58,11 +58,11 @@ export async function stopSharing(user: CurrentUser, bookingId: string) {
 export async function purgeOldLocations(now = new Date()) {
   const rows = await db.meetingLocation.findMany({ select: { id: true, bookingId: true, at: true } });
   if (!rows.length) return 0;
-  const bookings = await db.booking.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.bookingId))] } }, select: { id: true, startAt: true, hours: true } });
+  const bookings = await db.booking.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.bookingId))] } }, select: { id: true, startAt: true, hours: true, endedAt: true } });
   const byId = new Map(bookings.map((b) => [b.id, b]));
   const old = rows.filter((r) => {
     const b = byId.get(r.bookingId);
-    const end = b ? bookingEnd(b).getTime() : 0;
+    const end = b ? (b.endedAt ?? bookingEnd(b)).getTime() : 0;
     return now.getTime() > Math.max(end, r.at.getTime()) + KEEP_HOURS_AFTER_END * 3600_000;
   });
   if (old.length) await db.meetingLocation.deleteMany({ where: { id: { in: old.map((r) => r.id) } } });

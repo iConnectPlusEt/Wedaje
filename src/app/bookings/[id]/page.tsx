@@ -22,7 +22,7 @@ import { getT } from "@/i18n";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { paymentsMode } from "@/lib/config";
-import { canReportNotHappened } from "@/lib/fees";
+import { canReportNotHappened, companionFeeForTime, feeFor, hasBothCheckins, meetingDurationMs, meetingEnd as meetingClockEnd, meetingStart } from "@/lib/fees";
 import { photoUrl } from "@/lib/photos";
 import { Avatar } from "@/components/Avatar";
 import { LocationCheckin } from "@/components/LocationCheckin";
@@ -49,6 +49,13 @@ const REPORT_LABELS: Record<string, string> = {
   PAYMENT: "Payment problem",
   OTHER: "Something else",
 };
+
+function durationLabel(ms: number): string {
+  const minutes = Math.max(0, Math.round(ms / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? `${hours} h${rest ? ` ${rest} min` : ""}` : `${minutes} min`;
+}
 
 export default async function BookingPage({
   params,
@@ -91,6 +98,9 @@ export default async function BookingPage({
   const myLocation = isParty ? await db.meetingLocation.findUnique({ where: { bookingId_userId: { bookingId: b.id, userId: user.id } } }) : null;
   const iReviewed = b.reviews.some((r) => r.authorId === user.id);
   const now = new Date();
+  const estimatedCompanionFee = paymentsMode() === "off" && b.status === "IN_PROGRESS"
+    ? companionFeeForTime(b.companionFee, b.hours, meetingDurationMs(b, now))
+    : null;
   const halfwayDue = b.status === "IN_PROGRESS" && !b.safetyCheckinAt && now >= halfwayTime(b);
   const hid = <input type="hidden" name="bookingId" value={b.id} />;
   const minsLeft = b.expiresAt ? Math.max(0, Math.round((b.expiresAt.getTime() - now.getTime()) / 60000)) : null;
@@ -180,9 +190,11 @@ export default async function BookingPage({
         {b.note && <p><strong>Note:</strong> {b.note}</p>}
         {paymentsMode() === "off"
           ? <>
-              <p><strong>Price for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({b.hours} h), paid to {isCustomer ? b.companion.name : "you"} in person.</p>
-              {isCompanion && b.wedajFee > 0 && (
-                <p className="text-sm" data-testid="fee-split">You keep <strong>{formatEtb(b.companionFee - b.wedajFee)}</strong> · Wedaj fee {formatEtb(b.wedajFee)} (10%), owed once the meeting is completed.</p>
+              <p><strong>Price for this meeting:</strong> <strong>{formatEtb(b.companionFee)}</strong> ({ended && b.endedAt && hasBothCheckins(b) ? durationLabel(meetingDurationMs(b)) : `${b.hours} h`}), paid to {isCustomer ? b.companion.name : "you"} in person.</p>
+              {isCompanion && (b.wedajFee > 0 || estimatedCompanionFee != null) && (
+                <p className="text-sm" data-testid="fee-split">
+                  {estimatedCompanionFee != null ? <>So far: <strong>{formatEtb(estimatedCompanionFee)}</strong> for the time counted · estimated Wedaj fee {formatEtb(feeFor(estimatedCompanionFee))}.</> : <>You keep <strong>{formatEtb(b.companionFee - b.wedajFee)}</strong> · Wedaj fee {formatEtb(b.wedajFee)} (10%), owed once the meeting is completed.</>}
+                </p>
               )}
             </>
           : <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>}
@@ -339,7 +351,8 @@ export default async function BookingPage({
 
       {isParty && !payerAway && b.status === "IN_PROGRESS" && (
         <section className="card space-y-3">
-          <MeetingTimer endsAt={bookingEnd(b).toISOString()} labels={{ title: t("booking.inProgress"), remaining: t("booking.timeRemaining"), timeUp: t("booking.timeUp") }} />
+          <MeetingTimer startedAt={meetingStart(b).toISOString()} endsAt={meetingClockEnd(b).toISOString()} labels={{ title: t("booking.inProgress"), elapsed: t("booking.timeElapsed"), remaining: t("booking.timeRemaining"), timeUp: t("booking.timeUp") }} />
+          {paymentsMode() === "off" && <p className="text-sm muted" data-testid="time-billing-note">{t("booking.timeBillingNote")}</p>}
           {halfwayDue && (
             <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
               {hid}
@@ -377,7 +390,8 @@ export default async function BookingPage({
           <summary className="cursor-pointer font-semibold">The meeting didn&apos;t happen?</summary>
           <form action={notHappenedAction} className="mt-3 space-y-2">
             {hid}
-            <p className="text-sm muted">Tell us within 12 hours after the meeting time. Otherwise it counts as completed.</p>
+            <p className="text-sm muted">{t("booking.noShowWindow")}</p>
+            <p className="text-sm muted">{t("booking.noShowAuto")}</p>
             <select name="reason" defaultValue="The other person didn't come" aria-label="What happened">
               <option>The other person didn&apos;t come</option>
               <option>We agreed to cancel on the day</option>

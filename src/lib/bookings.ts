@@ -9,7 +9,7 @@ import { purgeOldLocations } from "./live-location";
 import { MISSED_CHECKIN_GRACE_MINUTES, REPORT_CATEGORIES } from "./constants";
 import { paymentsMode } from "./config";
 import { checkinProblem } from "./geo";
-import { feeFor, feeSummary, meetingEnd, shouldAutoComplete, canReportNotHappened } from "./fees";
+import { feeFor, feeSummary, meetingEnd, meetingStart, meetingDurationMs, companionFeeForTime, hasBothCheckins, shouldAutoComplete, canReportNotHappened } from "./fees";
 import type { CurrentUser } from "./auth";
 import { notifyBooking, notifySafetyAlert } from "./notify";
 import { isBlockedBetween } from "./blocks";
@@ -43,7 +43,9 @@ export function bookingEnd(b: { startAt: Date; hours: number }) {
 }
 
 export function halfwayTime(b: { startAt: Date; hours: number }) {
-  return addHours(b.startAt, b.hours / 2);
+  const start = meetingStart(b).getTime();
+  const end = meetingEnd(b).getTime();
+  return new Date(start + Math.max(0, end - start) / 2);
 }
 
 export async function requestBooking(
@@ -211,10 +213,21 @@ export async function checkIn(user: CurrentUser, bookingId: string, proof: strin
   if (problem) throw new BookingError(problem);
   const opens = addHours(b.startAt, -0.5);
   if (now < opens) throw new BookingError("Check-in opens 30 minutes before the start time.");
-  if (now > bookingEnd(b)) throw new BookingError("This booking's time has passed.");
+  const endAt = meetingEnd(b);
+  if (now >= endAt) throw new BookingError("This booking's time has passed.");
+  const previousCheckin = isCustomer ? b.customerCheckinAt : b.companionCheckinAt;
+  if (previousCheckin) throw new BookingError("You're already checked in.");
   const data = isCustomer ? { customerCheckinAt: b.customerCheckinAt ?? now } : { companionCheckinAt: b.companionCheckinAt ?? now };
-  const bothIn = (isCustomer ? true : !!b.customerCheckinAt) && (isCompanion ? true : !!b.companionCheckinAt);
-  await db.booking.update({ where: { id: b.id }, data: { ...data, status: bothIn ? "IN_PROGRESS" : b.status } });
+  const updated = await db.booking.updateMany({
+    where: { id: b.id, status: b.status, [isCustomer ? "customerCheckinAt" : "companionCheckinAt"]: null },
+    data,
+  });
+  if (!updated.count) throw new BookingError("This booking has already changed. Refresh and check its status.");
+  // Re-read after the atomic check-in so simultaneous arrivals can't overwrite each other's status update.
+  const checked = await db.booking.findUniqueOrThrow({ where: { id: b.id }, select: { status: true, customerCheckinAt: true, companionCheckinAt: true } });
+  if (checked.status === "PAID" && checked.customerCheckinAt && checked.companionCheckinAt) {
+    await db.booking.updateMany({ where: { id: b.id, status: "PAID", customerCheckinAt: { not: null }, companionCheckinAt: { not: null } }, data: { status: "IN_PROGRESS" } });
+  }
 }
 
 export async function safetyOk(user: CurrentUser, bookingId: string, now = new Date()) {
@@ -247,8 +260,20 @@ export async function endMeeting(user: CurrentUser, bookingId: string, now = new
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id && b.customerId !== user.id) throw new BookingError("Not your booking.");
   if (b.status !== "IN_PROGRESS") throw new BookingError("Both people need to check in before the meeting can end.");
-  const early = now < bookingEnd(b);
-  await db.booking.update({ where: { id: b.id }, data: { status: early ? "ENDED_EARLY" : "COMPLETED", endedAt: now, endedById: user.id } });
+  const endedEarly = now < meetingEnd(b);
+  const data = {
+    status: endedEarly ? "ENDED_EARLY" : "COMPLETED",
+    endedAt: now,
+    endedById: user.id,
+    // In the current in-person pilot, charge only for the time counted by the meeting clock.
+    // Online payments remain at their captured booking amount because provider refunds are separate.
+    ...(!b.payment ? (() => {
+      const companionFee = companionFeeForTime(b.companionFee, b.hours, meetingDurationMs(b, now));
+      return { companionFee, wedajFee: feeFor(companionFee), total: companionFee + b.serviceFee + b.transportFee };
+    })() : {}),
+  };
+  const ended = await db.booking.updateMany({ where: { id: b.id, status: "IN_PROGRESS", endedAt: null }, data });
+  if (!ended.count) throw new BookingError("This meeting has already ended.");
   if (b.payment) await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
 }
 
@@ -293,15 +318,32 @@ export async function sweepMissedCheckins(now = new Date()) {
   }
 }
 
-/** Meetings nobody ended or reported count as completed 12 hours after they were due to end (so the fee is owed). */
+/** Meetings with two check-ins auto-complete after 12 hours. Unstarted no-shows are cancelled without a fee. */
 export async function autoCompleteMeetings(now = new Date()) {
   const open = await db.booking.findMany({
     where: { status: { in: ["PAID", "IN_PROGRESS"] }, startAt: { lt: now } },
     include: { payment: true },
   });
   for (const b of open.filter((x) => shouldAutoComplete(x, now))) {
-    await db.booking.update({ where: { id: b.id }, data: { status: "COMPLETED", endedAt: meetingEnd(b) } });
-    if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+    const endedAt = meetingEnd(b);
+    const data = {
+      status: "COMPLETED",
+      endedAt,
+      ...(!b.payment ? (() => {
+        const companionFee = companionFeeForTime(b.companionFee, b.hours, meetingDurationMs(b, endedAt));
+        return { companionFee, wedajFee: feeFor(companionFee), total: companionFee + b.serviceFee + b.transportFee };
+      })() : {}),
+    };
+    const completed = await db.booking.updateMany({ where: { id: b.id, status: b.status, endedAt: null }, data });
+    if (completed.count && b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+  }
+
+  for (const b of open.filter((x) => x.status === "PAID" && !hasBothCheckins(x) && now.getTime() > bookingEnd(x).getTime() + 12 * 3_600_000)) {
+    const cancelled = await db.booking.updateMany({
+      where: { id: b.id, status: "PAID", endedAt: null, customerCheckinAt: b.customerCheckinAt, companionCheckinAt: b.companionCheckinAt },
+      data: { status: "CANCELLED", endedAt: now, cancelReason: "No meeting check-in was completed." },
+    });
+    if (cancelled.count && b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
   }
 }
 

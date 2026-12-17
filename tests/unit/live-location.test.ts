@@ -6,7 +6,7 @@ const b = { startAt: start, hours: 2, status: "IN_PROGRESS" };
 const at = (min: number) => new Date(start.getTime() + min * 60_000);
 
 describe("live location rules", () => {
-  it("works only from 30 min before to 15 min after the meeting", () => {
+  it("works only from 30 min before to 15 min after the scheduled meeting end", () => {
     expect(locationAllowed(b, at(-31))).toMatch(/starts 30 minutes/);
     expect(locationAllowed(b, at(-29))).toBeNull();
     expect(locationAllowed(b, at(134))).toBeNull();
