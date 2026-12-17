@@ -38,8 +38,21 @@ export function PushToggle({ publicKey, labels }: {
     }
     if (Notification.permission === "denied") return setState("blocked");
     navigator.serviceWorker.register("/sw.js")
-      .then((reg) => reg.pushManager.getSubscription())
-      .then((sub) => setState(sub ? "on" : "off"))
+      .then(async (reg) => {
+        const sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          setState("off");
+          return;
+        }
+        // A phone can be shared. Re-associate its browser subscription with the account
+        // currently signed in, instead of leaving notifications attached to a prior user.
+        const res = await fetch("/api/push", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sub.toJSON()),
+        });
+        setState(res.ok ? "on" : "off");
+      })
       .catch(() => setState("off"));
   }, []);
 

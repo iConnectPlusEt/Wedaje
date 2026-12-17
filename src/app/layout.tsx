@@ -13,6 +13,7 @@ import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
 import { siteUrl } from "@/lib/site";
 import { ProfileCompletionPrompt } from "@/components/ProfileCompletionPrompt";
+import { VercelAnalytics } from "@/components/VercelAnalytics";
 
 
 export const SITE_URL = siteUrl();
@@ -27,6 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "Wedaj",
+    referrer: "strict-origin-when-cross-origin",
     appleWebApp: { capable: true, title: "Wedaj", statusBarStyle: "default" },
     title: { default: title, template: am ? "%s | ወዳጅ" : "%s | Wedaj" },
     description,
@@ -92,6 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <NativeApp />
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
         {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
+        <VercelAnalytics />
       </body>
     </html>
   );

@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy policy"
-      updated="21 November 2026"
+      updated="17 December 2026"
       amharic="የመታወቂያ ፎቶዎችዎን እና ሰልፊዎን የወዳጅ የደህንነት ቡድን ብቻ ያያቸዋል፤ ከማረጋገጫ በኋላ እንሰርዛቸዋለን። ስልክ ቁጥርዎ ለሌሎች አይታይም። መረጃዎ እንዲሰረዝ በማንኛውም ጊዜ መጠየቅ ይችላሉ።"
       sections={[
         { h: "What we collect and why", items: [
@@ -16,6 +16,7 @@ export default function PrivacyPage() {
           <><strong>Profile (local friends):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
           <><strong>Messages and bookings:</strong> to arrange meetings, screened automatically for contact details and risky requests.</>,
           <><strong>Location:</strong> only when you check in at a meeting, press SOS or &quot;I need to leave&quot;, or turn on live location for a meeting. For live location we keep only your latest point, never a route. Your trusted contact (through your share link) and, after an alert, the safety team can see it; the other person in the meeting cannot. It is deleted 12 hours after the meeting.</>,
+          <><strong>Site analytics:</strong> Vercel Web Analytics measures page visits and broad device, browser and regional trends so we can improve Wedaj. It uses aggregated, anonymous data without advertising cookies. We remove query strings and identifiers from page paths and do not send message text, contact details, profile data or precise location to analytics.</>,
         ] },
         { h: "Who can see it", items: [
           "Your phone number and email are never shown to other members.",
