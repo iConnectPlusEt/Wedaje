@@ -1,5 +1,6 @@
 // ID verification. The MVP stores the ID photo and selfie privately and an admin reviews them by hand.
-// Files are deleted as soon as the review is done; only the result is kept.
+// ID documents with explicit retention consent stay private until the account is deleted.
+// Older submissions without that consent are deleted as soon as the review is done.
 //
 // Storage: Neon Object Storage (a private, S3-compatible bucket) when its endpoint and credentials (see storageSettings)
 // are present; otherwise a local folder for development and tests.

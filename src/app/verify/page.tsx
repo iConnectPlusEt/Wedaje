@@ -77,6 +77,10 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
           <input type="checkbox" name="idConsent" required className="mt-1 h-5 w-5" />
           <span>{t("vf.consent")} <a href="/privacy" className="underline" target="_blank">{t("legal.privacy")}</a></span>
         </label>
+        <label className="field flex items-start gap-2 text-sm" data-testid="id-retention-consent">
+          <input type="checkbox" name="retainIdConsent" className="mt-1 h-5 w-5" />
+          <span>{t("vf.retainConsent")}</span>
+        </label>
         <input type="hidden" name="idType" value="FAYDA" />
         <SubmitButton label={t("vf.send")} pending={t("common.sending")} />
       </form>

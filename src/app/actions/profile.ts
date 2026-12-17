@@ -26,7 +26,7 @@ export async function submitVerification(form: FormData) {
   const gender = ["FEMALE", "MALE"].includes(str(form, "gender")) ? str(form, "gender") : user.gender;
   const dob = parseBirthDate(str(form, "birthDate"));
   if ("error" in dob) return backWith(here, "error", dob.error);
-  if (form.get("idConsent") !== "on") return backWith(here, "error", "Please agree to how we check and delete your ID photos.");
+  if (form.get("idConsent") !== "on") return backWith(here, "error", "Please agree to how the safety team checks your ID photos.");
   let idImage: string, selfie: string;
   try {
     idImage = await storeVerificationImage(idFile as File);
@@ -35,7 +35,7 @@ export async function submitVerification(form: FormData) {
     return backWith(here, "error", (e as Error).message);
   }
   await db.$transaction([
-    db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType, liveCode: liveCodeToSave(user.id, str(form, "liveCode")) } }),
+    db.verification.create({ data: { userId: user.id, idImage: idImage!, selfie: selfie!, idType, ...(form.get("retainIdConsent") === "on" ? { retentionConsentAt: new Date() } : {}), liveCode: liveCodeToSave(user.id, str(form, "liveCode")) } }),
     db.user.update({ where: { id: user.id }, data: { verificationStatus: "PENDING", gender, birthDate: dob.date, ...(trustedContact ? { trustedContact } : {}) } }),
   ]);
   redirect(here);

@@ -114,7 +114,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 </a>
               ))}
             </div>
-            <p className="text-sm text-muted">The images are deleted when you decide. Opening them is logged.</p>
+            <p className="text-sm text-muted">Images submitted under the previous consent are deleted after this decision. Newly consented images are kept privately until account deletion. Opening an image is logged.</p>
             <form action={reviewVerificationAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="verificationId" value={pending.id} />
               <input type="hidden" name="back" value={back} />
@@ -286,6 +286,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             {u.verifications.filter((v) => v.status !== "PENDING").map((v) => (
               <li key={v.id} className="border-t border-line py-2 first:border-0">
                 {formatAddis(v.createdAt)}: {v.status === "APPROVED" ? "approved" : "not approved"}{v.reviewedAt ? ` on ${formatAddis(v.reviewedAt)}` : ""}{v.note ? `. Note: ${v.note}` : ""}
+                {v.idImage || v.selfie ? <div className="mt-2 flex flex-wrap gap-3"><span className="text-xs text-muted">Retained with consent</span>{v.idImage && <a className="text-brand underline" href={`/api/admin/verification-image/${v.idImage}`} target="_blank" rel="noreferrer">Open {v.idType === "PASSPORT" ? "passport" : "Fayda ID"}</a>}{v.selfie && <a className="text-brand underline" href={`/api/admin/verification-image/${v.selfie}`} target="_blank" rel="noreferrer">Open selfie</a>}</div> : <p className="text-xs text-muted">Images were removed under the consent given at submission.</p>}
               </li>
             ))}
           </ul>

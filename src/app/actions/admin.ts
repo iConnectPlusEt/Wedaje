@@ -33,12 +33,15 @@ export async function reviewVerificationAction(form: FormData) {
   const v = await db.verification.findUnique({ where: { id: str(form, "verificationId") } });
   if (!v || v.status !== "PENDING") return backWith("/admin", "error", "That application was already reviewed.");
   const approve = str(form, "decision") === "approve";
-  await deleteVerificationImage(v.idImage);
-  await deleteVerificationImage(v.selfie);
+  // Submissions made before retention consent was introduced keep their original delete-after-review promise.
+  if (!v.retentionConsentAt) {
+    await deleteVerificationImage(v.idImage);
+    await deleteVerificationImage(v.selfie);
+  }
   await db.$transaction([
     db.verification.update({
       where: { id: v.id },
-      data: { status: approve ? "APPROVED" : "REJECTED", reviewerId: admin.id, reviewedAt: new Date(), idImage: null, selfie: null, note: str(form, "note") || null },
+      data: { status: approve ? "APPROVED" : "REJECTED", reviewerId: admin.id, reviewedAt: new Date(), ...(!v.retentionConsentAt ? { idImage: null, selfie: null } : {}), note: str(form, "note") || null },
     }),
     db.user.update({ where: { id: v.userId }, data: { verificationStatus: approve ? "APPROVED" : "REJECTED" } }),
   ]);
@@ -281,7 +284,7 @@ export async function markConciergeHandledAction(form: FormData) {
 /**
  * Approve or reject a person's profile from the People page.
  * Approving without an ID check needs the admin to confirm they checked the person another way (in person, a video call).
- * Rejecting also closes any ID check waiting for them (its images are deleted) and hides a local friend from search.
+ * Rejecting also closes any ID check waiting for them and hides a local friend from search.
  */
 export async function profileDecisionAction(form: FormData) {
   const admin = await requireAdmin();
@@ -297,9 +300,11 @@ export async function profileDecisionAction(form: FormData) {
     await db.user.update({ where: { id: user.id }, data: { verificationStatus: "APPROVED" } });
   } else {
     if (pending) {
-      await deleteVerificationImage(pending.idImage);
-      await deleteVerificationImage(pending.selfie);
-      await db.verification.update({ where: { id: pending.id }, data: { status: "REJECTED", reviewerId: admin.id, reviewedAt: new Date(), idImage: null, selfie: null, note } });
+      if (!pending.retentionConsentAt) {
+        await deleteVerificationImage(pending.idImage);
+        await deleteVerificationImage(pending.selfie);
+      }
+      await db.verification.update({ where: { id: pending.id }, data: { status: "REJECTED", reviewerId: admin.id, reviewedAt: new Date(), ...(!pending.retentionConsentAt ? { idImage: null, selfie: null } : {}), note } });
     }
     await db.user.update({ where: { id: user.id }, data: { verificationStatus: "REJECTED" } });
   }
