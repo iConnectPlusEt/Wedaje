@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
+import { trackProductEvent } from "@/components/ProductTelemetry";
 
 type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -39,7 +40,8 @@ export function InstallApp({ labels }: { labels: { title: string; text: string; 
   async function install() {
     if (!prompt) return;
     await prompt.prompt();
-    await prompt.userChoice.catch(() => null);
+    const choice = await prompt.userChoice.catch(() => null);
+    if (choice?.outcome === "accepted") trackProductEvent("install_accept", "install_app");
     setPrompt(null);
     setHidden(true);
   }

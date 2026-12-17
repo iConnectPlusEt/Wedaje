@@ -14,6 +14,7 @@ import { DEMO_MODE, paymentsMode } from "@/lib/config";
 import { siteUrl } from "@/lib/site";
 import { ProfileCompletionPrompt } from "@/components/ProfileCompletionPrompt";
 import { VercelAnalytics } from "@/components/VercelAnalytics";
+import { ProductTelemetry } from "@/components/ProductTelemetry";
 
 
 export const SITE_URL = siteUrl();
@@ -95,6 +96,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
         {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
         <VercelAnalytics />
+        <ProductTelemetry />
       </body>
     </html>
   );

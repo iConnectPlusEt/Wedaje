@@ -99,7 +99,7 @@ export default async function ProfilePage() {
       {p ? (
         <CompanionForm p={p} name={user.name} lang={lang} needsPhoto={false} editing t={t} birthDate={user.birthDate?.toISOString().slice(0, 10)} />
       ) : (
-        <form action={saveBasicProfileAction} className="card">
+        <form action={saveBasicProfileAction} className="card" data-analytics-form="profile">
           <PhotoInput name="photo" label={t("pf.changePhoto")} hint={t("pf.customerPhotoHint")} capture="user" required={false} testId="basic-photo" texts={texts} />
           <div className="field">
             <label className="label" htmlFor="name">{t("su.name")}</label>

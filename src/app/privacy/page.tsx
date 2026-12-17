@@ -16,7 +16,7 @@ export default function PrivacyPage() {
           <><strong>Profile (local friends):</strong> photos, description, activities, areas, price and free times, shown to customers.</>,
           <><strong>Messages and bookings:</strong> to arrange meetings, screened automatically for contact details and risky requests.</>,
           <><strong>Location:</strong> only when you check in at a meeting, press SOS or &quot;I need to leave&quot;, or turn on live location for a meeting. For live location we keep only your latest point, never a route. Your trusted contact (through your share link) and, after an alert, the safety team can see it; the other person in the meeting cannot. It is deleted 12 hours after the meeting.</>,
-          <><strong>Site analytics:</strong> Vercel Web Analytics measures page visits and broad device, browser and regional trends so we can improve Wedaj. It uses aggregated, anonymous data without advertising cookies. We remove query strings and identifiers from page paths and do not send message text, contact details, profile data or precise location to analytics.</>,
+          <><strong>Product analytics:</strong> We use Vercel Web Analytics for page views and Wedaj analytics for screen visits, button categories, form progress, validation failures, repeated clicks and forms left open for 90 seconds. We store a short-lived session key and a one-way account hash so we can compare aggregate funnels. We keep these events for 90 days. They never include typed fields, message text, names, contact details, booking details or precise location. Query strings and identifiers are removed from page paths.</>,
         ] },
         { h: "Who can see it", items: [
           "Your phone number and email are never shown to other members.",

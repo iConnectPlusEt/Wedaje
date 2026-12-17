@@ -24,7 +24,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <h1 className="mb-1 text-2xl font-bold">{companion ? t("su.titleCompanion") : t("su.title")}</h1>
       <p className="mb-4 muted">{companion ? t("su.subCompanion") : t("su.sub")}</p>
       {inviter && <p className="mb-3 rounded-2xl bg-brand-soft px-4 py-3 text-sm font-medium text-brand-dark" data-testid="invited-by">{t("inv.invitedBy").replace("{name}", inviter.name)}</p>}
-      <form action={signupStart} className="card" id="signup-form">
+      <form action={signupStart} className="card" id="signup-form" data-analytics-form="signup">
         {inviter && <input type="hidden" name="invite" value={normalizeInvite(invite)!} />}
         <DraftSaver formId="signup-form" resumeMessage={t("su.resumeDraft")} />
         {back && <input type="hidden" name="next" value={back} />}

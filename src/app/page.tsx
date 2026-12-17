@@ -62,14 +62,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
       </header>
 
       <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-1 pt-0 backdrop-blur-xl sm:pb-3 sm:pt-1" data-testid="home-search">
-        <form action="/companions" method="get" role="search" className="relative">
+        <form action="/companions" method="get" role="search" className="relative" data-analytics-form="search">
           <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
           <input name="q" type="search" placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
             className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
         </form>
         <nav aria-label="Activities" className="scroll-row -mx-4 mt-1 flex gap-2 overflow-x-auto px-4 sm:mt-3" data-testid="home-groups">
           {QUICK.map((k) => (
-            <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`}>
+            <Link key={k} href={`/companions?category=${k}`} className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-testid={`quick-${k}`} data-analytics-event="home_activity">
               {t(`quick.${k}`)}
             </Link>
           ))}

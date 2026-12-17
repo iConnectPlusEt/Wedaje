@@ -126,6 +126,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
       <div className="flex flex-wrap gap-2">
         <Link href="/admin/people" className="btn btn-primary !min-h-0 !py-2" data-testid="people-link">People: see and approve sign-ups</Link>
+        <Link href="/admin/analytics" className="btn btn-secondary !min-h-0 !py-2" data-testid="product-analytics-link">User analytics</Link>
         <Link href="#overview" className="btn btn-ghost !min-h-0 !py-2">How Wedaj is doing</Link>
       </div>
 

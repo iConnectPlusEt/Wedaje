@@ -129,7 +129,7 @@ export default async function CompanionPage({ params, searchParams }: { params: 
         ) : (
           <Link href={signupHref} className="btn btn-secondary flex-1" data-testid="message-btn">{t("msg.button")} {u.name}</Link>
         )}
-        <a href="#book" className="btn btn-primary flex-1">{t("pp.book")} {u.name}</a>
+        <a href="#book" className="btn btn-primary flex-1" data-analytics-event="companion_book">{t("pp.book")} {u.name}</a>
       </div>
       <BookBar label={t("pp.book")} rate={p.hourlyRate} lang={lang} perHour={t("tile.hr")}
         message={

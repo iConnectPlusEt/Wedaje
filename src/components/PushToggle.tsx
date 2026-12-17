@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { disableNativePush, enableNativePush, isNativeApp, nativePushState } from "@/lib/native-client";
+import { trackProductEvent } from "@/components/ProductTelemetry";
 
 type State = "loading" | "unsupported" | "ios" | "blocked" | "off" | "on" | "busy";
 
@@ -59,7 +60,9 @@ export function PushToggle({ publicKey, labels }: {
   async function turnOn() {
     setState("busy");
     if (native) {
-      setState(await enableNativePush());
+      const result = await enableNativePush();
+      setState(result);
+      if (result === "on") trackProductEvent("push_on");
       return;
     }
     try {
@@ -70,6 +73,7 @@ export function PushToggle({ publicKey, labels }: {
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }));
       const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
       setState(res.ok ? "on" : "off");
+      if (res.ok) trackProductEvent("push_on");
     } catch {
       setState("off");
     }
@@ -80,6 +84,7 @@ export function PushToggle({ publicKey, labels }: {
     if (native) {
       await disableNativePush();
       setState("off");
+      trackProductEvent("push_off");
       return;
     }
     try {
@@ -89,6 +94,7 @@ export function PushToggle({ publicKey, labels }: {
       await sub?.unsubscribe();
     } catch { /* ignore */ }
     setState("off");
+    trackProductEvent("push_off");
   }
 
   if (state === "loading") return <div className="h-11" aria-hidden="true" />;
@@ -99,13 +105,13 @@ export function PushToggle({ publicKey, labels }: {
     return (
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm font-medium text-brand" data-testid="push-on"><Icon name="bell" className="mr-1.5 inline" />{labels.on}</span>
-        <button type="button" onClick={turnOff} className="text-sm text-muted underline">{labels.turnOff}</button>
+      <button type="button" onClick={turnOff} className="text-sm text-muted underline" data-analytics-event="notification_disable">{labels.turnOff}</button>
       </div>
     );
   }
   return (
     <div className="space-y-1.5">
-      <button type="button" onClick={turnOn} disabled={state === "busy"} className="btn btn-secondary w-full" data-testid="push-on-button">
+      <button type="button" onClick={turnOn} disabled={state === "busy"} className="btn btn-secondary w-full" data-testid="push-on-button" data-analytics-event="notification_enable">
         <Icon name="bell" />{labels.turnOn}
       </button>
       {labels.hint && <p className="text-xs muted">{labels.hint}</p>}

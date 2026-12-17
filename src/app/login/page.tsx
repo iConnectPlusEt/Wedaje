@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto max-w-md">
       <h1 className="mb-4 text-2xl font-bold">{t("auth.loginTitle")}</h1>
-      <form action={login} className="card">
+      <form action={login} className="card" data-analytics-form="login">
         <input type="hidden" name="next" value={next ?? "/dashboard"} />
         <div className="field">
           <label className="label" htmlFor="contact">{t("auth.phoneOrEmail")}</label>

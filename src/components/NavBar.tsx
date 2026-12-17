@@ -20,7 +20,7 @@ export async function NavBar() {
           <span className="hidden font-[family-name:var(--font-ethiopic)] text-xs font-bold text-brand min-[420px]:inline">ወዳጅ</span>
         </Link>
         <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
-          <Link className={link} href="/companions">{t("nav.browse")}</Link>
+          <Link className={link} href="/companions" data-analytics-event="nav_browse">{t("nav.browse")}</Link>
           <Link className={link} href="/earn">{t("earn.nav")}</Link>
           {user && <Link className={link} href="/messages">{t("msg.tab")}<UnreadBadge /></Link>}
           {user && <Link className={link} href="/dashboard">{t("nav.dashboard")}</Link>}
@@ -33,7 +33,7 @@ export async function NavBar() {
         {!user && (
           <>
             <Link className="whitespace-nowrap px-1.5 py-2 text-sm font-medium text-brand" href="/login">{t("nav.login")}</Link>
-            <Link className="inline-flex whitespace-nowrap rounded-[var(--radius-stock)] bg-brand px-4 py-2 text-sm font-semibold text-white" href="/signup">{t("nav.signup")}</Link>
+            <Link className="inline-flex whitespace-nowrap rounded-[var(--radius-stock)] bg-brand px-4 py-2 text-sm font-semibold text-white" href="/signup" data-analytics-event="nav_signup">{t("nav.signup")}</Link>
           </>
         )}
       </div>

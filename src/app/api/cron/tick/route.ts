@@ -7,6 +7,7 @@ import { sendPending } from "@/lib/notify";
 import { purgeGuestPhones } from "@/lib/guests";
 import { derivedSecret, sameSecret } from "@/lib/secret-box";
 import { isGithubTickToken } from "@/lib/github-oidc";
+import { purgeOldProductEvents } from "@/lib/product-analytics";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,6 @@ export async function POST(req: Request) {
   await sweepMissedCheckins();
   const sent = await sendPending();
   const guestPhonesCleared = await purgeGuestPhones();
-  return NextResponse.json({ ok: true, ...sent, guestPhonesCleared });
+  const productEventsPurged = await purgeOldProductEvents().catch(() => 0);
+  return NextResponse.json({ ok: true, ...sent, guestPhonesCleared, productEventsPurged });
 }

@@ -322,6 +322,25 @@ model AuditLog {
   createdAt DateTime @default(now())
 }
 
+/// Privacy-safe product usage events. Stores pseudonymous account/session keys and never form contents.
+model ProductEvent {
+  id         String   @id @default(cuid())
+  sessionKey String
+  userKey    String?
+  event      String
+  route      String
+  target     String?
+  device     String
+  durationMs Int?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([event, createdAt])
+  @@index([route, createdAt])
+  @@index([target, createdAt])
+  @@index([sessionKey, createdAt])
+}
+
 /// "Tell us what you need": requests for activities or times nobody offers yet, matched by hand.
 model ConciergeRequest {
   id        String    @id @default(cuid())

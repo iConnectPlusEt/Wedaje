@@ -76,7 +76,7 @@ export function BookingStepper(p: StepperProps) {
   const choice = (on: boolean) => `w-full rounded-2xl border-2 bg-white p-3 text-left ${on ? "border-brand" : "border-line"}`;
 
   return (
-    <form action={p.action} onSubmit={p.previewMode ? (event) => event.preventDefault() : undefined} className="card space-y-4" data-testid="booking-stepper">
+    <form action={p.action} onSubmit={p.previewMode ? (event) => event.preventDefault() : undefined} className="card space-y-4" data-testid="booking-stepper" data-analytics-form="booking">
       {!p.previewMode && <>
         <input type="hidden" name="companionId" value={p.companionId} />
         <input type="hidden" name="category" value={activity} />
@@ -107,7 +107,7 @@ export function BookingStepper(p: StepperProps) {
               </summary>
               <div className="grid gap-2 pb-3 sm:grid-cols-2">
           {group.activities.map((a) => (
-                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} onClick={() => { setActivity(a.key); setHours(a.minHours); }}>
+                  <button key={a.key} type="button" aria-pressed={a.key === activity} className={choice(a.key === activity)} data-analytics-event="booking_activity" onClick={() => { setActivity(a.key); setHours(a.minHours); }}>
                     <strong className="block">{a.label}</strong>
                     <span className="text-sm muted">{a.detail} · {a.minHours}+ h</span>
                   </button>
@@ -288,9 +288,9 @@ export function BookingStepper(p: StepperProps) {
       )}
 
       <div className="flex gap-2">
-        {step > 1 && <button type="button" className="btn btn-ghost" onClick={() => setStep(step - 1)}>{p.labels.back}</button>}
+        {step > 1 && <button type="button" className="btn btn-ghost" data-analytics-event="booking_back" onClick={() => setStep(step - 1)}>{p.labels.back}</button>}
         {step < names.length ? (
-          <button type="button" className="btn btn-primary flex-1" disabled={!canNext} onClick={() => setStep(step + 1)} data-testid="step-next">{p.labels.next}</button>
+          <button type="button" className="btn btn-primary flex-1" disabled={!canNext} onClick={() => setStep(step + 1)} data-testid="step-next" data-analytics-event="booking_next">{p.labels.next}</button>
         ) : p.previewMode ? (
           <div className="flex-1 space-y-2">
             <Link href={continueHref} className="btn btn-primary w-full" data-testid="booking-preview-continue">
@@ -300,7 +300,7 @@ export function BookingStepper(p: StepperProps) {
             {p.loginHref && <Link href={loginHref} className="block text-center text-sm text-brand underline" data-testid="booking-preview-login">{p.labels.loginLabel}</Link>}
           </div>
         ) : (
-          <button className="btn btn-primary flex-1">{p.labels.send}</button>
+          <button className="btn btn-primary flex-1" data-analytics-event="booking_submit">{p.labels.send}</button>
         )}
       </div>
     </form>

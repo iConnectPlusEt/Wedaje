@@ -3,6 +3,7 @@
 // A conversation: messages, quick replies and a send box. New messages arrive by checking every 4 seconds.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { trackProductEvent } from "@/components/ProductTelemetry";
 
 type Msg = { id: string; senderId: string; text: string; createdAt: string };
 
@@ -58,6 +59,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
       return setWarning(data.warning);
     }
     if (!res.ok) return setError(data.error ?? "Could not send.");
+    trackProductEvent("form_success", "message_form");
     add([data.message]);
     setText("");
   }
@@ -97,11 +99,11 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
           <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm">{q}</button>
         ))}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2" data-analytics-form="message">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder={labels.placeholder} aria-label={labels.placeholder}
           className="!min-h-12 flex-1 resize-none !rounded-3xl"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} />
-        <button className="btn btn-primary !min-h-12" disabled={sending || !text.trim()}>{labels.send}</button>
+        <button className="btn btn-primary !min-h-12" disabled={sending || !text.trim()} data-analytics-event="chat_send">{labels.send}</button>
       </form>
       <p className="text-xs text-muted">{labels.privacy}</p>
     </div>

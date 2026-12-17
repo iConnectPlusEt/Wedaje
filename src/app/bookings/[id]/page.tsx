@@ -367,6 +367,7 @@ export default async function BookingPage({
               className="btn btn-secondary w-full"
               confirmMessage={t("booking.endConfirm")}
               confirm={now >= bookingEnd(b)}
+              analyticsEvent="meeting_end"
             />
           </form>
           <p className="text-sm muted">{t("booking.leaveNote")}</p>
