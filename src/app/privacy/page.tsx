@@ -22,6 +22,7 @@ export default function PrivacyPage() {
           "Your phone number and email are never shown to other members.",
           "ID photos and selfies are seen only by the Wedaj safety team. Every time staff open them, it is logged. Images are stored privately and are never shown on public profiles.",
           "Customer photos are shown only to local friends they have booked.",
+          "When you message a local friend, they can see your name, ID check status, selected activities, interests and languages in that conversation. Your phone, email, area and budget are not shown. Your profile photo is shown only to a verified local friend after a booking.",
         ] },
         { h: "How long we keep it", items: [
           "If you separately opt in at upload, ID photos and selfies are kept until your account deletion is completed. Otherwise, they are deleted after review. Older submissions made under the previous delete-after-review consent are still deleted after review. Images already deleted cannot be restored.",

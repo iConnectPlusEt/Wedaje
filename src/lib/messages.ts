@@ -34,7 +34,7 @@ export async function loadConversationFor(user: CurrentUser, id: string) {
   const c = await db.conversation.findUnique({
     where: { id },
     include: {
-      customer: { select: { id: true, name: true, role: true, photo: true, verificationStatus: true, banned: true } },
+      customer: { select: { id: true, name: true, role: true, photo: true, verificationStatus: true, banned: true, likes: true, interests: true, prefLanguages: true } },
       companion: { select: { id: true, name: true, role: true, photo: true, banned: true, profile: { select: { avatarHue: true, hourlyRate: true, headline: true } } } },
     },
   });

@@ -21,6 +21,7 @@ export default async function PreferencesPage({ searchParams }: { searchParams: 
     <div className="mx-auto max-w-2xl pb-10">
       <h1 className="large-title">{t("pref.title")}</h1>
       <p className="mt-1 text-[15px] text-muted">{t("pref.sub")}</p>
+      {user.role === "CUSTOMER" && <p className="mt-3 rounded-xl bg-soft p-3 text-sm text-muted">{lang === "am" ? "እንቅስቃሴዎችዎ፣ ፍላጎቶችዎ እና ቋንቋዎችዎ ሲያነጋግሩት ለወዳጁ ይታያሉ። አካባቢዎና በጀትዎ ግላዊ ናቸው።" : "Your activities, interests and languages are shown to a companion when you message them. Your area and budget stay private."}</p>}
       <form action={savePreferencesAction} className="mt-6 space-y-7" data-testid="prefs-form">
         <input type="hidden" name="next" value={next ?? "/"} />
         <section className="space-y-2">
