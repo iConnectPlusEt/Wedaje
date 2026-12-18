@@ -47,10 +47,11 @@ npm run verify:postgres   # the Postgres migrations and a full booking, against 
 | Setting | What it does |
 | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (Neon) connection |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase browser/SSR clients (public API access only; Prisma still needs `DATABASE_URL` and `DIRECT_URL`) |
 | `SESSION_SECRET` | Signs login sessions and encrypts stored settings (32+ random characters). Keep the same value when moving hosts |
 | `SITE_URL` | The public address, for links in alerts and the Telegram webhook (Netlify's `URL` and Vercel's production host are used if unset) |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Enables 30-minute, one-use password reset emails. Verify the sender domain in Resend before setting these in Vercel. Password recovery currently supports accounts with email; phone-only recovery needs an SMS provider. |
-| `NEON_STORAGE_*` | Private photo and ID storage |
+| `OBJECT_STORAGE_*` (or existing `NEON_STORAGE_*`) | Private photo and ID storage through S3-compatible storage |
 | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | Live booking chat (optional; without it, chat refreshes every few seconds) |
 | `ADMIN_ACCOUNTS` | Comma-separated emails or phones that also get the safety-team pages |
 | `ADMIN_SETUP_CODE` | One-time code for the first admin claim page |
@@ -63,7 +64,7 @@ npm run verify:postgres   # the Postgres migrations and a full booking, against 
 
 Never commit `.env*` files; `.gitignore` already excludes them.
 
-## Deploying (Vercel + Neon)
+## Deploying (Vercel + PostgreSQL)
 
 Vercel builds with `npm run build:hosted` (set in `vercel.json`, functions in `cle1`, next to the Neon database in
 us-east-2). The 5-minute job (missed check-ins, unsent safety alerts, 1-hour reminders) runs from GitHub Actions
@@ -74,6 +75,29 @@ Netlify remains available for rollback while DNS and Android release settings ar
 `npm run build:hosted` generates the Postgres version of the Prisma schema, applies each SQL file in `db/migrations/`
 once (tracked in `_wedaj_migrations`), then builds the app. Never edit an applied migration; add a new file, plus its
 SQLite twin in `prisma/migrations/` for local development.
+
+### Using Supabase Postgres
+
+The application uses Prisma directly; the Supabase publishable and secret API keys are not database connection strings
+and are not needed by this server-side Prisma setup. In Supabase, create a database password and copy the connection
+strings from **Connect**. Configure these environment variables in Vercel (and locally only in ignored `.env.local`):
+
+- `DATABASE_URL`: Supabase Transaction Pooler URL (port `6543`) for the serverless app. Add `pgbouncer=true` and
+  `connection_limit=1` to its query parameters, plus `sslmode=require`.
+- `DIRECT_URL`: Supabase direct connection or Session Pooler URL (port `5432`) for build-time SQL migrations. This
+  repository's migration script checks `DIRECT_URL` first. Use the Session Pooler if the build environment cannot reach
+  the direct endpoint over IPv6.
+- Keep the database password inside the connection URL private; never use a Supabase `sb_secret_...` key as a database
+  password or put it in browser code.
+
+`npm run build:hosted` applies the existing Postgres SQL migrations to the configured database. It does not copy the
+current production users, bookings, or stored photos; those need a separate export/import from the old provider before
+switching production traffic. Chat falls back to periodic refresh when Neon Realtime is not configured. Photo and ID
+files use private S3-compatible storage; configure `OBJECT_STORAGE_ENDPOINT`, `OBJECT_STORAGE_REGION`,
+`OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY_ID`, and `OBJECT_STORAGE_SECRET_ACCESS_KEY` with credentials created
+for the Supabase Storage S3 interface, then copy the existing private objects before removing Neon storage. The
+Supabase project API keys are not S3 credentials. See the [Supabase Prisma guide](https://supabase.com/docs/guides/database/prisma) and
+[connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres) for current connection options.
 
 ## Code map
 

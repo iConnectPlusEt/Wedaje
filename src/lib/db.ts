@@ -25,7 +25,9 @@ function isNeonHost(url: string): boolean {
 }
 
 function createClient() {
-  const url = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL;
+  // Prefer the explicit app connection so moving from Netlify Database to Supabase
+  // cannot silently keep using a stale NETLIFY_DB_URL integration value.
+  const url = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL;
   if (isPostgres(url)) {
     if (isNeonHost(url)) return new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
     return new PrismaClient({ datasourceUrl: url });

@@ -35,6 +35,8 @@
     "@prisma/adapter-neon": "^6.16.2",
     "@prisma/client": "^6.16.2",
     "@smithy/node-http-handler": "^4.14.2",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
     "@vercel/analytics": "^2.0.1",
     "bcryptjs": "^3.0.2",
     "hono": "^4.13.19",

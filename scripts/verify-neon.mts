@@ -93,7 +93,7 @@ try {
     const same = back !== null && Buffer.compare(back.data, png) === 0 && back.type === "image/png";
     await storage.deleteVerificationImage(name);
     const gone = (await storage.readVerificationImage(name)) === null;
-    record("object-storage", "upload, read back, delete", mode === "neon-object-storage" && same && gone ? "PASS" : "FAIL", `mode ${mode}, ${png.length} bytes round-tripped: ${same}, deleted: ${gone}`);
+    record("object-storage", "upload, read back, delete", mode === "s3-compatible" && same && gone ? "PASS" : "FAIL", `mode ${mode}, ${png.length} bytes round-tripped: ${same}, deleted: ${gone}`);
   });
 
   // ---------------------------------------------------------------- 3. AI GATEWAY

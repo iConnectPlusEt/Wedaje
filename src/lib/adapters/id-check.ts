@@ -2,8 +2,8 @@
 // ID documents with explicit retention consent stay private until the account is deleted.
 // Older submissions without that consent are deleted as soon as the review is done.
 //
-// Storage: Neon Object Storage (a private, S3-compatible bucket) when its endpoint and credentials (see storageSettings)
-// are present; otherwise a local folder for development and tests.
+// Storage: a private S3-compatible bucket when its endpoint and credentials are present; otherwise a local folder for
+// development and tests. OBJECT_STORAGE_* supports provider-neutral storage configuration.
 // Later: replace the manual review with Fayda (VeriFayda / eSignet) or a provider such as Trinsic or Shufti.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -20,23 +20,22 @@ const ALLOWED = new Map([
   ["image/webp", ".webp"],
 ]);
 const NAME = /^[a-f0-9-]{36}\.(jpg|png|webp)$/;
-const BUCKET = process.env.NEON_STORAGE_BUCKET ?? "assets";
+const BUCKET = process.env.OBJECT_STORAGE_BUCKET ?? process.env.NEON_STORAGE_BUCKET ?? "assets";
 const PREFIX = "verification/";
 
-// Settings come from the standard AWS_* variables that `neon deploy` writes. Hosts that reserve the AWS_ prefix
-// (Netlify Functions) use the NEON_STORAGE_* names instead, which take precedence.
+// Prefer provider-neutral settings. Keep existing Neon/AWS names as fallbacks for current deployments.
 function storageSettings() {
-  const endpoint = process.env.NEON_STORAGE_ENDPOINT ?? process.env.AWS_ENDPOINT_URL_S3;
-  const accessKeyId = process.env.NEON_STORAGE_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
-  const secretAccessKey = process.env.NEON_STORAGE_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
-  // Neon's endpoint host contains the region (…storage.c-8.us-east-2.aws.neon.tech), so it need not be configured separately.
-  const region = process.env.NEON_STORAGE_REGION ?? process.env.AWS_REGION ?? endpoint?.match(/\.([a-z]{2}-[a-z]+-\d)\.aws\.neon\.tech/)?.[1] ?? "us-east-2";
+  const endpoint = process.env.OBJECT_STORAGE_ENDPOINT ?? process.env.NEON_STORAGE_ENDPOINT ?? process.env.AWS_ENDPOINT_URL_S3;
+  const accessKeyId = process.env.OBJECT_STORAGE_ACCESS_KEY_ID ?? process.env.NEON_STORAGE_ACCESS_KEY_ID ?? process.env.AWS_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.OBJECT_STORAGE_SECRET_ACCESS_KEY ?? process.env.NEON_STORAGE_SECRET_ACCESS_KEY ?? process.env.AWS_SECRET_ACCESS_KEY;
+  // Neon embeds region in its endpoint; other S3-compatible stores should set OBJECT_STORAGE_REGION.
+  const region = process.env.OBJECT_STORAGE_REGION ?? process.env.NEON_STORAGE_REGION ?? process.env.AWS_REGION ?? endpoint?.match(/\.([a-z]{2}-[a-z]+-\d)\.aws\.neon\.tech/)?.[1] ?? "us-east-1";
   return { endpoint, accessKeyId, secretAccessKey, region };
 }
 
-export function storageMode(): "neon-object-storage" | "local-disk" {
+export function storageMode(): "s3-compatible" | "local-disk" {
   const { endpoint, accessKeyId, secretAccessKey } = storageSettings();
-  return endpoint && accessKeyId && secretAccessKey ? "neon-object-storage" : "local-disk";
+  return endpoint && accessKeyId && secretAccessKey ? "s3-compatible" : "local-disk";
 }
 
 let s3: S3Client | undefined;
@@ -63,7 +62,7 @@ export async function storeVerificationImage(file: File, prefix = PREFIX): Promi
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("The photo must be smaller than 4 MB.");
   const name = `${randomUUID()}${ext}`;
   const body = stripMetadata(Buffer.from(await file.arrayBuffer())); // no GPS or camera details are ever stored
-  if (storageMode() === "neon-object-storage") {
+  if (storageMode() === "s3-compatible") {
     await client().send(new PutObjectCommand({ Bucket: BUCKET, Key: prefix + name, Body: body, ContentType: file.type }));
   } else {
     await fs.mkdir(path.join(UPLOAD_DIR, prefix), { recursive: true });
@@ -75,7 +74,7 @@ export async function storeVerificationImage(file: File, prefix = PREFIX): Promi
 export async function readVerificationImage(name: string, prefix = PREFIX): Promise<{ data: Buffer; type: string } | null> {
   if (!NAME.test(name)) return null;
   try {
-    if (storageMode() === "neon-object-storage") {
+    if (storageMode() === "s3-compatible") {
       const res = await client().send(new GetObjectCommand({ Bucket: BUCKET, Key: prefix + name }));
       const bytes = await res.Body?.transformToByteArray();
       return bytes ? { data: Buffer.from(bytes), type: contentType(name) } : null;
@@ -88,7 +87,7 @@ export async function readVerificationImage(name: string, prefix = PREFIX): Prom
 
 export async function deleteVerificationImage(name: string | null | undefined, prefix = PREFIX) {
   if (!name || !NAME.test(name)) return;
-  if (storageMode() === "neon-object-storage") {
+  if (storageMode() === "s3-compatible") {
     await client().send(new DeleteObjectCommand({ Bucket: BUCKET, Key: prefix + name }));
   } else {
     await fs.rm(path.join(UPLOAD_DIR, prefix, name), { force: true });

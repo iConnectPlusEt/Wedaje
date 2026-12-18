@@ -5,13 +5,23 @@ import { createRealtime, rawSql } from "@neon/realtime/server";
 
 export type LiveMessage = { id: string; bookingId: string; senderId: string; text: string; blocked: boolean; createdAt: Date };
 
+function activeDatabaseUrl(): string {
+  return process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL ?? "";
+}
+
 export function realtimeEnabled(): boolean {
-  const db = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL ?? "";
-  return Boolean(process.env.NEON_REALTIME_URL && process.env.NEON_REALTIME_SECRET && /^postgres(ql)?:\/\//.test(db));
+  const db = activeDatabaseUrl();
+  let isNeon = false;
+  try {
+    isNeon = new URL(db).hostname.endsWith(".neon.tech");
+  } catch {
+    // Invalid or missing database URLs leave realtime disabled; chat continues polling.
+  }
+  return Boolean(isNeon && process.env.NEON_REALTIME_URL && process.env.NEON_REALTIME_SECRET);
 }
 
 export function realtimeDatabaseName(): string {
-  const db = process.env.NETLIFY_DB_URL ?? process.env.DATABASE_URL ?? "";
+  const db = activeDatabaseUrl();
   try {
     return decodeURIComponent(new URL(db).pathname.slice(1)) || "neondb";
   } catch {

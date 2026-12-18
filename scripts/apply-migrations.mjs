@@ -3,7 +3,7 @@
 // Applied files are recorded in the table _wedaj_migrations. Never edit a file that has been applied;
 // add a new one instead.
 //
-// Connection (first one set): DATABASE_URL_UNPOOLED (Neon's direct string, best for migrations), DATABASE_URL_DIRECT, DATABASE_URL.
+// Connection (first one set): DIRECT_URL / DATABASE_URL_DIRECT / DATABASE_URL_UNPOOLED (direct or session pooler for migrations), DATABASE_URL.
 // Neon hosts are reached with Neon's serverless driver (HTTPS/WebSocket on port 443); other hosts use pg over TCP.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -45,7 +45,7 @@ export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, lo
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL;
+  const url = process.env.DIRECT_URL || process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
     if (process.env.NETLIFY || process.env.VERCEL) {
       console.error("[migrate] DATABASE_URL must be a PostgreSQL connection string (for example from Neon). Set it in the hosting project's environment variables.");
