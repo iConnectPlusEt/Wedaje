@@ -5,15 +5,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 
-export type LiveLabels = { title: string; text: string; on: string; off: string; sharing: string; lastSent: string; denied: string; ended: string };
+export type LiveLabels = { title: string; text: string; on: string; off: string; sharing: string; lastSent: string; denied: string; ended: string; otherTitle: string; waitingOther: string; otherUpdated: string; otherMap: string };
 
-export function LiveLocation({ bookingId, endsAt, startOn = false, labels }: { bookingId: string; endsAt: string; startOn?: boolean; labels: LiveLabels }) {
+export function LiveLocation({ bookingId, otherName, endsAt, startOn = false, labels }: { bookingId: string; otherName: string; endsAt: string; startOn?: boolean; labels: LiveLabels }) {
   const [on, setOn] = useState(startOn);
   const [last, setLast] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [otherPoint, setOtherPoint] = useState<{ lat: number; lng: number; accuracy: number | null; at: string } | null>(null);
   const watch = useRef<number | null>(null);
   const lastSent = useRef(0);
+  const shareWithParticipant = useRef(true);
   const wake = useRef<{ release: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const refresh = async () => {
+      const response = await fetch(`/api/bookings/${bookingId}/location`, { cache: "no-store" }).catch(() => null);
+      if (!response?.ok) return;
+      const data = await response.json().catch(() => null) as { point?: { lat: number; lng: number; accuracy: number | null; at: string } | null } | null;
+      if (!mounted || !data) return;
+      const point = data.point ?? null;
+      setOtherPoint(point && Date.now() - new Date(point.at).getTime() < 3 * 60_000 ? point : null);
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15_000);
+    return () => { mounted = false; window.clearInterval(timer); };
+  }, [bookingId]);
 
   const stop = useCallback(async (tellServer = true) => {
     if (watch.current != null) navigator.geolocation.clearWatch(watch.current);
@@ -34,7 +51,7 @@ export function LiveLocation({ bookingId, endsAt, startOn = false, labels }: { b
       lastSent.current = Date.now();
       const res = await fetch(`/api/bookings/${bookingId}/location`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }),
+        body: JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy, shareWithParticipant: shareWithParticipant.current }),
       }).catch(() => null);
       if (res?.ok) setLast(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Addis_Ababa", hour: "numeric", minute: "2-digit" }).format(new Date()));
       else if (res) { const d = await res.json().catch(() => ({})); setProblem(d.error ?? labels.ended); void stop(false); }
@@ -49,7 +66,13 @@ export function LiveLocation({ bookingId, endsAt, startOn = false, labels }: { b
 
   // SOS turns sharing on from anywhere on the page.
   useEffect(() => {
-    const start = () => { lastSent.current = 0; setOn(true); };
+    const start = (event: Event) => {
+      // SOS may start location updates for the trusted contact, but never opts
+      // someone into revealing their location to the other booking participant.
+      shareWithParticipant.current = !(event instanceof CustomEvent && event.detail?.trustedOnly === true);
+      lastSent.current = 0;
+      setOn(true);
+    };
     window.addEventListener("wedaj:share-location", start);
     return () => window.removeEventListener("wedaj:share-location", start);
   }, []);
@@ -64,9 +87,18 @@ export function LiveLocation({ bookingId, endsAt, startOn = false, labels }: { b
           <button type="button" className="btn btn-ghost w-full" onClick={() => void stop()} data-testid="live-stop">{labels.off}</button>
         </>
       ) : (
-        <button type="button" className="btn btn-secondary w-full" onClick={() => { lastSent.current = 0; setOn(true); }} data-testid="live-start">{labels.on}</button>
+        <button type="button" className="btn btn-secondary w-full" onClick={() => { shareWithParticipant.current = true; lastSent.current = 0; setOn(true); }} data-testid="live-start">{labels.on}</button>
       )}
       {problem && <p className="text-sm text-danger">{problem}</p>}
+      <div className="rounded-xl bg-soft p-3 text-sm" data-testid="other-live-location" aria-live="polite">
+        <p className="font-semibold">{labels.otherTitle.replace("{name}", otherName)}</p>
+        {otherPoint ? (
+          <p className="mt-1">
+            {labels.otherUpdated} {new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Addis_Ababa", hour: "numeric", minute: "2-digit" }).format(new Date(otherPoint.at))}
+            {otherPoint.accuracy ? ` · ±${Math.round(otherPoint.accuracy)} m` : ""} · <a className="font-semibold underline" href={`https://www.google.com/maps?q=${otherPoint.lat},${otherPoint.lng}`} target="_blank" rel="noreferrer">{labels.otherMap}</a>
+          </p>
+        ) : <p className="mt-1 muted">{labels.waitingOther}</p>}
+      </div>
     </section>
   );
 }

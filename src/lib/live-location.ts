@@ -32,7 +32,7 @@ export const validCoord = (lat: unknown, lng: unknown) =>
   typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) &&
   Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
-export async function saveLocation(user: CurrentUser, bookingId: string, p: { lat?: unknown; lng?: unknown; accuracy?: unknown }, now = new Date()) {
+export async function saveLocation(user: CurrentUser, bookingId: string, p: { lat?: unknown; lng?: unknown; accuracy?: unknown; shareWithParticipant?: unknown }, now = new Date()) {
   const b = await loadBookingFor(user, bookingId);
   if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Only the people in this meeting can share their location.");
   if (!validCoord(p.lat, p.lng)) throw new BookingError("That location doesn't look right.");
@@ -42,7 +42,7 @@ export async function saveLocation(user: CurrentUser, bookingId: string, p: { la
   if (problem === "too-soon") return last!;
   if (problem) throw new BookingError(problem);
   const accuracy = typeof p.accuracy === "number" && Number.isFinite(p.accuracy) ? Math.round(p.accuracy) : null;
-  const data = { lat: p.lat as number, lng: p.lng as number, accuracy, at: now };
+  const data = { lat: p.lat as number, lng: p.lng as number, accuracy, at: now, sharingWithParticipant: p.shareWithParticipant === true };
   return db.meetingLocation.upsert({
     where: { bookingId_userId: { bookingId, userId: user.id } },
     create: { bookingId, userId: user.id, ...data },

@@ -17,7 +17,7 @@ const LAYERS = [
     "Share my meeting: send a trusted person a link with who, where and when.",
     "Check in with your phone's location when you arrive.",
     "A halfway \"I'm OK\" check. If it isn't answered, our safety team is alerted.",
-    "Live location (optional): turn it on for the meeting and your trusted contact sees where you are on your share link. It works only while Wedaj is open on your phone, stops when the meeting ends, is deleted 12 hours later, and the other person never sees it.",
+    "Live location (optional): when you turn it on, the other person in the booking and anyone with your trusted-contact link can see your latest point on a map. It works while Wedaj is open, stops when the meeting ends, and is deleted 12 hours later. Either person can stop sharing at any time.",
     "SOS: hold the button for 2 seconds. The safety team gets your location, your trusted contact's link turns red, and you get buttons to call the police (991) or Wedaj. In danger, call the police first.",
     "\"I need to leave\": a quiet button. The safety team calls you with a reason to go; the other person sees nothing.",
     "Either person can leave at any time, without giving a reason.",

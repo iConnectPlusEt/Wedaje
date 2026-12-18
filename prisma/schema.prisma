@@ -311,6 +311,7 @@ model SafetyAlert {
   lng       Float?
   status    String   @default("OPEN") // OPEN | RESOLVED
   notifiedAt DateTime? // when the safety team was told (Telegram / phone); empty = still to send
+  notificationAttemptAt DateTime? // short delivery lease; stale claims are retried after a crash
   byGuest   Boolean  @default(false) // raised from the guest link of a "book for someone else" meeting
   createdAt DateTime @default(now())
 }
@@ -357,7 +358,7 @@ model ConciergeRequest {
 }
 
 /// Live location during a meeting, only when that person turns it on. Only the latest point is kept (no trail),
-/// and rows are deleted 12 hours after the meeting ends. Shown to their trusted contact and, after an alert, the safety team.
+/// and rows are deleted 12 hours after the meeting ends. Visible to a trusted contact; the other participant only sees it when the owner explicitly opts in.
 model MeetingLocation {
   id        String   @id @default(cuid())
   bookingId String
@@ -365,6 +366,7 @@ model MeetingLocation {
   lat       Float
   lng       Float
   accuracy  Float?
+  sharingWithParticipant Boolean @default(false)
   at        DateTime @default(now())
 
   @@unique([bookingId, userId])

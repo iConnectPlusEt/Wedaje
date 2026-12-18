@@ -139,15 +139,26 @@ export async function safetyTeam() {
 /** Sends a safety alert to the whole team (and the safety Telegram group, if set). Marks it as sent. */
 export async function notifySafetyAlert(alertId: string): Promise<{ telegram: number; push: number; native: number }> {
   const total = { telegram: 0, push: 0, native: 0 };
+  const attemptAt = new Date();
+  const claimed = await db.safetyAlert.updateMany({
+    where: {
+      id: alertId,
+      notifiedAt: null,
+      OR: [{ notificationAttemptAt: null }, { notificationAttemptAt: { lt: new Date(attemptAt.getTime() - 2 * 60_000) } }],
+    },
+    data: { notificationAttemptAt: attemptAt },
+  });
+  if (!claimed.count) return total;
+  const releaseClaim = () => db.safetyAlert.updateMany({
+    where: { id: alertId, notifiedAt: null, notificationAttemptAt: attemptAt },
+    data: { notificationAttemptAt: null },
+  });
   try {
-    // Claim it first, so two servers never send the same alert twice.
-    const claimed = await db.safetyAlert.updateMany({ where: { id: alertId, notifiedAt: null }, data: { notifiedAt: new Date() } });
-    if (claimed.count === 0) return total;
     const a = await db.safetyAlert.findUnique({
       where: { id: alertId },
       include: { user: true, booking: { include: { customer: true, companion: true, venue: true } } },
     });
-    if (!a) return total;
+    if (!a) { await releaseClaim(); return total; }
     const b = a.booking;
     const other = a.userId === b.customerId ? b.companion : b.customer;
     const loc = a.lat == null ? await db.meetingLocation.findUnique({ where: { bookingId_userId: { bookingId: b.id, userId: a.userId } } }) : null;
@@ -169,8 +180,15 @@ export async function notifySafetyAlert(alertId: string): Promise<{ telegram: nu
     });
     const r = await sendToTeam(text, `alert-${a.id}`);
     await log(a.id, `notify:SAFETY_${a.type}:tg=${r.telegram}:push=${r.push}:native=${r.native}`);
+    if (r.telegram + r.push + r.native > 0) {
+      await db.safetyAlert.updateMany({ where: { id: alertId, notificationAttemptAt: attemptAt }, data: { notifiedAt: new Date(), notificationAttemptAt: null } });
+    } else {
+      // No channel acknowledged delivery. Leave it queued for the next cron pass.
+      await releaseClaim();
+    }
     return r;
   } catch (e) {
+    await releaseClaim().catch(() => {});
     await log(alertId, `notify-error:SAFETY:${e instanceof Error ? e.message.slice(0, 80) : "?"}`);
     return total;
   }

@@ -385,8 +385,8 @@ export default async function BookingPage({
       )}
 
       {isParty && !payerAway && live && now.getTime() >= b.startAt.getTime() - 30 * 60_000 && now < new Date(bookingEnd(b).getTime() + 15 * 60_000) && (
-        <LiveLocation bookingId={b.id} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation}
-          labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended") }} />
+        <LiveLocation bookingId={b.id} otherName={firstName} endsAt={new Date(bookingEnd(b).getTime() + 15 * 60_000).toISOString()} startOn={!!myLocation?.sharingWithParticipant}
+          labels={{ title: t("live.title"), text: t("live.text"), on: t("live.on"), off: t("live.off"), sharing: t("live.sharing"), lastSent: t("live.lastSent"), denied: t("live.denied"), ended: t("live.ended"), otherTitle: t("live.otherTitle"), waitingOther: t("live.waitingOther"), otherUpdated: t("live.otherUpdated"), otherMap: t("live.otherMap") }} />
       )}
 
       {isParty && canReportNotHappened(b, now) && (

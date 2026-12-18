@@ -37,7 +37,7 @@ export function SosButton({ bookingId, wedajPhone, labels, endpoint }: { booking
     const loc = await where();
     const res = await fetch(`${base}/sos`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(loc) }).catch(() => null);
     setState(res?.ok ? "sent" : "error");
-    if (res?.ok) window.dispatchEvent(new Event("wedaj:share-location"));
+    if (res?.ok) window.dispatchEvent(new CustomEvent("wedaj:share-location", { detail: { trustedOnly: true } }));
   }
 
   function startHold(e: React.PointerEvent<HTMLButtonElement>) {

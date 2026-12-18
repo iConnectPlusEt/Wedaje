@@ -92,41 +92,55 @@ export async function requestBooking(
   const open = await db.booking.count({ where: { customerId: user.id, companionId: companion.id, status: "REQUESTED" } });
   if (open > 0) throw new BookingError("You already have a request waiting for this local friend.");
   const venue = await db.venue.findUnique({ where: { id: input.venueId } });
-  const companionBookings = await db.booking.findMany({
-    where: { companionId: companion.id },
-    select: { startAt: true, hours: true, status: true },
-  });
-  const errors = validateBooking({
-    customer: user,
-    companion,
-    venue,
-    category: input.category,
-    startAt: input.startAt,
-    hours: input.hours,
-    now,
-    companionBookings,
-  });
-  if (errors.length) throw new BookingError(errors.join(" "));
   const price = priceBooking(priceFor(companion.profile!, input.category), input.hours);
-  const created = await db.booking.create({
-    data: {
-      customerId: user.id,
-      companionId: companion.id,
-      venueId: venue!.id,
-      category: input.category,
-      startAt: input.startAt,
-      hours: input.hours,
-      note: input.note?.slice(0, 500) || null,
-      ...(input.guest ? { guestName: input.guest.guestName, guestPhone: input.guest.guestPhone, guestToken: randomBytes(24).toString("base64url") } : {}),
-      expiresAt: requestExpiry(now, input.startAt),
-      companionFee: price.companionFee,
-      serviceFee: price.serviceFee,
-      transportFee: price.transportFee,
-      total: price.total,
-      // Paid in person (pilot): the companion owes Wedaj 10%. With online payment the commission is taken automatically.
-      wedajFee: paymentsMode() === "off" ? feeFor(price.companionFee) : 0,
-    },
-  });
+  let created;
+  try {
+    // Read the companion's active bookings and create this request in one
+    // serializable transaction. Concurrent requests for the same time then
+    // conflict instead of both passing a stale availability check.
+    created = await db.$transaction(async (tx) => {
+      const companionBookings = await tx.booking.findMany({
+        where: { companionId: companion.id },
+        select: { startAt: true, hours: true, status: true },
+      });
+      const errors = validateBooking({
+        customer: user,
+        companion,
+        venue,
+        category: input.category,
+        startAt: input.startAt,
+        hours: input.hours,
+        now,
+        companionBookings,
+      });
+      if (errors.length) throw new BookingError(errors.join(" "));
+      return tx.booking.create({
+        data: {
+          customerId: user.id,
+          companionId: companion.id,
+          venueId: venue!.id,
+          category: input.category,
+          startAt: input.startAt,
+          hours: input.hours,
+          note: input.note?.slice(0, 500) || null,
+          ...(input.guest ? { guestName: input.guest.guestName, guestPhone: input.guest.guestPhone, guestToken: randomBytes(24).toString("base64url") } : {}),
+          expiresAt: requestExpiry(now, input.startAt),
+          companionFee: price.companionFee,
+          serviceFee: price.serviceFee,
+          transportFee: price.transportFee,
+          total: price.total,
+          // Paid in person (pilot): the companion owes Wedaj 10%. With online payments the commission is taken automatically.
+          wedajFee: paymentsMode() === "off" ? feeFor(price.companionFee) : 0,
+        },
+      });
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error instanceof BookingError) throw error;
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2034") {
+      throw new BookingError("The local friend's schedule just changed. Refresh and choose another time.");
+    }
+    throw error;
+  }
   await notifyBooking(created.id, "BOOKING_REQUEST", user.id);
   return created;
 }
@@ -154,7 +168,11 @@ export async function respondToBooking(user: CurrentUser, bookingId: string, acc
   if (accept && (await companionFees(user.id, now)).overdue) {
     throw new BookingError("Please pay your Wedaj fee first (see your dashboard). You can accept requests again as soon as it is confirmed.");
   }
-  await db.booking.update({ where: { id: b.id }, data: { status: accept ? confirmedStatus() : "DECLINED", respondedAt: now } });
+  const updated = await db.booking.updateMany({
+    where: { id: b.id, status: "REQUESTED", proposedStartAt: null },
+    data: { status: accept ? confirmedStatus() : "DECLINED", respondedAt: now },
+  });
+  if (!updated.count) throw new BookingError("This request was already answered. Refresh to see its current status.");
   await notifyBooking(b.id, accept ? "BOOKING_ACCEPTED" : "BOOKING_DECLINED", user.id);
 }
 
@@ -273,8 +291,8 @@ export async function raiseAlert(user: CurrentUser, bookingId: string, type: "SO
   if (ok) {
     await db.meetingLocation.upsert({
       where: { bookingId_userId: { bookingId: b.id, userId: user.id } },
-      create: { bookingId: b.id, userId: user.id, lat: lat!, lng: lng!, at: now },
-      update: { lat: lat!, lng: lng!, at: now },
+      create: { bookingId: b.id, userId: user.id, lat: lat!, lng: lng!, at: now, sharingWithParticipant: false },
+      update: { lat: lat!, lng: lng!, at: now, sharingWithParticipant: false },
     });
   }
   const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: user.id, type, lat: ok ? lat : null, lng: ok ? lng : null, byGuest } });
@@ -331,20 +349,28 @@ export async function reportBooking(user: CurrentUser, bookingId: string, catego
 
 /** Creates an alert when a companion misses the halfway safety check-in. Safe to call often. */
 export async function sweepMissedCheckins(now = new Date()) {
-  await expireStaleRequests(now);
-  await purgeOldLocations(now);
-  await autoCompleteMeetings(now);
-  const live = await db.booking.findMany({
-    where: { status: "IN_PROGRESS", safetyCheckinAt: null },
-    include: { alerts: { where: { type: "MISSED_CHECKIN" } } },
-  });
-  for (const b of live) {
-    const due = new Date(halfwayTime(b).getTime() + MISSED_CHECKIN_GRACE_MINUTES * 60_000);
-    if (now > due && b.alerts.length === 0) {
-      const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
-      await notifySafetyAlert(alert.id);
+  const failures: string[] = [];
+  const run = async (name: string, task: () => Promise<unknown>) => {
+    try { await task(); }
+    catch (error) { failures.push(name); console.error(`[cron] ${name} failed`, error); }
+  };
+  await run("expire-requests", () => expireStaleRequests(now));
+  await run("purge-locations", () => purgeOldLocations(now));
+  await run("complete-meetings", () => autoCompleteMeetings(now));
+  await run("missed-checkins", async () => {
+    const live = await db.booking.findMany({
+      where: { status: "IN_PROGRESS", safetyCheckinAt: null },
+      include: { alerts: { where: { type: "MISSED_CHECKIN" } } },
+    });
+    for (const b of live) {
+      const due = new Date(halfwayTime(b).getTime() + MISSED_CHECKIN_GRACE_MINUTES * 60_000);
+      if (now > due && b.alerts.length === 0) {
+        const alert = await db.safetyAlert.create({ data: { bookingId: b.id, userId: b.companionId, type: "MISSED_CHECKIN" } });
+        await notifySafetyAlert(alert.id);
+      }
     }
-  }
+  });
+  if (failures.length) throw new Error(`Safety sweep had failed stages: ${failures.join(", ")}`);
 }
 
 /** Meetings with two check-ins auto-complete after 12 hours. Unstarted no-shows are cancelled without a fee. */
