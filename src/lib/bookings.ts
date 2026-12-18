@@ -42,6 +42,35 @@ export function bookingEnd(b: { startAt: Date; hours: number }) {
   return addHours(b.startAt, b.hours);
 }
 
+/** Bookings that need the signed-in member to respond: incoming requests or a suggested time. */
+export async function bookingActionCount(userId: string, now = new Date()) {
+  const liveExpiry = [{ expiresAt: null }, { expiresAt: { gt: now } }];
+  return db.booking.count({
+    where: {
+      OR: [
+        { companionId: userId, status: "REQUESTED", proposedStartAt: null, OR: liveExpiry },
+        { customerId: userId, status: "REQUESTED", proposedStartAt: { not: null }, OR: liveExpiry },
+      ],
+    },
+  });
+}
+
+export async function latestBookingAction(userId: string, now = new Date()) {
+  const liveExpiry = [{ expiresAt: null }, { expiresAt: { gt: now } }];
+  const booking = await db.booking.findFirst({
+    where: {
+      OR: [
+        { companionId: userId, status: "REQUESTED", proposedStartAt: null, OR: liveExpiry },
+        { customerId: userId, status: "REQUESTED", proposedStartAt: { not: null }, OR: liveExpiry },
+      ],
+    },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, customerId: true, customer: { select: { name: true } }, companion: { select: { name: true } } },
+  });
+  if (!booking) return null;
+  return { id: booking.id, from: booking.customerId === userId ? booking.companion.name : booking.customer.name };
+}
+
 export function halfwayTime(b: { startAt: Date; hours: number }) {
   const start = meetingStart(b).getTime();
   const end = meetingEnd(b).getTime();

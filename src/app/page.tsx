@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { hasPrefs, rankForYou } from "@/lib/match";
 import { Icon } from "@/components/Icon";
 import { formatEtb } from "@/lib/pricing";
+import { NearbyAreaButton } from "@/components/NearbyAreaButton";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           ))}
           <Link href="/experiences" className={`${chip} !px-3 !py-1.5 sm:!px-4 sm:!py-2`} data-analytics-event="companion_experience">{t("home4.more")}</Link>
         </nav>
+      </div>
+
+      <div className="mb-2 mt-1">
+        <NearbyAreaButton hrefTemplate="/companions?area=__NEARBY_AREA__"
+          labels={{ find: t("nearby.find"), finding: t("nearby.finding"), permission: t("nearby.permission"), unavailable: t("nearby.unavailable"), outside: t("nearby.outside"), selected: t("nearby.selected"), privacy: t("nearby.privacy") }} />
       </div>
 
       {isCustomer && !hasPrefs(viewer!) && (

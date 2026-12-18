@@ -120,7 +120,7 @@ export default async function BookingPage({
         : b.status === "PAID" && !myCheckin && checkinOpen ? { tone: "go", text: `Arrived? Check in at ${b.venue.name}.`, href: "#checkin", label: t("booking.checkin") }
           : b.status === "PAID" && !myCheckin ? { tone: "wait", text: `You're confirmed for ${formatAddis(b.startAt)}.`, sub: "Check-in opens 30 minutes before you meet." }
             : b.status === "PAID" && myCheckin ? { tone: "wait", text: `You're checked in. Waiting for ${firstName} to check in too.` }
-              : b.status === "IN_PROGRESS" && !payerAway ? { tone: "go", text: "Your meeting is on. Hold SOS any time you need help — our team sees it at once.", href: "#safemeet", label: "Safety tools" }
+              : b.status === "IN_PROGRESS" && !payerAway ? { tone: "go", text: "Your meeting is on. Hold SOS any time you need help — our team sees it at once.", href: "#finish-meeting", label: t("booking.finish") }
                 : isParty && ended && !iReviewed ? { tone: "done", text: "This meeting is finished — please rate it so we keep Wedaj safe.", href: "#rate", label: t("booking.rate") }
                   : null;
   const toneClass = { go: "border border-brand bg-brand-soft text-brand-dark", wait: "bg-soft", done: "bg-accent-soft text-accent-dark" };
@@ -149,6 +149,34 @@ export default async function BookingPage({
           {nextStep.href && nextStep.label && (
             <a href={nextStep.href} className="btn btn-primary !min-h-0 shrink-0 !py-2" data-testid="booking-next-action">{nextStep.label} ↓</a>
           )}
+        </section>
+      )}
+
+      {isParty && !payerAway && b.status === "IN_PROGRESS" && (
+        <section id="finish-meeting" className="card scroll-mt-24 space-y-3 border-2 border-brand" data-testid="finish-meeting">
+          <div>
+            <h2 className="text-lg font-bold">{t("booking.finishHeading")}</h2>
+            <p className="mt-1 text-sm muted">{t("booking.finishHelp")}</p>
+          </div>
+          <MeetingTimer startedAt={meetingStart(b).toISOString()} endsAt={meetingClockEnd(b).toISOString()} labels={{ title: t("booking.inProgress"), elapsed: t("booking.timeElapsed"), remaining: t("booking.timeRemaining"), timeUp: t("booking.timeUp") }} />
+          {paymentsMode() === "off" && <p className="text-sm muted" data-testid="time-billing-note">{t("booking.timeBillingNote")}</p>}
+          {halfwayDue && (
+            <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
+              {hid}
+              <p className="mb-2">{t("booking.safetyPrompt")}</p>
+              <button className="btn btn-primary">{t("booking.imOk")}</button>
+            </form>
+          )}
+          <form action={endMeetingAction}>
+            {hid}
+            <ConfirmSubmit
+              label={t("booking.finish")}
+              className="btn btn-primary w-full"
+              confirmMessage={t("booking.endConfirm")}
+              confirm
+              analyticsEvent="meeting_end"
+            />
+          </form>
         </section>
       )}
 
@@ -349,31 +377,6 @@ export default async function BookingPage({
         </section>
       )}
 
-      {isParty && !payerAway && b.status === "IN_PROGRESS" && (
-        <section className="card space-y-3">
-          <MeetingTimer startedAt={meetingStart(b).toISOString()} endsAt={meetingClockEnd(b).toISOString()} labels={{ title: t("booking.inProgress"), elapsed: t("booking.timeElapsed"), remaining: t("booking.timeRemaining"), timeUp: t("booking.timeUp") }} />
-          {paymentsMode() === "off" && <p className="text-sm muted" data-testid="time-billing-note">{t("booking.timeBillingNote")}</p>}
-          {halfwayDue && (
-            <form action={safetyOkAction} className="rounded-xl bg-accent-soft p-3">
-              {hid}
-              <p className="mb-2">{t("booking.safetyPrompt")}</p>
-              <button className="btn btn-primary">{t("booking.imOk")}</button>
-            </form>
-          )}
-          <form action={endMeetingAction}>
-            {hid}
-            <ConfirmSubmit
-              label={now < bookingEnd(b) ? t("booking.leave") : t("booking.end")}
-              className="btn btn-secondary w-full"
-              confirmMessage={t("booking.endConfirm")}
-              confirm={now >= bookingEnd(b)}
-              analyticsEvent="meeting_end"
-            />
-          </form>
-          <p className="text-sm muted">{t("booking.leaveNote")}</p>
-        </section>
-      )}
-
       {isParty && !payerAway && live && (
         <SosButton bookingId={b.id} wedajPhone={contactPhone()} labels={{
           sos: t("booking.sos"), hold: t("sos.hold"), note: t("booking.sosNote"), sent: t("booking.sosSent"), callPolice: t("sos.callPolice"),
@@ -492,6 +495,21 @@ export default async function BookingPage({
           </details>
           {b.reports.length > 0 && <p className="mt-2 text-sm">Reports on this booking: {b.reports.length} ({b.reports[0].status.toLowerCase()})</p>}
         </section>
+      )}
+
+      {isParty && !payerAway && b.status === "IN_PROGRESS" && (
+        <div className="fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-2xl rounded-2xl border border-line bg-card/95 p-2 shadow-xl backdrop-blur sm:bottom-4" data-testid="finish-meeting-sticky">
+          <form action={endMeetingAction}>
+            {hid}
+            <ConfirmSubmit
+              label={t("booking.finish")}
+              className="btn btn-primary w-full"
+              confirmMessage={t("booking.endConfirm")}
+              confirm
+              analyticsEvent="meeting_end"
+            />
+          </form>
+        </div>
       )}
 
       <p><Link href="/dashboard" className="text-brand underline">← {t("nav.dashboard")}</Link></p>

@@ -7,7 +7,6 @@ import { Flash } from "@/components/Flash";
 import { InstallApp } from "@/components/InstallApp";
 import { NativeApp } from "@/components/NativeApp";
 import { getCurrentUser } from "@/lib/auth";
-import { listConversations } from "@/lib/messages";
 import { LiveUnread } from "@/components/LiveUnread";
 import { getT } from "@/i18n";
 import { DEMO_MODE, paymentsMode } from "@/lib/config";
@@ -43,7 +42,6 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { t, lang } = await getT();
   const user = await getCurrentUser();
-  const unread = user ? (await listConversations(user.id)).filter((c) => c.unread) : [];
   const setupPrompt = user?.role === "COMPANION"
     ? !user.profile
       ? { href: "/become-companion", title: t("setup.companionTitle"), description: t("setup.companionText"), action: t("setup.companionAction") }
@@ -73,7 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </div>
           )
         )}
-        <NavBar />
+        <NavBar user={user} />
         <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6">
           <Flash />
           {setupPrompt && <ProfileCompletionPrompt {...setupPrompt} />}
@@ -93,8 +91,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </footer>
         <InstallApp labels={{ title: t("app.title"), text: t("app.text"), install: t("app.install"), later: t("app.later"), ios: t("app.ios"), android: t("app.android") }} />
         <NativeApp />
-        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} unread={unread.length} />
-        {user && <LiveUnread initial={unread.length} latestAt={unread[0]?.last?.createdAt.toISOString() ?? null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup") }} />}
+        <BottomNav labels={{ discover: t("tab.discover"), messages: t("msg.tab"), bookings: t("tab.bookings"), safety: t("tab.safety"), profile: t("tab.profile") }} />
+        {user && <LiveUnread initial={0} initialBookingCount={0} latestAt={null} labels={{ newFrom: t("msg.newFrom"), open: t("msg.openChat"), close: t("msg.closePopup"), bookingNeedsReply: t("booking.needsReply"), bookingOpen: t("booking.openUpdate") }} />}
         <VercelAnalytics />
         <ProductTelemetry />
       </body>

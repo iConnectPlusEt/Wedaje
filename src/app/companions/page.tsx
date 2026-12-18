@@ -10,6 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { AGE_BANDS, listCompanions } from "@/lib/companion-list";
 import { cardPhoto } from "@/lib/photos";
 import { SORTS } from "@/lib/search";
+import { NearbyAreaButton } from "@/components/NearbyAreaButton";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +21,13 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
   const sp = await searchParams;
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
-  const everyone = await listCompanions({ viewerId: viewer?.id });
   let list = await listCompanions({
     viewerId: viewer?.id, q: sp.q, group: sp.group, category: sp.category, area: sp.area, language: sp.language, age: sp.age, sort: sp.sort,
     maxPrice: Number(sp.maxPrice) || undefined, women: sp.women === "1", today: sp.today === "1",
   });
+  const hasResultFilters = !!(sp.q || sp.group || sp.category || sp.area || sp.language || sp.maxPrice || sp.women || sp.today || sp.age);
+  // The unfiltered list is only needed for empty-state suggestions; don't load every profile on normal searches.
+  const everyone = list.length === 0 && hasResultFilters ? await listCompanions({ viewerId: viewer?.id }) : list;
   // "Best match": only for people who told us what they like.
   const canMatch = !!viewer && viewer.role !== "COMPANION" && hasPrefs(viewer);
   if (canMatch && sp.sort === "match") {
@@ -56,6 +59,8 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
         <input name="q" type="search" defaultValue={sp.q ?? ""} placeholder={t("home4.search")} aria-label={t("search.go")} enterKeyHint="search"
           className="!min-h-11 !rounded-xl !pl-10 text-[17px]" />
       </form>
+      <NearbyAreaButton hrefTemplate={href({ area: "__NEARBY_AREA__" })} selectedArea={sp.area}
+        labels={{ find: t("nearby.find"), finding: t("nearby.finding"), permission: t("nearby.permission"), unavailable: t("nearby.unavailable"), outside: t("nearby.outside"), selected: t("nearby.selected"), privacy: t("nearby.privacy") }} />
 
       <nav aria-label="Activity groups" className="scroll-row -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" data-testid="group-chips">
         <Link href={href({ group: undefined, category: undefined })} className={chip(!sp.group && !sp.category)} data-analytics-event="companion_filter_all">{t("search.all")}</Link>

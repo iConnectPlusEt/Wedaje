@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { UnreadBadge } from "@/components/LiveUnread";
+import { BookingBadge, UnreadBadge } from "@/components/LiveUnread";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/Logo";
 import { getT } from "@/i18n";
-import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { isAdmin, type CurrentUser } from "@/lib/auth";
 
 /** Top bar: one clean row. On phones the tab bar at the bottom does the navigation; on bigger screens the links sit here. */
-export async function NavBar() {
-  const user = await getCurrentUser();
+export async function NavBar({ user }: { user: CurrentUser | null }) {
   const { t, lang } = await getT();
   const link = "whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink hover:bg-soft";
   return (
@@ -23,7 +22,7 @@ export async function NavBar() {
           <Link className={link} href="/companions" data-analytics-event="nav_browse">{t("nav.browse")}</Link>
           <Link className={link} href="/earn" data-analytics-event="nav_earn">{t("earn.nav")}</Link>
           {user && <Link className={link} href="/messages" data-analytics-event="nav_messages_top">{t("msg.tab")}<UnreadBadge /></Link>}
-          {user && <Link className={link} href="/dashboard" data-analytics-event="nav_dashboard">{t("nav.dashboard")}</Link>}
+          {user && <Link className={link} href="/dashboard" data-analytics-event="nav_dashboard">{t("nav.dashboard")}<BookingBadge /></Link>}
           {isAdmin(user) && <Link className={link} href="/admin">{t("nav.admin")}</Link>}
           <Link className={link} href="/safety" data-analytics-event="nav_safety_top">{t("nav.safety")}</Link>
           {user && <Link className={link} href="/profile" data-analytics-event="nav_profile_top">{t("tab.profile")}</Link>}

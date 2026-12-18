@@ -1,9 +1,9 @@
 "use client";
 
-// Phone tab bar: Discover, Messages, Bookings, Safety, Profile. The current tab is highlighted; unread messages show a badge.
+// Phone tab bar: Discover, Messages, Bookings, Safety, Profile. Messages and booking replies show separate badges.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useUnread } from "@/components/LiveUnread";
+import { BookingBadge, useUnread } from "@/components/LiveUnread";
 
 const TABS = [
   { href: "/", key: "discover", analytics: "nav_discover", match: (p: string) => p === "/" || p.startsWith("/companions") || p.startsWith("/experiences"), icon: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></> },
@@ -13,7 +13,7 @@ const TABS = [
   { href: "/profile", key: "profile", analytics: "nav_profile", match: (p: string) => p.startsWith("/profile") || p.startsWith("/verify"), icon: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></> },
 ] as const;
 
-export function BottomNav({ labels, unread = 0 }: { labels: { discover: string; messages: string; bookings: string; safety: string; profile: string }; unread?: number }) {
+export function BottomNav({ labels, unread = 0, bookingCount = 0 }: { labels: { discover: string; messages: string; bookings: string; safety: string; profile: string }; unread?: number; bookingCount?: number }) {
   const path = usePathname();
   const live = useUnread(unread);
   return (
@@ -28,6 +28,7 @@ export function BottomNav({ labels, unread = 0 }: { labels: { discover: string; 
                 {tab.key === "messages" && live > 0 && (
                   <span className="absolute -right-0.5 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-[10px] font-bold leading-5 text-ink" data-testid="unread-badge">{live}</span>
                 )}
+                {tab.key === "bookings" && <BookingBadge initial={bookingCount} placement="tab" />}
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.4 : 2} aria-hidden="true">{tab.icon}</svg>
               </span>
               {labels[tab.key]}

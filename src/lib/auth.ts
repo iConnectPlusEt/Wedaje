@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "./db";
 import { getSession } from "./session";
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async function getCurrentUser() {
   const session = await getSession();
   if (!session.userId) return null;
   const user = await db.user.findUnique({ where: { id: session.userId }, include: { profile: true } });
@@ -16,7 +17,7 @@ export async function getCurrentUser() {
     await db.user.update({ where: { id: user.id }, data: { lastActiveAt: new Date() } }).catch(() => {});
   }
   return user;
-}
+});
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
