@@ -1,4 +1,5 @@
 export const en = {
+  "form.goToError": "Go to the missing information",
   "brand.tagline": "Find your people in Addis",
   "nav.browse": "Find someone to join you",
   "nav.dashboard": "My bookings",

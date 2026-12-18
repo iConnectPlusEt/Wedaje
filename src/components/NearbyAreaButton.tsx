@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { currentDeviceLocation } from "@/lib/device-location";
 
 type AreaCenter = { name: string; lat: number; lng: number };
 type Labels = { find: string; finding: string; permission: string; unavailable: string; outside: string; selected: string; privacy: string };
@@ -20,12 +21,8 @@ export function NearbyAreaButton({ hrefTemplate, labels, selectedArea }: { hrefT
   const [state, setState] = useState<"idle" | "locating" | "error" | "unavailable" | "outside">("idle");
 
   function findNearby() {
-    if (!navigator.geolocation) {
-      setState("unavailable");
-      return;
-    }
     setState("locating");
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    void currentDeviceLocation().then(async (coords) => {
       try {
         const response = await fetch("/api/nearby/areas", { cache: "force-cache" });
         if (!response.ok) throw new Error("areas unavailable");
@@ -45,7 +42,7 @@ export function NearbyAreaButton({ hrefTemplate, labels, selectedArea }: { hrefT
       } catch {
         setState("unavailable");
       }
-    }, () => setState("error"), { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 });
+    }).catch(() => setState("error"));
   }
 
   const message = state === "error" ? labels.permission

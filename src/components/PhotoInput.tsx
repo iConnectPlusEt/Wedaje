@@ -123,7 +123,7 @@ export function PhotoInput({ name, label, hint, capture, required = true, testId
   const gallery = texts.gallery ?? DEFAULT_TEXTS.gallery;
   const cameraLabel = texts.camera ?? DEFAULT_TEXTS.camera;
   return (
-    <div className="field">
+    <div className="field" data-photo-field={name}>
       <label htmlFor={name} className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-edge bg-card p-3">
         <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-soft text-2xl" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}

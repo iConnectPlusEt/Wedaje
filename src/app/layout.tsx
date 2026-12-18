@@ -75,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <NavBar user={user} />
         <main className="mx-auto max-w-5xl px-4 py-4 sm:py-6">
-          <Flash />
+          <Flash fixLabel={t("form.goToError")} />
           {setupPrompt && <ProfileCompletionPrompt {...setupPrompt} />}
           {children}
         </main>

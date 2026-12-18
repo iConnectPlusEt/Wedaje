@@ -2,6 +2,7 @@ import type { DictKey } from "./en";
 
 // Amharic translation: draft, needs review by a native speaker before launch.
 export const am: Partial<Record<DictKey, string>> = {
+  "form.goToError": "ወደ ጎደለው መረጃ ይሂዱ",
   "brand.tagline": "በአዲስ አበባ ወዳጆችዎን ያግኙ",
   "nav.browse": "ወዳጅ ይፈልጉ",
   "nav.dashboard": "የእኔ ቀጠሮዎች",

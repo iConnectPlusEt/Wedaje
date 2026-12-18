@@ -2,7 +2,7 @@
 
 // Booking in 5 short steps: activity, time, duration, place, confirm. Only the companion's open times are offered;
 // the server checks everything again (src/lib/booking-rules.ts).
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CATEGORY_GROUPS } from "@/lib/constants";
 import { googleMapsLink } from "@/lib/geo";
@@ -57,6 +57,15 @@ export function BookingStepper(p: StepperProps) {
   const [placeArea, setPlaceArea] = useState(p.areas[0] ?? "");
   const [placeMap, setPlaceMap] = useState("");
   const [forGuest, setForGuest] = useState(false);
+  useEffect(() => {
+    const onFieldError = (event: Event) => {
+      const field = (event as CustomEvent<{ field?: string }>).detail?.field;
+      const targetStep = field === "startAt" ? 2 : field === "meetingPlace" ? 4 : ["platonic", "guestName", "guestPhone", "guestOk"].includes(field ?? "") ? 5 : null;
+      if (targetStep) setStep(targetStep);
+    };
+    window.addEventListener("wedaj:focus-form-field", onFieldError);
+    return () => window.removeEventListener("wedaj:focus-form-field", onFieldError);
+  }, []);
   const picked = p.places.find((x) => x.id === place);
   // Either a place from the list or one they typed (agreed in messages): name and area are enough.
   const typed = !picked && placeName.trim().length >= 3 ? { name: `${placeName.trim()} (${placeArea})` } : null;
@@ -131,7 +140,7 @@ export function BookingStepper(p: StepperProps) {
                   onClick={() => { setDay(d); const first = starts.find((s) => s.day === d); if (first) setStart(first.value); }}>{label}</button>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-2" data-testid="time-options">
+            <div className="grid grid-cols-2 gap-2" data-testid="time-options" data-error-field="startAt">
               {dayStarts.map((s) => (
                 <button key={s.value} type="button" className={choice(s.value === chosen?.value)} onClick={() => setStart(s.value)} data-value={s.value} data-analytics-event="booking_time_choice">
                   <strong className="block text-sm">{s.label}</strong>

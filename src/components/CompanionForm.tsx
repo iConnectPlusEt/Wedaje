@@ -51,7 +51,7 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
     </fieldset>
   );
   const area = (
-    <fieldset className="field">
+      <fieldset className="field" data-error-field="areas">
       <legend className="label">{t("cf.areas")}</legend>
       <p className="mb-2 text-xs muted">{t("cf.areaHelp")}</p>
       <Chips name="areas" options={AREAS.map((a) => ({ value: a, label: a }))} selected={p?.areas.split(",") ?? []} />

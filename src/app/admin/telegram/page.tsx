@@ -79,7 +79,7 @@ export default async function TelegramAdminPage() {
       <section className="card space-y-3" data-testid="fcm-setup">
         <div>
           <h2 className="text-lg font-bold">App notifications (installed Android/iOS app)</h2>
-          <p className="text-sm muted">The Wedaj app uses Firebase to send notifications to installed phones. Paste a Firebase service-account key once to turn it on. Telegram and browser notifications work without this.</p>
+          <p className="text-sm muted">The Wedaj app uses Firebase to send notifications to installed phones. Paste a dedicated FCM sender key once to turn it on. Telegram and browser notifications work without this.</p>
         </div>
         {fcmOn ? (
           <>
@@ -90,7 +90,7 @@ export default async function TelegramAdminPage() {
           <>
             <ol className="space-y-3 text-sm">
               <li className={step}><span className={n}>1</span><span>In the <a className="font-semibold text-brand underline" href="https://console.firebase.google.com" target="_blank" rel="noreferrer">Firebase console</a>, create a project and add an Android app with package <code>app.wedaj</code>. Download its <code>google-services.json</code> and add it to the app build (see MOBILE.md).</span></li>
-              <li className={step}><span className={n}>2</span><span>Open <em>Project settings → Service accounts</em> and press <em>Generate new private key</em>. A JSON file downloads.</span></li>
+              <li className={step}><span className={n}>2</span><span>In Google Cloud <em>IAM &amp; Admin → Service Accounts</em>, create a separate sender account, grant it only <em>Firebase Cloud Messaging API Admin</em>, then open its <em>Keys → Add key → Create new key → JSON</em>. Keep the downloaded file private.</span></li>
               <li className={step}><span className={n}>3</span><span>Paste the whole file here. It is stored encrypted and never shown again.</span></li>
             </ol>
             <form action={saveFcmAction} className="space-y-2">

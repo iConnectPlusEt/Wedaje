@@ -2,7 +2,7 @@
 
 Wedaj ships to the **App Store** and **Google Play** as a native app built with
 [Capacitor](https://capacitorjs.com). The native app is a thin shell that loads the live
-Wedaj web app (`https://wedaj.netlify.app`) and adds a native launch screen, icon, and
+Wedaj web app (`https://wedaj.vercel.app`) and adds a native launch screen, icon, and
 access to device APIs. One codebase, two stores — and because the shell loads the hosted
 site, **most updates ship the moment you deploy the web app**; you only rebuild the native
 app when you change the icon, splash, config, or native plugins.
@@ -95,13 +95,16 @@ Code is already in place — it only needs a Firebase project and two credential
 2. **`google-services.json`** → put it in `android/app/`. (For iOS, `GoogleService-Info.plist`
    into `ios/App/App/`.) Both are git-ignored. The Android build applies the Google Services
    plugin automatically **only when the file is present**, so the app still builds without it.
-3. **Service-account key** → in *Project settings → Service accounts → Generate new private key*,
-   download the JSON and paste it at **/admin/telegram → "App notifications"**. It is stored
-   encrypted (no environment variable needed). Until it is pasted, device tokens are still
-   collected and start receiving the moment the key is added.
+3. **FCM sender key** → in Google Cloud *IAM & Admin → Service Accounts*, create a dedicated
+   sender, grant only **Firebase Cloud Messaging API Admin**, then use its *Keys → Add key →
+   Create new key → JSON* controls. Paste that JSON at **/admin/telegram → "App notifications"**.
+   Wedaj stores it encrypted (no environment variable needed). Device tokens are collected
+   before setup and start receiving notifications once the key is added.
 
 `POST_NOTIFICATIONS` (Android 13+) is already declared; the app requests it only when the person
-turns notifications on.
+turns notifications on. The app asks for approximate location only after someone taps **Use my
+location to pick an area**; it selects a nearby service area on the device and does not send or
+store the person's location.
 
 ## Adding more native device features later
 

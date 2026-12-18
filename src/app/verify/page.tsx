@@ -73,7 +73,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
             defaultValue={user.birthDate ? user.birthDate.toISOString().slice(0, 10) : ""} />
           <p className="mt-1 text-xs text-muted">{t("vf.dobHelp")}</p>
         </div>
-        <label className="field flex items-start gap-2 text-sm" data-testid="id-consent">
+        <label className="field flex items-start gap-2 text-sm" data-testid="id-consent" data-error-field="idConsent">
           <input type="checkbox" name="idConsent" required className="mt-1 h-5 w-5" />
           <span>{t("vf.consent")} <a href="/privacy" className="underline" target="_blank">{t("legal.privacy")}</a></span>
         </label>
