@@ -5,7 +5,7 @@
 //
 // Connection (first one set): DIRECT_URL / DATABASE_URL_DIRECT / DATABASE_URL_UNPOOLED (direct or session pooler for migrations), DATABASE_URL.
 // Neon hosts are reached with Neon's serverless driver (HTTPS/WebSocket on port 443); other hosts use pg over TCP.
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import pg from "pg";
@@ -15,7 +15,29 @@ const MIGRATIONS_DIR = fileURLToPath(new URL("../db/migrations", import.meta.url
 
 export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, log = console.log) {
   const isNeon = new URL(connectionString).hostname.endsWith(".neon.tech");
-  const client = isNeon ? new NeonClient({ connectionString }) : new pg.Client({ connectionString });
+  const isSupabasePooler = new URL(connectionString).hostname.endsWith(".pooler.supabase.com");
+  const pgConnectionString = isSupabasePooler
+    ? (() => {
+        const url = new URL(connectionString);
+        // node-postgres reads sslmode=require as certificate verification, while Prisma
+        // accepts it with its default sslaccept setting. Use Supavisor's transaction
+        // pooler to avoid the session pooler's low concurrent-client cap, and supply the
+        // Supabase CA explicitly.
+        url.port = "6543";
+        for (const key of ["sslmode", "sslcert", "sslrootcert", "sslkey", "pgbouncer", "connection_limit", "pool_timeout"]) {
+          url.searchParams.delete(key);
+        }
+        return url.toString();
+      })()
+    : connectionString;
+  const client = isNeon
+    ? new NeonClient({ connectionString })
+    : new pg.Client({
+        connectionString: pgConnectionString,
+        ssl: isSupabasePooler
+          ? { ca: readFileSync(new URL("../certs/supabase-root-ca.pem", import.meta.url), "utf8"), rejectUnauthorized: true }
+          : undefined,
+      });
   await client.connect();
   try {
     await client.query("CREATE TABLE IF NOT EXISTS _wedaj_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");

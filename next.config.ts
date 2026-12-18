@@ -9,6 +9,7 @@ const nextConfig: NextConfig = {
     "/**/*": [
       "./node_modules/.prisma/client/libquery_engine-rhel-openssl-3.0.x.so.node",
       "./node_modules/.prisma/client/schema.prisma",
+      "./certs/supabase-root-ca.pem",
     ],
   },
   // Keep the function small: drop things the app never loads on the server.

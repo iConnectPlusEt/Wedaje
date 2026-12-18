@@ -27,9 +27,19 @@ function isNeonHost(url: string): boolean {
 function createClient() {
   // Prefer the explicit app connection so moving from Netlify Database to Supabase
   // cannot silently keep using a stale NETLIFY_DB_URL integration value.
-  const url = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL;
+  let url = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL;
   if (isPostgres(url)) {
     if (isNeonHost(url)) return new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
+    // Vercel functions can scale out quickly; a session-pooler client per warm
+    // function can exhaust Supabase's small session limit. Use Supavisor's
+    // transaction pooler and keep each Prisma process to one connection.
+    if (new URL(url).hostname.endsWith(".pooler.supabase.com")) {
+      const pooledUrl = new URL(url);
+      pooledUrl.port = "6543";
+      pooledUrl.searchParams.set("pgbouncer", "true");
+      pooledUrl.searchParams.set("connection_limit", "1");
+      url = pooledUrl.toString();
+    }
     return new PrismaClient({ datasourceUrl: url });
   }
   return new PrismaClient();
