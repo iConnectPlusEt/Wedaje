@@ -46,7 +46,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     db.safetyAlert.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "desc" }, include: { user: true, booking: { include: { venue: true } } } }),
     db.verification.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, include: { user: true } }),
     db.report.findMany({ where: { status: { not: "RESOLVED" } }, orderBy: { createdAt: "asc" }, include: { reporter: true, booking: { include: { payment: true } } } }),
-    db.payment.findMany({ where: { status: { in: ["HELD", "FROZEN"] } }, orderBy: { updatedAt: "desc" }, include: { booking: { include: { customer: true, companion: true } } } }),
+    db.payment.findMany({ where: { status: { in: ["PENDING", "HELD", "FROZEN"] } }, orderBy: { updatedAt: "desc" }, include: { booking: { include: { customer: true, companion: true } } } }),
     db.user.findMany({ where: { role: { not: "ADMIN" } }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.message.findMany({ where: { OR: [{ flagged: true }, { blocked: true }] }, orderBy: { createdAt: "desc" }, take: 15, include: { sender: true } }),
     db.venue.findMany({ orderBy: [{ safeVenue: "desc" }, { createdAt: "desc" }] }),
@@ -374,21 +374,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section data-testid="admin-payments">
-        <h2 className="mb-2 text-xl font-bold">Payments held or frozen ({payments.length})</h2>
+        <h2 className="mb-2 text-xl font-bold">CBE transfers and companion withdrawals ({payments.length})</h2>
         {payments.length === 0 ? <p className="muted">None.</p> : (
           <ul className="space-y-3">
             {payments.map((p) => (
               <li key={p.id} className="card flex flex-wrap items-center justify-between gap-2" data-testid="payment-row">
                 <div>
                   <p className="font-bold">{p.amount.toLocaleString("en-US")} ETB · {p.booking.customer.name} → {p.booking.companion.name}</p>
+                  {p.provider === "CBE" && <p className="text-sm">Customer reference: {p.providerRef ?? "not provided"}</p>}
+                  {p.payoutRequestedAt && <p className="text-sm">Withdrawal requested {formatAddis(p.payoutRequestedAt)} · payout {p.payout.toLocaleString("en-US")} ETB</p>}
                   <StatusBadge status={p.status} />
                 </div>
-                <form action={paymentAction} className="flex gap-2">
-                  <input type="hidden" name="paymentId" value={p.id} />
-                  {p.status === "HELD" && <button name="action" value="freeze" className="btn btn-ghost !min-h-0 !py-2">Freeze</button>}
-                  <button name="action" value="release" className="btn btn-primary !min-h-0 !py-2">Release to local friend</button>
-                  <button name="action" value="refund" className="btn btn-danger !min-h-0 !py-2">Refund customer</button>
-                </form>
+                <div className="flex flex-wrap gap-2">
+                  {p.status === "PENDING" && <form action={paymentAction}><input type="hidden" name="paymentId" value={p.id} /><button name="action" value="verify" className="btn btn-primary !min-h-0 !py-2">Confirm CBE payment</button></form>}
+                  {p.status === "HELD" && <form action={paymentAction}><input type="hidden" name="paymentId" value={p.id} /><button name="action" value="freeze" className="btn btn-ghost !min-h-0 !py-2">Freeze</button></form>}
+                  {["HELD", "FROZEN"].includes(p.status) && p.payoutRequestedAt && <form action={paymentAction} className="flex flex-wrap gap-2"><input type="hidden" name="paymentId" value={p.id} /><input name="transferRef" required minLength={4} maxLength={100} placeholder="CBE payout reference" className="min-w-48" /><button name="action" value="release" className="btn btn-primary !min-h-0 !py-2">Mark payout sent</button></form>}
+                  {p.status !== "PENDING" && <form action={paymentAction} className="flex flex-wrap gap-2"><input type="hidden" name="paymentId" value={p.id} />{p.provider === "CBE" && <input name="transferRef" required minLength={4} maxLength={100} placeholder="CBE refund reference" className="min-w-48" />}<button name="action" value="refund" className="btn btn-danger !min-h-0 !py-2">{p.provider === "CBE" ? "Mark refund sent" : "Refund customer"}</button></form>}
+                </div>
               </li>
             ))}
           </ul>

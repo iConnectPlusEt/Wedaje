@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { audit, requireAdmin, isAdmin } from "@/lib/auth";
-import { adminPaymentAction } from "@/lib/bookings";
+import { adminPaymentAction, confirmCbeTransfer, BookingError } from "@/lib/bookings";
 import { deleteProfilePhoto, deleteVerificationImage, readProfilePhoto, storeProfilePhoto } from "@/lib/adapters/id-check";
 import { EscrowError } from "@/lib/escrow";
 import { makeVenueCode } from "@/lib/admin-setup";
@@ -81,11 +81,14 @@ export async function paymentAction(form: FormData) {
   const admin = await requireAdmin();
   const id = str(form, "paymentId");
   const action = str(form, "action");
-  const event = action === "release" ? "ADMIN_RELEASE" : action === "refund" ? "ADMIN_REFUND" : "REPORT_FILED";
   try {
-    await adminPaymentAction(id, event);
+    if (action === "verify") await confirmCbeTransfer(id);
+    else {
+      const event = action === "release" ? "ADMIN_RELEASE" : action === "refund" ? "ADMIN_REFUND" : "REPORT_FILED";
+      await adminPaymentAction(id, event, str(form, "transferRef"));
+    }
   } catch (e) {
-    if (e instanceof EscrowError) return backWith("/admin", "error", e.message);
+    if (e instanceof EscrowError || e instanceof BookingError) return backWith("/admin", "error", e.message);
     throw e;
   }
   await audit(admin.id, `payment.${action}`, id);

@@ -8,6 +8,8 @@ import {
   endMeetingAction,
   notHappenedAction,
   payAction,
+  cbeTransferAction,
+  requestPayoutAction,
   reportAction,
   respondAction,
   reviewAction,
@@ -21,7 +23,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { getT } from "@/i18n";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { paymentsMode } from "@/lib/config";
+import { cbePaymentDetails, paymentsMode } from "@/lib/config";
 import { canReportNotHappened, companionFeeForTime, feeFor, hasBothCheckins, meetingDurationMs, meetingEnd as meetingClockEnd, meetingStart } from "@/lib/fees";
 import { photoUrl } from "@/lib/photos";
 import { Avatar } from "@/components/Avatar";
@@ -309,11 +311,28 @@ export default async function BookingPage({
 
       {isCustomer && b.status === "ACCEPTED" && (
         <section className="card">
-          <form action={payAction}>
-            {hid}
-            <button className="btn btn-primary w-full">{t("booking.pay")} · {formatEtb(b.total)}</button>
-          </form>
-          <p className="mt-2 text-sm muted">{t("booking.payNote")}</p>
+          {paymentsMode() === "cbe" ? (() => {
+            const account = cbePaymentDetails();
+            return b.payment?.status === "PENDING" ? (
+              <p className="rounded-xl bg-accent-soft p-3" role="status">Transfer reference received. Wedaj will confirm the CBE payment before the meeting.</p>
+            ) : (
+              <div className="space-y-3">
+                <h2 className="font-bold">Pay Wedaj by CBE transfer before the meeting</h2>
+                {account.accountNumber && account.accountName ? (
+                  <dl className="rounded-xl bg-soft p-3 text-sm"><dt>Account name</dt><dd className="font-semibold">{account.accountName}</dd><dt className="mt-2">CBE account</dt><dd className="font-semibold">{account.accountNumber}</dd></dl>
+                ) : <p className="text-sm text-danger">CBE payment details are not set up yet. Contact Wedaj before transferring.</p>}
+                <p className="text-sm">Transfer <strong>{formatEtb(b.total)}</strong>. We confirm it after checking the account.</p>
+                {account.accountNumber && <form action={cbeTransferAction} className="space-y-2">{hid}<label className="block text-sm">CBE transaction reference<input name="reference" required minLength={4} maxLength={100} className="mt-1 w-full" autoComplete="off" /></label><button className="btn btn-primary w-full">I sent the transfer</button></form>}
+              </div>
+            );
+          })() : <><form action={payAction}>{hid}<button className="btn btn-primary w-full">{t("booking.pay")} · {formatEtb(b.total)}</button></form><p className="mt-2 text-sm muted">{t("booking.payNote")}</p></>}
+        </section>
+      )}
+
+      {isCompanion && ended && b.payment && ["HELD", "FROZEN"].includes(b.payment.status) && (
+        <section className="card space-y-2" data-testid="payout-request">
+          <h2 className="font-bold">Your payout: {formatEtb(b.payment.payout)}</h2>
+          {b.payment.payoutPaidAt ? <p role="status">Payout sent{b.payment.payoutRef ? ` · CBE reference ${b.payment.payoutRef}` : ""}.</p> : b.payment.payoutRequestedAt ? <p role="status">Withdrawal requested. Wedaj will send your payout and update this booking.</p> : <form action={requestPayoutAction}>{hid}<button className="btn btn-primary w-full">Request withdrawal</button></form>}
         </section>
       )}
 

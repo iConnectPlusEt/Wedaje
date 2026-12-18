@@ -253,6 +253,11 @@ model Payment {
   provider    String // MOCK | CHAPA
   providerRef String?
   status      String   @default("HELD") // HELD | RELEASED | FROZEN | REFUNDED
+  payoutRequestedAt DateTime?
+  payoutPaidAt DateTime?
+  payoutRef String?
+  refundAt DateTime?
+  refundRef String?
   updatedAt   DateTime @updatedAt
   createdAt   DateTime @default(now())
 }

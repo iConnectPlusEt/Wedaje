@@ -1,0 +1,5 @@
+ALTER TABLE "Payment" ADD COLUMN "payoutRequestedAt" TIMESTAMP(3);
+ALTER TABLE "Payment" ADD COLUMN "payoutPaidAt" TIMESTAMP(3);
+ALTER TABLE "Payment" ADD COLUMN "payoutRef" TEXT;
+ALTER TABLE "Payment" ADD COLUMN "refundAt" TIMESTAMP(3);
+ALTER TABLE "Payment" ADD COLUMN "refundRef" TEXT;

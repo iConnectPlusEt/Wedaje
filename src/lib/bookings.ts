@@ -221,13 +221,16 @@ export async function cancelBooking(user: CurrentUser, bookingId: string, now = 
   const b = await loadBookingFor(user, bookingId);
   if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Only the people in this booking can cancel it.");
   if (b.status === "REQUESTED" || b.status === "ACCEPTED") {
+    if (b.payment?.provider === "CBE" && b.payment.status === "PENDING") {
+      await db.payment.update({ where: { id: b.payment.id }, data: { status: "FROZEN" } });
+    }
     await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
     await notifyBooking(b.id, "BOOKING_CANCELLED", user.id);
     return;
   }
   if (b.status === "PAID") {
     if (now >= b.startAt) throw new BookingError("The meeting has started. Use Leave now or report a no-show instead.");
-    if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
+    if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, b.payment.provider === "CBE" ? "REPORT_FILED" : "CANCELLED_BEFORE_START");
     await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", endedById: user.id, cancelReason: reason?.slice(0, 200) || null } });
     await notifyBooking(b.id, "BOOKING_CANCELLED", user.id);
     return;
@@ -247,6 +250,41 @@ export async function markPaid(bookingId: string, provider: "MOCK" | "CHAPA", re
       update: { status: "HELD", providerRef: ref },
     }),
     db.booking.update({ where: { id: b.id }, data: { status: "PAID" } }),
+  ]);
+}
+
+/** Customer submits a CBE transfer reference; an admin must verify it before the booking is paid. */
+export async function submitCbeTransfer(user: CurrentUser, bookingId: string, reference: string) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.customerId !== user.id) throw new BookingError("Only the customer can submit this transfer.");
+  if (b.status !== "ACCEPTED") throw new BookingError("This booking is not waiting for payment.");
+  const ref = reference.trim().slice(0, 100);
+  if (ref.length < 4) throw new BookingError("Enter the CBE transaction reference from your receipt.");
+  await db.payment.upsert({
+    where: { bookingId: b.id },
+    create: { bookingId: b.id, amount: b.total, platformFee: b.serviceFee + b.transportFee, payout: b.companionFee, provider: "CBE", providerRef: ref, status: "PENDING" },
+    update: { provider: "CBE", providerRef: ref, status: "PENDING" },
+  });
+}
+
+export async function requestPayout(user: CurrentUser, bookingId: string) {
+  const b = await loadBookingFor(user, bookingId);
+  if (b.companionId !== user.id) throw new BookingError("Only the companion can request this payout.");
+  if (b.status !== "COMPLETED" && b.status !== "ENDED_EARLY") throw new BookingError("You can request payout after the meeting ends.");
+  if (!b.payment || !["HELD", "FROZEN"].includes(b.payment.status)) throw new BookingError("This payment is not ready for withdrawal. Contact Wedaj support.");
+  if (b.payment.provider === "CBE" && b.payment.status === "FROZEN") {
+    const openReports = await db.report.count({ where: { bookingId: b.id, status: { not: "RESOLVED" } } });
+    if (openReports) throw new BookingError("Wedaj needs to resolve the open report before payout can be requested.");
+  }
+  await db.payment.update({ where: { id: b.payment.id }, data: { payoutRequestedAt: b.payment.payoutRequestedAt ?? new Date() } });
+}
+
+export async function confirmCbeTransfer(bookingId: string) {
+  const payment = await db.payment.findUniqueOrThrow({ where: { bookingId }, include: { booking: true } });
+  if (payment.provider !== "CBE" || payment.status !== "PENDING" || payment.booking.status !== "ACCEPTED") throw new BookingError("This CBE transfer is not awaiting confirmation.");
+  await db.$transaction([
+    db.payment.update({ where: { id: payment.id }, data: { status: "HELD" } }),
+    db.booking.update({ where: { id: bookingId }, data: { status: "PAID" } }),
   ]);
 }
 
@@ -321,7 +359,7 @@ export async function endMeeting(user: CurrentUser, bookingId: string, now = new
   };
   const ended = await db.booking.updateMany({ where: { id: b.id, status: "IN_PROGRESS", endedAt: null }, data });
   if (!ended.count) throw new BookingError("This meeting has already ended.");
-  if (b.payment) await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+  if (b.payment && b.payment.provider !== "CBE") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
 }
 
 export type PrivateAnswers = { onTime?: boolean; paidAsAgreed?: boolean; feltSafe?: boolean };
@@ -390,7 +428,7 @@ export async function autoCompleteMeetings(now = new Date()) {
       })() : {}),
     };
     const completed = await db.booking.updateMany({ where: { id: b.id, status: b.status, endedAt: null }, data });
-    if (completed.count && b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
+    if (completed.count && b.payment?.status === "HELD" && b.payment.provider !== "CBE") await moveEscrow(b.payment.id, b.payment.status, "MEETING_FINISHED");
   }
 
   for (const b of open.filter((x) => x.status === "PAID" && !hasBothCheckins(x) && now.getTime() > bookingEnd(x).getTime() + 12 * 3_600_000)) {
@@ -398,7 +436,7 @@ export async function autoCompleteMeetings(now = new Date()) {
       where: { id: b.id, status: "PAID", endedAt: null, customerCheckinAt: b.customerCheckinAt, companionCheckinAt: b.companionCheckinAt },
       data: { status: "CANCELLED", endedAt: now, cancelReason: "No meeting check-in was completed." },
     });
-    if (cancelled.count && b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "CANCELLED_BEFORE_START");
+    if (cancelled.count && b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, b.payment.provider === "CBE" ? "REPORT_FILED" : "CANCELLED_BEFORE_START");
   }
 }
 
@@ -408,14 +446,30 @@ export async function reportNotHappened(user: CurrentUser, bookingId: string, re
   if (b.customerId !== user.id && b.companionId !== user.id) throw new BookingError("Not your booking.");
   if (!canReportNotHappened(b, now)) throw new BookingError("This can be reported from the start time until 12 hours after the meeting.");
   if (b.payment?.status === "HELD") await moveEscrow(b.payment.id, b.payment.status, "REPORT_FILED");
+  else if (b.payment?.provider === "CBE" && b.payment.status === "PENDING") await db.payment.update({ where: { id: b.payment.id }, data: { status: "FROZEN" } });
   await db.booking.update({
     where: { id: b.id },
     data: { status: "CANCELLED", endedAt: now, endedById: user.id, cancelReason: `Didn't happen: ${reason.slice(0, 180) || "no reason given"}` },
   });
 }
 
-export async function adminPaymentAction(paymentId: string, event: "ADMIN_RELEASE" | "ADMIN_REFUND" | "REPORT_FILED") {
+export async function adminPaymentAction(paymentId: string, event: "ADMIN_RELEASE" | "ADMIN_REFUND" | "REPORT_FILED", transferRef?: string) {
   const p = await db.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  if (event === "ADMIN_RELEASE") {
+    const booking = await db.booking.findUniqueOrThrow({ where: { id: p.bookingId } });
+    if (!p.payoutRequestedAt || !["COMPLETED", "ENDED_EARLY"].includes(booking.status)) throw new BookingError("The companion must request payout after the meeting ends.");
+    if (p.status === "FROZEN" && await db.report.count({ where: { bookingId: p.bookingId, status: { not: "RESOLVED" } } })) throw new BookingError("Resolve the open report before sending a payout.");
+    if (p.provider === "CBE" && !transferRef?.trim()) throw new BookingError("Enter the CBE transfer reference after you send the payout.");
+    const status = await moveEscrow(p.id, p.status, event);
+    if (p.provider === "CBE") await db.payment.update({ where: { id: p.id }, data: { payoutPaidAt: new Date(), payoutRef: transferRef!.trim().slice(0, 100) } });
+    return status;
+  }
+  if (event === "ADMIN_REFUND" && p.provider === "CBE") {
+    if (!transferRef?.trim()) throw new BookingError("Enter the CBE transfer reference after refunding the customer.");
+    const status = await moveEscrow(p.id, p.status, event);
+    await db.payment.update({ where: { id: p.id }, data: { refundAt: new Date(), refundRef: transferRef.trim().slice(0, 100) } });
+    return status;
+  }
   return moveEscrow(p.id, p.status, event);
 }
 
