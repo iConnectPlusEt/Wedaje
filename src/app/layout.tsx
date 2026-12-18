@@ -50,7 +50,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         : null
     : user && !user.prefsSetAt
       ? { href: "/preferences", title: t("setup.customerTitle"), description: t("setup.customerText"), action: t("setup.customerAction") }
-      : null;
+      : user && user.role !== "COMPANION" && !user.photo && !user.pendingPhoto
+        ? { href: "/profile", title: t("setup.customerPhotoTitle"), description: t("setup.customerPhotoText"), action: t("setup.customerPhotoAction") }
+        : null;
   return (
     <html lang={lang}>
       <body className="min-h-screen antialiased">
