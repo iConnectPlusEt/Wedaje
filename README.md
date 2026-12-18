@@ -83,7 +83,7 @@ and are not needed by this server-side Prisma setup. In Supabase, create a datab
 strings from **Connect**. Configure these environment variables in Vercel (and locally only in ignored `.env.local`):
 
 - `DATABASE_URL`: Supabase Transaction Pooler URL (port `6543`) for the serverless app. Add `pgbouncer=true` and
-  `connection_limit=1` to its query parameters, plus `sslmode=require`.
+  `connection_limit=1` to its query parameters, plus `sslmode=require&uselibpqcompat=true` for the Node Postgres driver.
 - `DIRECT_URL`: Supabase direct connection or Session Pooler URL (port `5432`) for build-time SQL migrations. This
   repository's migration script checks `DIRECT_URL` first. Use the Session Pooler if the build environment cannot reach
   the direct endpoint over IPv6.
