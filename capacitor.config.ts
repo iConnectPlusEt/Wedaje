@@ -1,9 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
-// Wedaj ships to the App Store and Play Store as a native shell around the live web app.
-// The app is server-rendered (bookings, chat, auth cookies, Prisma), so it cannot be exported
-// to a static bundle — the shell loads the hosted site and layers native features on top.
-// Point `server.url` at your own production deploy before you submit.
+// Android uses its native MainActivity and the JSON API under /api/native.
+// Capacitor remains for the iOS client until its full native implementation is built.
+// Keep its server URL on the production backend; Next.js is server-rendered and not exportable.
 const config: CapacitorConfig = {
   appId: "app.wedaj",
   appName: "Wedaj",
