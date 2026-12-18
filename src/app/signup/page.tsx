@@ -41,6 +41,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
             </label>
           </div>
         </fieldset>
+        <p className="-mt-2 mb-4 rounded-xl bg-soft p-3 text-sm text-muted" role="note">{t("su.visibilityHint")}</p>
         <div className="field">
           <label className="label" htmlFor="name">{t("su.name")}</label>
           <input id="name" name="name" type="text" required minLength={2} maxLength={40} autoComplete="given-name" defaultValue={name ?? ""} />

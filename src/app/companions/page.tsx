@@ -115,7 +115,10 @@ export default async function CompanionsPage({ searchParams }: { searchParams: P
       {list.length === 0 ? (
         <div className="space-y-4">
           <div className="card space-y-2 text-center" data-testid="no-results">
-            <p>{t("search.noneYet")}</p>
+            <p>{everyone.length === 0 ? t("search.noApprovedYet") : t("search.noneYet")}</p>
+            {everyone.length === 0 && viewer?.role !== "COMPANION" && (
+              <Link href={viewer ? "/become-companion" : "/signup?as=companion"} className="btn btn-secondary" data-analytics-event="empty_directory_become_companion">{t("su.be")}</Link>
+            )}
             <Link href={`/request${sp.category ? `?activity=${encodeURIComponent(sp.category)}` : ""}`} className="btn btn-primary" data-testid="concierge-link">{t("cc.cta")}</Link>
             <Link href="/companions" className="btn btn-ghost">{t("search.clear")}</Link>
           </div>
