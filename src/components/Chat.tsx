@@ -61,7 +61,7 @@ export function Chat({
       try { await load(); } finally { busy = false; }
     };
     void refresh();
-    const timer = setInterval(refresh, 15_000);
+    const timer = setInterval(refresh, 60_000);
     const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };

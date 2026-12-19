@@ -19,17 +19,27 @@ export function LiveLocation({ bookingId, otherName, endsAt, startOn = false, la
 
   useEffect(() => {
     let mounted = true;
+    let busy = false;
     const refresh = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
       const response = await fetch(`/api/bookings/${bookingId}/location`, { cache: "no-store" }).catch(() => null);
       if (!response?.ok) return;
       const data = await response.json().catch(() => null) as { point?: { lat: number; lng: number; accuracy: number | null; at: string } | null } | null;
       if (!mounted || !data) return;
       const point = data.point ?? null;
       setOtherPoint(point && Date.now() - new Date(point.at).getTime() < 3 * 60_000 ? point : null);
+      } finally {
+        busy = false;
+      }
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 15_000);
-    return () => { mounted = false; window.clearInterval(timer); };
+    const timer = window.setInterval(() => void refresh(), 60_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { mounted = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [bookingId]);
 
   const stop = useCallback(async (tellServer = true) => {

@@ -1,6 +1,7 @@
 "use client";
 
-// A conversation: messages, quick replies and a send box. New messages are checked periodically while visible.
+// A conversation: messages, quick replies and a send box. Poll less often to keep server usage low;
+// refresh immediately when a person returns to the conversation.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { trackProductEvent } from "@/components/ProductTelemetry";
@@ -46,10 +47,11 @@ export function Thread({ conversationId, meId, initial, quick, canSend, labels }
       }
     };
     void tick();
-    const t = setInterval(tick, 15_000);
+    const t = setInterval(tick, 60_000);
     const onVisible = () => { if (document.visibilityState === "visible") void tick(); };
     document.addEventListener("visibilitychange", onVisible);
-    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVisible); };
+    window.addEventListener("focus", onVisible);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, [conversationId, add]);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
