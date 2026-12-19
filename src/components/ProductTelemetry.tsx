@@ -54,7 +54,7 @@ function flush() {
 function record(event: ProductEvent, route = cleanRoute(window.location.pathname), target?: Target, durationMs?: number) {
   queue.push({ event, route, ...(target ? { target } : {}), device: deviceType(), ...(durationMs === undefined ? {} : { durationMs }) });
   if (queue.length >= 20) flush();
-  else if (!flushTimer) flushTimer = setTimeout(flush, 900);
+  else if (!flushTimer) flushTimer = setTimeout(flush, 5_000);
 }
 
 /** Sends one event from an explicit successful action (for example a saved push subscription). */
@@ -201,8 +201,9 @@ export function ProductTelemetry() {
       if (!pageExitRecorded) {
         pageExitRecorded = true;
         record("page_exit", route, undefined, Date.now() - enteredAt);
-        flush();
       }
+      // Route changes also run this cleanup. Keep queued events so a new page
+      // view can be batched with them; the pagehide handler flushes on real exit.
       for (const timer of activeTimers) clearTimeout(timer);
     };
   }, [pathname]);

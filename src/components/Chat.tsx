@@ -27,7 +27,7 @@ export function Chat({
   const [text, setText] = useState("");
   const [warning, setWarning] = useState("");
   const [sending, setSending] = useState(false);
-  // "live" = updates arrive instantly over Neon Realtime. Otherwise the chat polls every 3 seconds.
+  // "live" = updates arrive instantly over Neon Realtime. Otherwise the visible chat polls periodically.
   const [live, setLive] = useState(false);
   // Controls stay disabled until the page scripts are ready, so an early tap can never reload the page and lose a message.
   const [ready, setReady] = useState(false);
@@ -54,9 +54,17 @@ export function Chat({
   // Polling fallback: only while live updates are not running.
   useEffect(() => {
     if (live) return;
-    load();
-    const timer = setInterval(load, 3000);
-    return () => clearInterval(timer);
+    let busy = false;
+    const refresh = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try { await load(); } finally { busy = false; }
+    };
+    void refresh();
+    const timer = setInterval(refresh, 15_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [load, live]);
 
   // Live updates over Neon Realtime (when the server has it configured).

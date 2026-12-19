@@ -24,7 +24,7 @@ export function PersonTile({ c, photo, lang, reason, index = 0 }: { c: ListedCom
   const bio = full.length <= 56 ? full : `${full.slice(0, 56).replace(/\s+\S*$/, "")}…`;
   const acts = p.categories.split(",").filter(isCategory).slice(0, 1);
   return (
-    <Link href={`/companions/${c.user.id}`} className="tile-card group block" style={{ "--i": Math.min(index, 11) } as React.CSSProperties} data-testid={`companion-${c.user.name}`} data-analytics-event="person_tile">
+    <Link href={`/companions/${c.user.id}`} prefetch={false} className="tile-card group block" style={{ "--i": Math.min(index, 11) } as React.CSSProperties} data-testid={`companion-${c.user.name}`} data-analytics-event="person_tile">
       <div className="tile-frame relative aspect-square w-full overflow-hidden rounded-2xl bg-soft">
         {photo ? (
           <TilePhoto src={photo} name={c.user.name} tint={letterTint(p.avatarHue)} />

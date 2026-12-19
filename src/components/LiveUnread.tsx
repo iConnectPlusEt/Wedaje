@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NOT_READY, shouldPopUp, unreadStore } from "@/lib/unread-store";
 
-const EVERY = 15_000;
+// Push notifications handle urgent alerts; this poll keeps badges and in-page
+// notices in sync without waking a server function every few seconds.
+const EVERY = 60_000;
 
 export function useUnread(initial = 0): number {
   const s = useSyncExternalStore(unreadStore.subscribe, unreadStore.get, () => NOT_READY);
@@ -36,10 +38,12 @@ export function LiveUnread({ initial, initialBookingCount = 0, latestAt, labels 
   useEffect(() => {
     let stopped = false;
     let busy = false;
+    let lastCheckedAt = 0;
     const baseTitle = document.title.replace(/^\(\d+\) /, "");
     async function check() {
-      if (busy || stopped || document.visibilityState !== "visible") return;
+      if (busy || stopped || document.visibilityState !== "visible" || Date.now() - lastCheckedAt < 8_000) return;
       busy = true;
+      lastCheckedAt = Date.now();
       try {
         const r = await fetch("/api/unread", { cache: "no-store" });
         if (!r.ok) return;

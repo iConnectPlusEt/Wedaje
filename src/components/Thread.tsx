@@ -1,6 +1,6 @@
 "use client";
 
-// A conversation: messages, quick replies and a send box. New messages arrive by checking every 4 seconds.
+// A conversation: messages, quick replies and a send box. New messages are checked periodically while visible.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { trackProductEvent } from "@/components/ProductTelemetry";
@@ -33,12 +33,22 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
   }, []);
 
   useEffect(() => {
+    let busy = false;
     const tick = async () => {
-      const res = await fetch(`/api/conversations/${conversationId}${lastAt.current ? `?after=${encodeURIComponent(lastAt.current)}` : ""}`, { cache: "no-store" }).catch(() => null);
-      if (res?.ok) add((await res.json()).messages);
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const res = await fetch(`/api/conversations/${conversationId}${lastAt.current ? `?after=${encodeURIComponent(lastAt.current)}` : ""}`, { cache: "no-store" }).catch(() => null);
+        if (res?.ok) add((await res.json()).messages);
+      } finally {
+        busy = false;
+      }
     };
-    const t = setInterval(tick, 4000);
-    return () => clearInterval(t);
+    void tick();
+    const t = setInterval(tick, 15_000);
+    const onVisible = () => { if (document.visibilityState === "visible") void tick(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", onVisible); };
   }, [conversationId, add]);
 
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
