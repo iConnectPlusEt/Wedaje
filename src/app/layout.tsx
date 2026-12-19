@@ -14,6 +14,7 @@ import { siteUrl } from "@/lib/site";
 import { ProfileCompletionPrompt } from "@/components/ProfileCompletionPrompt";
 import { VercelAnalytics } from "@/components/VercelAnalytics";
 import { ProductTelemetry } from "@/components/ProductTelemetry";
+import { missingCustomerMessageProfile } from "@/lib/customer-message-profile";
 
 
 export const SITE_URL = siteUrl();
@@ -48,10 +49,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       : user.verificationStatus === "UNVERIFIED" || user.verificationStatus === "REJECTED"
         ? { href: "/verify", title: t("setup.verifyTitle"), description: t("setup.verifyText"), action: t("setup.verifyAction") }
         : null
-    : user && !user.prefsSetAt
-      ? { href: "/preferences", title: t("setup.customerTitle"), description: t("setup.customerText"), action: t("setup.customerAction") }
-      : user && user.role !== "COMPANION" && !user.photo && !user.pendingPhoto
-        ? { href: "/profile", title: t("setup.customerPhotoTitle"), description: t("setup.customerPhotoText"), action: t("setup.customerPhotoAction") }
+    : user?.role === "CUSTOMER" && missingCustomerMessageProfile(user).length > 0
+      ? { href: "/profile?complete=message", title: t("setup.messageProfileTitle"), description: t("setup.messageProfileText"), action: t("setup.messageProfileAction") }
         : null;
   return (
     <html lang={lang}>

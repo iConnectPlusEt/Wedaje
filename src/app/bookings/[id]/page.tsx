@@ -227,7 +227,9 @@ export default async function BookingPage({
                 </p>
               )}
             </>
-          : <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>}
+          : paymentsMode() === "cbe"
+            ? <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong>, {b.payment && ["HELD", "FROZEN", "PAID"].includes(b.payment.status) ? "paid to Wedaj by CBE" : "payable to Wedaj by CBE"}.</p>
+            : <p><strong>Price:</strong> {formatEtb(b.companionFee)} + {formatEtb(b.serviceFee)} service + {formatEtb(b.transportFee)} transport = <strong>{formatEtb(b.total)}</strong></p>}
         {b.payment && <p><strong>Payment:</strong> <StatusBadge status={b.payment.status} /></p>}
         {isCompanion && b.payment && <p><strong>Your payout:</strong> {formatEtb(b.payment.payout)}</p>}
       </section>

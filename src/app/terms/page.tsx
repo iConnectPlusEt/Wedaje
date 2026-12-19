@@ -2,11 +2,21 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { contactPhone } from "@/lib/contact-info";
 import { feeRate } from "@/lib/fees";
+import { paymentsMode } from "@/lib/config";
 
 export const metadata = { title: "Terms | Wedaj", description: "The rules everyone agrees to on Wedaj: platonic, public, respectful." };
 
 export default function TermsPage() {
   const fee = Math.round(feeRate() * 100);
+  const paymentTerms = paymentsMode() === "cbe"
+    ? [
+        "After a companion accepts a booking, the customer transfers the agreed total to Wedaj’s CBE account using the instructions on the booking page. Wedaj confirms receipt before the meeting.",
+        "After the meeting is completed, the companion may request a payout on the booking page. Wedaj reviews eligible requests and records the CBE transfer there. Never send money directly to a person or share your PIN or verification codes.",
+      ]
+    : [
+        "For now, customers pay the local friend directly at the meeting (cash or Telebirr), exactly the agreed price.",
+        `After each completed meeting, the local friend sends Wedaj ${fee}% of the price by Telebirr. Customers pay no fee. Local friends with fees more than 7 days late are paused until they pay.`,
+      ];
   return (
     <LegalPage
       title="Terms of use"
@@ -28,8 +38,7 @@ export default function TermsPage() {
         ] },
         { h: "Prices, payment and the Wedaj fee", items: [
           "Each local friend sets their own price per hour. The total for a meeting is shown before you send a request.",
-          "For now, customers pay the local friend directly at the meeting (cash or Telebirr), exactly the agreed price.",
-          `After each completed meeting, the local friend sends Wedaj ${fee}% of the price by Telebirr. Customers pay no fee. Local friends with fees more than 7 days late are paused until they pay.`,
+          ...paymentTerms,
           "Joining Wedaj is free for everyone.",
         ] },
         { h: "Cancellations and no-shows", items: [

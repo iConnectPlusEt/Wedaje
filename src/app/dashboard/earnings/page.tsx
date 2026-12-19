@@ -9,6 +9,7 @@ import { earningsSummary, held, type Totals } from "@/lib/earnings";
 import { feeRate, hoursForEarnings, wedajTelebirr } from "@/lib/fees";
 import { formatEtb } from "@/lib/pricing";
 import { formatAddis } from "@/lib/time";
+import { paymentsMode } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Earnings | Wedaj" };
@@ -31,6 +32,7 @@ export default async function EarningsPage() {
   const user = await requireUser("/dashboard/earnings");
   if (!user.profile) redirect("/dashboard");
   const now = new Date();
+  const cbePayments = paymentsMode() === "cbe";
   await autoCompleteMeetings(now);
   const [rows, fees] = await Promise.all([
     db.booking.findMany({
@@ -48,7 +50,7 @@ export default async function EarningsPage() {
       <div>
         <Link href="/dashboard" className="text-sm text-brand underline">Back to your dashboard</Link>
         <h1 className="mt-1 text-3xl font-extrabold">Your earnings</h1>
-        <p className="text-sm text-muted">Meetings that happened. Customers pay you in person; Wedaj&apos;s fee is {Math.round(feeRate() * 100)}% of your price.</p>
+        <p className="text-sm text-muted">{cbePayments ? "Completed meetings. Customers pay Wedaj by CBE before meeting; request your payout from each completed booking." : `Meetings that happened. Customers pay you in person; Wedaj's fee is ${Math.round(feeRate() * 100)}% of your price.`}</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -80,7 +82,7 @@ export default async function EarningsPage() {
       <section className={`card space-y-2 ${fees.overdue ? "border-2 border-danger" : ""}`} data-testid="earn-fees">
         <h2 className="text-lg font-bold">Wedaj fees</h2>
         <p className="text-sm"><strong>{formatEtb(s.feesOwed)}</strong> to pay now · {formatEtb(s.feesPaid)} paid so far</p>
-        {s.feesOwed > 0 && (
+        {!cbePayments && s.feesOwed > 0 && (
           <p className="rounded-xl bg-soft p-3 text-sm">
             Send it by Telebirr to <strong className="whitespace-nowrap">{wedajTelebirr()}</strong> and write <strong>{user.phone ?? user.email}</strong> as the reason.
             {fees.dueBy && <> Please pay by {day(fees.dueBy)}{fees.overdue ? " (late: you are hidden from search until it is confirmed)" : ""}.</>}

@@ -22,8 +22,9 @@ import { ShareLink } from "@/components/ShareLink";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Profile | Wedaj" };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ complete?: string }> }) {
   const user = await requireUser("/profile");
+  const { complete } = await searchParams;
   
   const { t, lang } = await getT();
   const p = user.profile;
@@ -52,6 +53,18 @@ export default async function ProfilePage() {
       </section>
 
       {needsVerify && <Link href="/verify" className="btn btn-primary w-full" data-analytics-event="profile_verify">{t("pf.verifyMe")}</Link>}
+
+      {user.role === "CUSTOMER" && (complete === "message" || !user.photo || !user.prefsSetAt || user.verificationStatus !== "APPROVED" || user.gender === "UNSPECIFIED") && (
+        <section id="message-profile" className="card space-y-3 border-brand/30" data-testid="message-profile-checklist">
+          <div><h2 className="text-lg font-bold">{t("setup.messageProfileTitle")}</h2><p className="text-sm muted">{t("setup.messageProfileText")}</p></div>
+          <ul className="space-y-2 text-sm">
+            <li>{user.verificationStatus === "APPROVED" ? "✓" : "○"} ID check and gender {user.verificationStatus === "APPROVED" ? <span className="muted">· approved</span> : <Link className="font-semibold underline" href="/verify">· complete ID check</Link>}</li>
+            <li>{user.photo ? "✓" : "○"} Profile photo {user.photo ? <span className="muted">· safety approved</span> : <Link className="font-semibold underline" href="#basic-profile">· add a photo for review</Link>}</li>
+            <li>{user.likes && user.interests && user.prefLanguages ? "✓" : "○"} Activities, interests and languages {user.likes && user.interests && user.prefLanguages ? <span className="muted">· complete</span> : <Link className="font-semibold underline" href="/preferences">· choose your details</Link>}</li>
+          </ul>
+          <p className="text-xs muted">Your phone number, email, area and budget remain private. Only your approved photo, identity check status, gender, activities, interests and languages are shown to the companion you message.</p>
+        </section>
+      )}
 
       <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
 
@@ -99,7 +112,7 @@ export default async function ProfilePage() {
       {p ? (
         <CompanionForm p={p} name={user.name} lang={lang} needsPhoto={false} editing t={t} birthDate={user.birthDate?.toISOString().slice(0, 10)} />
       ) : (
-        <form action={saveBasicProfileAction} className="card" data-analytics-form="profile">
+        <form id="basic-profile" action={saveBasicProfileAction} className="card" data-analytics-form="profile">
           <PhotoInput name="photo" label={t("pf.changePhoto")} hint={t("pf.customerPhotoHint")} capture="user" required={false} testId="basic-photo" texts={texts} />
           <div className="field">
             <label className="label" htmlFor="name">{t("su.name")}</label>

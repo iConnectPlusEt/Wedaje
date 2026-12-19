@@ -122,8 +122,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
       </p>
       <div className="hidden gap-2 sm:flex">
         {me ? (
-          <form action={startConversationAction} className="flex-1">
+          <form action={startConversationAction} className="flex-1 space-y-2">
             <input type="hidden" name="companionId" value={u.id} />
+            <label className="flex items-start gap-2 text-xs text-muted"><input type="checkbox" name="platonic" required className="mt-0.5" /><span>Wedaj is strictly platonic, not dating. No romantic or sexual requests. Violations mean a permanent ban.</span></label>
             <button className="btn btn-secondary w-full" data-testid="message-btn" data-analytics-event="message_companion">{t("msg.button")} {u.name}</button>
           </form>
         ) : (
@@ -134,8 +135,9 @@ export default async function CompanionPage({ params, searchParams }: { params: 
       <BookBar label={t("pp.book")} rate={p.hourlyRate} lang={lang} perHour={t("tile.hr")}
         message={
           me ? (
-            <form action={startConversationAction}>
+            <form action={startConversationAction} className="space-y-2">
               <input type="hidden" name="companionId" value={u.id} />
+              <label className="flex max-w-64 items-start gap-2 text-left text-[11px] leading-4 text-muted"><input type="checkbox" name="platonic" required className="mt-0.5" /><span>Strictly platonic. No dating or sexual requests. Violations mean a permanent ban.</span></label>
               <button className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone" data-analytics-event="message_companion_mobile">{t("msg.button")}</button>
             </form>
           ) : <Link href={signupHref} className="btn btn-secondary !min-h-11 !px-4" data-testid="message-btn-phone" data-analytics-event="message_companion_mobile">{t("msg.button")}</Link>

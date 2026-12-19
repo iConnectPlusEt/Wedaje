@@ -42,7 +42,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
         <Link href="/messages" aria-label="Back to messages" className="flex h-10 w-10 items-center justify-center rounded-full bg-soft">←</Link>
         <Avatar name={other.name} hue={c.companion.profile?.avatarHue ?? 200} size={44} src={iAmCustomer ? photoUrl(user, c.companion) : customerPhoto} />
         <div className="min-w-0 flex-1">
-          <strong className="block">{other.name}</strong>
+          {iAmCustomer ? <Link href={`/companions/${c.companionId}`} className="block font-semibold hover:underline">{other.name}</Link> : <Link href={`/customers/${c.customerId}`} className="block font-semibold hover:underline">{other.name}</Link>}
           {iAmCustomer && c.companion.profile && <span className="block truncate text-xs text-muted">{c.companion.profile.headline || formatEtb(c.companion.profile.hourlyRate)}</span>}
         </div>
         {iAmCustomer && (
@@ -57,7 +57,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       {!iAmCustomer && (
         <section aria-label={lang === "am" ? "የደንበኛ መገለጫ" : "Customer profile"} className="rounded-2xl border border-line bg-soft p-4">
           <div className="flex items-start justify-between gap-3">
-            <div><h2 className="font-semibold">{lang === "am" ? `ስለ ${c.customer.name}` : `About ${c.customer.name}`}</h2><p className="mt-1 text-xs text-muted">{lang === "am" ? "ይህን መገለጫ እርስዎ ብቻ በዚህ ውይይት ያያሉ።" : "Only you can see this profile in this conversation."}</p></div>
+            <div><h2 className="font-semibold">{lang === "am" ? `ስለ ${c.customer.name}` : `About ${c.customer.name}`}</h2><p className="mt-1 text-xs text-muted">{lang === "am" ? "ይህ የግል መገለጫ በዚህ ውይይት ውስጥ ለእርስዎ ይታያል።" : "This private profile is visible to you in this conversation."}</p><Link href={`/customers/${c.customerId}`} className="mt-2 inline-block text-sm font-semibold text-brand underline">{t("msg.viewProfile")}</Link></div>
             {c.customer.verificationStatus === "APPROVED" && <span className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-xs font-medium text-brand">{lang === "am" ? "መታወቂያ ተረጋግጧል" : "ID verified"}</span>}
           </div>
           {(customerLikes.length > 0 || customerInterests.length > 0 || customerLanguages.length > 0) ? <div className="mt-3 space-y-2 text-sm">

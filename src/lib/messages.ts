@@ -6,6 +6,8 @@ import { checkMessage } from "./contact-filter";
 import type { CurrentUser } from "./auth";
 import { notifyMessage } from "./notify";
 import { blockedIds, isBlockedBetween } from "./blocks";
+import { missingCustomerMessageProfile } from "./customer-message-profile";
+import { paymentsMode } from "./config";
 
 export class MessageError extends Error {}
 /** The message has words the safety team watches for: the sender is asked "Are you sure?" before it goes. */
@@ -14,9 +16,23 @@ export const MAX_MESSAGE_LENGTH = 1000;
 export const NEW_CONVERSATIONS_PER_DAY = 15;
 export const NEW_ACCOUNT_MESSAGES_PER_HOUR = 20;
 
+export const PLATONIC_MESSAGING_POLICY = "Wedaj is strictly platonic, not a dating platform. No romantic or sexual requests, dating, or private-room meetups. Violations can result in a permanent account ban.";
+
+export async function acknowledgeMessagingRules(user: CurrentUser, now = new Date()) {
+  const missing = missingCustomerMessageProfile(user);
+  if (missing.length) throw new MessageError(`Complete your profile before messaging: add ${missing.join(", ")}. Go to Profile to finish.`);
+  await db.user.update({ where: { id: user.id }, data: { platonicMessagingAcknowledgedAt: now } });
+}
+
 /** Opens (or reopens) the conversation between a member and a companion. */
-export async function startConversation(user: CurrentUser, companionId: string, now = new Date()) {
+export async function startConversation(user: CurrentUser, companionId: string, now = new Date(), acceptPlatonicRules = false) {
   if (user.banned) throw new MessageError("Your account can't send messages.");
+  const missing = missingCustomerMessageProfile(user);
+  if (missing.length) throw new MessageError(`Complete your profile before messaging: add ${missing.join(", ")}. Go to Profile to finish.`);
+  if (!user.platonicMessagingAcknowledgedAt) {
+    if (!acceptPlatonicRules) throw new MessageError(PLATONIC_MESSAGING_POLICY);
+    await acknowledgeMessagingRules(user, now);
+  }
   if (user.id === companionId) throw new MessageError("You can't message yourself.");
   const companion = await db.user.findUnique({ where: { id: companionId }, select: { id: true, role: true, banned: true, verificationStatus: true } });
   if (!companion || companion.role !== "COMPANION" || companion.banned || companion.verificationStatus !== "APPROVED") {
@@ -47,6 +63,12 @@ export async function sendDirectMessage(user: CurrentUser, conversationId: strin
   const c = await loadConversationFor(user, conversationId);
   if (c.customerId !== user.id && c.companionId !== user.id) throw new MessageError("Only the two people in this conversation can write here.");
   if (user.banned || c.customer.banned || c.companion.banned) throw new MessageError("This conversation is closed.");
+  const missing = missingCustomerMessageProfile(user);
+  if (missing.length) throw new MessageError(`Complete your profile before messaging: add ${missing.join(", ")}. Go to Profile to finish.`);
+  const policy = user.platonicMessagingAcknowledgedAt
+    ? user.platonicMessagingAcknowledgedAt
+    : (await db.user.findUnique({ where: { id: user.id }, select: { platonicMessagingAcknowledgedAt: true } }))?.platonicMessagingAcknowledgedAt;
+  if (!policy) throw new MessageError(PLATONIC_MESSAGING_POLICY);
   if (await isBlockedBetween(c.customerId, c.companionId)) throw new MessageError("This conversation is closed.");
   const text = raw.trim().slice(0, MAX_MESSAGE_LENGTH);
   if (!text) throw new MessageError("Write a message first.");
@@ -60,7 +82,10 @@ export async function sendDirectMessage(user: CurrentUser, conversationId: strin
     throw new MessageError(`Please remove the ${check.reasons[0]}. Contact details stay private, so Wedaj can protect you both.`);
   }
   if (check.flagged && !confirmed) {
-    throw new MessageWarning("Wedaj is for platonic meetings in public places, and people pay in person after meeting. Messages like this are checked by the safety team. Send it anyway?");
+    const paymentReminder = paymentsMode() === "cbe"
+      ? "After a booking is accepted, customers transfer to Wedaj by CBE before the meeting; companions can request payout after it ends. Never share PINs or codes."
+      : "People pay in person after meeting. Never share PINs or codes.";
+    throw new MessageWarning(`Wedaj is for platonic meetings in public places. ${paymentReminder} Messages like this are checked by the safety team. Send it anyway?`);
   }
   const mine = c.customerId === user.id ? { customerReadAt: now } : { companionReadAt: now };
   const [msg] = await db.$transaction([

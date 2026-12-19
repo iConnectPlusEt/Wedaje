@@ -2,16 +2,20 @@
 
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { MessageError, sendDirectMessage, startConversation } from "@/lib/messages";
+import { acknowledgeMessagingRules, loadConversationFor, MessageError, sendDirectMessage, startConversation } from "@/lib/messages";
 import { backWith, isRedirect, str } from "./helpers";
+import { missingCustomerMessageProfile } from "@/lib/customer-message-profile";
 
 /** "Message {name}" on a profile: opens the conversation (creating it the first time). */
 export async function startConversationAction(form: FormData) {
   const companionId = str(form, "companionId");
   const user = await requireUser(`/companions/${companionId}`);
+  const missing = missingCustomerMessageProfile(user);
+  if (missing.length) redirect(`/profile?complete=message&next=${encodeURIComponent(`/companions/${companionId}`)}`);
+  if (form.get("platonic") !== "on") return backWith(`/companions/${companionId}`, "error", "Agree that Wedaj is strictly platonic before messaging.");
   let id: string;
   try {
-    id = (await startConversation(user, companionId)).id;
+    id = (await startConversation(user, companionId, new Date(), true)).id;
   } catch (e) {
     if (isRedirect(e)) throw e;
     if (e instanceof MessageError) return backWith(`/companions/${companionId}`, "error", e.message);
@@ -25,6 +29,19 @@ export async function startConversationAction(form: FormData) {
       if (e instanceof MessageError) return backWith(`/messages/${id}`, "error", e.message);
       throw e;
     }
+  }
+  redirect(`/messages/${id}`);
+}
+
+export async function acknowledgeMessagingRulesAction(form: FormData) {
+  const id = str(form, "conversationId");
+  const user = await requireUser(`/messages/${id}`);
+  try {
+    await loadConversationFor(user, id);
+    await acknowledgeMessagingRules(user);
+  } catch (e) {
+    if (e instanceof MessageError) return backWith(`/messages/${id}`, "error", e.message);
+    throw e;
   }
   redirect(`/messages/${id}`);
 }
