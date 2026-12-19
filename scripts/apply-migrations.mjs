@@ -67,6 +67,13 @@ export async function applyMigrations(connectionString, dir = MIGRATIONS_DIR, lo
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  // Don't make every Vercel deployment open an extra database client just to
+  // discover there are no migrations. Apply explicitly for schema releases:
+  // APPLY_DB_MIGRATIONS=true node scripts/apply-migrations.mjs
+  if (process.env.VERCEL === "1" && process.env.APPLY_DB_MIGRATIONS !== "true") {
+    console.log("[migrate] skipped on Vercel build; run explicitly when schema migrations are needed");
+    process.exit(0);
+  }
   const url = process.env.DIRECT_URL || process.env.DATABASE_URL_DIRECT || process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url || !/^postgres(ql)?:\/\//.test(url)) {
     if (process.env.NETLIFY || process.env.VERCEL) {
