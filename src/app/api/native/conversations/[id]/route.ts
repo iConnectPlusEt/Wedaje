@@ -13,7 +13,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const conversation = await loadConversationFor(user, id);
     await markRead(user, id);
     const messages = await db.directMessage.findMany({ where: { conversationId: id }, orderBy: { createdAt: "asc" }, take: 200, select: { id: true, senderId: true, text: true, createdAt: true } });
-    return NextResponse.json({ id, otherName: conversation.customerId === user.id ? conversation.companion.name : conversation.customer.name, messages });
+    return NextResponse.json({ id, otherName: conversation.customerId === user.id ? conversation.companion.name : conversation.customer.name, messages, requiresPlatonicAcknowledgement: !user.platonicMessagingAcknowledgedAt });
   } catch (error) {
     if (error instanceof MessageError) return NextResponse.json({ error: error.message }, { status: 404 });
     throw error;

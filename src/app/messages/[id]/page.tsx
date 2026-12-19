@@ -13,6 +13,8 @@ import { isBlockedBetween } from "@/lib/blocks";
 import { isAdmin } from "@/lib/admin-access";
 import { CATEGORIES, isCategory } from "@/lib/constants";
 import { INTERESTS } from "@/lib/match";
+import { acknowledgeMessagingRulesAction } from "@/app/actions/messages";
+import { missingCustomerMessageProfile } from "@/lib/customer-message-profile";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Conversation | Wedaj" };
@@ -27,6 +29,8 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   if (await isBlockedBetween(c.customerId, c.companionId) && !isAdmin(user)) notFound();
   await markRead(user, c.id);
   const iAmCustomer = c.customerId === user.id;
+  const needsPolicyAcknowledgement = !user.platonicMessagingAcknowledgedAt;
+  const missingMessageProfile = missingCustomerMessageProfile(user);
   const other = iAmCustomer ? c.companion : c.customer;
   const customerPhotoAllowed = !iAmCustomer && user.verificationStatus === "APPROVED" && await db.booking.count({ where: { customerId: c.customerId, companionId: c.companionId } }) > 0;
   const customerPhoto = !iAmCustomer ? photoUrl(user, c.customer, customerPhotoAllowed) : null;
@@ -68,9 +72,30 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           {!customerPhotoAllowed && <p className="mt-3 border-t border-line pt-3 text-xs text-muted">{lang === "am" ? "የመገለጫ ፎቶ የሚታየው ከተያዘ ቆይታ በኋላ ብቻ ነው።" : "Their profile photo is visible only after a booking."}</p>}
         </section>
       )}
+      {needsPolicyAcknowledgement && (
+        <section className="card space-y-3 border-2 border-brand/20 bg-brand-soft" data-testid="platonic-message-consent">
+          <div><h2 className="font-bold">{t("msg.rulesTitle")}</h2><p className="mt-1 text-sm">{t("msg.rulesText")}</p></div>
+          {missingMessageProfile.length > 0 ? (
+            <div className="space-y-2 text-sm" role="status">
+              <p>{t("msg.rulesProfileMissing")}</p>
+              <Link href="/profile?complete=message#message-profile" className="inline-block font-semibold text-brand underline">{t("msg.rulesProfileAction")}</Link>
+            </div>
+          ) : (
+            <form action={acknowledgeMessagingRulesAction} className="space-y-3">
+              <input type="hidden" name="conversationId" value={c.id} />
+              <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" name="agree" required className="mt-0.5" />
+                <span>{t("msg.rulesAgree")}</span>
+              </label>
+              <button className="btn btn-primary w-full sm:w-auto" data-testid="acknowledge-message-rules">{t("msg.rulesAccept")}</button>
+            </form>
+          )}
+        </section>
+      )}
       <Thread conversationId={c.id} meId={user.id} quick={quick}
         initial={messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
-        labels={{ placeholder: t("msg.placeholder"), send: t("msg.send"), empty: t("msg.startEmpty"), privacy: t("msg.privacy"), banner: t("msg.banner"), sendAnyway: t("msg.sendAnyway"), edit: t("msg.edit") }} />
+        canSend={!needsPolicyAcknowledgement}
+        labels={{ placeholder: t("msg.placeholder"), send: t("msg.send"), empty: t("msg.startEmpty"), privacy: t("msg.privacy"), banner: t("msg.banner"), sendAnyway: t("msg.sendAnyway"), edit: t("msg.edit"), rulesFirst: t("msg.rulesFirst") }} />
       {(c.customerId === user.id || c.companionId === user.id) && <BlockButton otherId={other.id} name={other.name.split(" ")[0]} back="/messages" />}
     </div>
   );

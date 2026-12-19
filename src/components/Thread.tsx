@@ -7,12 +7,13 @@ import { trackProductEvent } from "@/components/ProductTelemetry";
 
 type Msg = { id: string; senderId: string; text: string; createdAt: string };
 
-export function Thread({ conversationId, meId, initial, quick, labels }: {
+export function Thread({ conversationId, meId, initial, quick, canSend, labels }: {
   conversationId: string;
   meId: string;
   initial: Msg[];
   quick: string[];
-  labels: { placeholder: string; send: string; empty: string; privacy: string; banner: string; sendAnyway: string; edit: string };
+  canSend: boolean;
+  labels: { placeholder: string; send: string; empty: string; privacy: string; banner: string; sendAnyway: string; edit: string; rulesFirst: string };
 }) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
@@ -54,7 +55,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
 
   async function send(body: string, confirm = false) {
-    if (!body.trim() || sending) return;
+    if (!canSend || !body.trim() || sending) return;
     setSending(true);
     setError(null);
     setWarning(null);
@@ -94,7 +95,7 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
         })}
       </ul>
       <div ref={end} />
-      {warning && (
+      {canSend && warning && (
         <div role="alertdialog" aria-label={warning} className="space-y-2 rounded-xl border-2 border-accent bg-accent-soft p-3 text-sm" data-testid="chat-warning">
           <p>{warning}</p>
           <div className="flex gap-2">
@@ -103,18 +104,20 @@ export function Thread({ conversationId, meId, initial, quick, labels }: {
           </div>
         </div>
       )}
-      {error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" data-testid="thread-error">{error}</p>}
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        {quick.map((q) => (
-          <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm" data-analytics-event="chat_quick_reply">{q}</button>
-        ))}
-      </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2" data-analytics-form="message">
-        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder={labels.placeholder} aria-label={labels.placeholder}
-          className="!min-h-12 flex-1 resize-none !rounded-3xl"
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} />
-        <button className="btn btn-primary !min-h-12" disabled={sending || !text.trim()} data-analytics-event="chat_send">{labels.send}</button>
-      </form>
+      {canSend && error && <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger" data-testid="thread-error">{error}</p>}
+      {canSend ? <>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4">
+          {quick.map((q) => (
+            <button key={q} type="button" onClick={() => send(q)} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-white px-3 py-1.5 text-sm" data-analytics-event="chat_quick_reply">{q}</button>
+          ))}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-end gap-2" data-analytics-form="message">
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} maxLength={1000} placeholder={labels.placeholder} aria-label={labels.placeholder}
+            className="!min-h-12 flex-1 resize-none !rounded-3xl"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }} />
+          <button className="btn btn-primary !min-h-12" disabled={sending || !text.trim()} data-analytics-event="chat_send">{labels.send}</button>
+        </form>
+      </> : <p className="rounded-xl bg-soft p-3 text-sm text-muted" role="status">{labels.rulesFirst}</p>}
       <p className="text-xs text-muted">{labels.privacy}</p>
     </div>
   );

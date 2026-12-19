@@ -138,6 +138,12 @@ public class MainActivity extends AppCompatActivity {
         return out;
     }
 
+    private JSONObject json(String key, boolean value) {
+        JSONObject out = new JSONObject();
+        try { out.put(key, value); } catch (Exception ignored) {}
+        return out;
+    }
+
     private void showLogin() {
         beginScreen(); header("Wedaj", "Find a trusted local companion");
         EditText contact = input("Phone number or email", false); EditText password = input("Password", true);
@@ -202,7 +208,7 @@ public class MainActivity extends AppCompatActivity {
                 card.addView(text(p.optString("bio"), 14, MUTED));
                 card.addView(text(p.optString("areas") + " · " + p.optString("hourlyRate") + " ETB/hour", 13, MUTED));
                 LinearLayout actions = new LinearLayout(this); Button message = button("Message", false); Button book = button("Request a meeting", true); actions.addView(message, new LinearLayout.LayoutParams(0, -2, 1)); actions.addView(book, new LinearLayout.LayoutParams(0, -2, 1)); card.addView(actions);
-                message.setOnClickListener(v -> api("POST", "/api/native/conversations", json("companionId", p.optString("id")), (conv, err) -> { if (err != null) toast(err); else openChat(conv.optString("id")); }));
+                message.setOnClickListener(v -> requestConversation(p.optString("id"), false));
                 book.setOnClickListener(v -> bookingDialog(p));
                 root.addView(card); gap(8);
             }
@@ -295,6 +301,8 @@ public class MainActivity extends AppCompatActivity {
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){super.onRequestPermissionsResult(requestCode,permissions,grantResults);if(requestCode==201){registerPushToken();}else if(requestCode==202&&pendingLocationBooking!=null){String id=pendingLocationBooking;pendingLocationBooking=null;if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)requestLocationCheckin(id);else toast("Location permission is off. You can still check in with the venue code.");}else if(requestCode==203&&pendingNearbyButton!=null){Button button=pendingNearbyButton;pendingNearbyButton=null;if(grantResults.length>0&&grantResults[0]==PackageManager.PERMISSION_GRANTED)findNearby(button);else toast("Location is optional. You can browse companions by area.");}}
     private void bookingAction(String id,String action,JSONObject extra){JSONObject body=extra==null?json("action",action):extra;try{body.put("action",action);}catch(Exception ignored){}api("POST","/api/native/bookings/"+id,body,(v,e)->{if(e!=null)toast(e);else{toast("Booking updated.");showHome();}});}
 
+    private void requestConversation(String companionId,boolean acceptRules){JSONObject body=json("companionId",companionId);if(acceptRules)try{body.put("acceptPlatonicRules",true);}catch(Exception ignored){}api("POST","/api/native/conversations",body,(value,error)->{if(error==null){openChat(value.optString("id"));return;}if(error.contains("strictly platonic")){new AlertDialog.Builder(this).setTitle("A quick safety agreement").setMessage("Wedaj is strictly for platonic friendship. Do not use messages to seek dating, romance, sexual contact or private-room meetups.").setNegativeButton("Not now",null).setPositiveButton("I agree and continue",(d,w)->requestConversation(companionId,true)).show();}else if(error.startsWith("Complete your profile")){new AlertDialog.Builder(this).setMessage(error).setNegativeButton("Later",null).setPositiveButton("Open profile",(d,w)->showProfile()).show();}else toast(error);});}
+
     private void loadConversations(){api("GET","/api/native/conversations",null,(value,error)->{
         if(error!=null){root.addView(text(error,14,Color.RED));return;} JSONArray rows=value.optJSONArray("conversations");if(rows==null||rows.length()==0){root.addView(text("Your messages will appear here. Open a companion profile to start a conversation.",15,MUTED));return;}
         for(int i=0;i<rows.length();i++){JSONObject c=rows.optJSONObject(i);if(c==null)continue;String id=c.optString("id");LinearLayout item=card();TextView name=text(c.optString("otherName")+(c.optBoolean("unread")?" · New":""),17,INK);name.setTypeface(null,Typeface.BOLD);item.addView(name);item.addView(text(c.optString("lastMessage"),14,MUTED));Button open=button("Open conversation",false);item.addView(open);open.setOnClickListener(v->openChat(id));root.addView(item);gap(8);}
@@ -302,7 +310,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void openChat(String id){api("GET","/api/native/conversations/"+id,null,(value,error)->{
         if(error!=null){toast(error);return;}beginScreen();header(value.optString("otherName","Conversation"),"Messages are checked for contact details to help keep people safe.");JSONArray messages=value.optJSONArray("messages");if(messages!=null)for(int i=0;i<messages.length();i++){JSONObject m=messages.optJSONObject(i);if(m!=null){TextView line=text(m.optString("text"),15,m.optString("senderId").isEmpty()?MUTED:INK);root.addView(line);gap(4);}}
-        EditText compose=input("Write a message",false);root.addView(compose);Button send=button("Send",true);root.addView(send);send.setOnClickListener(v->{api("POST","/api/native/conversations/"+id,json("text",compose.getText().toString()),(sent,err)->{if(err!=null&&sent.has("warning")){new AlertDialog.Builder(this).setMessage(sent.optString("warning")).setNegativeButton("Cancel",null).setPositiveButton("Send anyway",(d,w)->{JSONObject confirmed=json("text",compose.getText().toString());try{confirmed.put("confirmed",true);}catch(Exception ignored){}api("POST","/api/native/conversations/"+id,confirmed,(x,e)->{if(e!=null)toast(e);else openChat(id);});}).show();}else if(err!=null)toast(err);else openChat(id);});});
+        if(value.optBoolean("requiresPlatonicAcknowledgement")){root.addView(text("Before sending messages",18,INK));root.addView(text("Wedaj is strictly for platonic friendship. Do not use messages to seek dating, romance, sexual contact or private-room meetups.",14,MUTED));Button agree=button("I agree and continue",true);root.addView(agree);agree.setOnClickListener(v->api("POST","/api/native/conversations/"+id+"/acknowledge",json("agree",true),(ack,ackError)->{if(ackError!=null){if(ackError.startsWith("Complete your profile")){new AlertDialog.Builder(this).setMessage(ackError).setNegativeButton("Later",null).setPositiveButton("Open profile",(d,w)->showProfile()).show();}else toast(ackError);}else openChat(id);}));}
+        else{EditText compose=input("Write a message",false);root.addView(compose);Button send=button("Send",true);root.addView(send);send.setOnClickListener(v->{api("POST","/api/native/conversations/"+id,json("text",compose.getText().toString()),(sent,err)->{if(err!=null&&sent.has("warning")){new AlertDialog.Builder(this).setMessage(sent.optString("warning")).setNegativeButton("Cancel",null).setPositiveButton("Send anyway",(d,w)->{JSONObject confirmed=json("text",compose.getText().toString());try{confirmed.put("confirmed",true);}catch(Exception ignored){}api("POST","/api/native/conversations/"+id,confirmed,(x,e)->{if(e!=null)toast(e);else openChat(id);});}).show();}else if(err!=null)toast(err);else openChat(id);});});}
         Button back=button("Back to messages",false);root.addView(back);back.setOnClickListener(v->{tab="messages";showHome();});
     });}
 

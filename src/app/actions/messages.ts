@@ -36,6 +36,7 @@ export async function startConversationAction(form: FormData) {
 export async function acknowledgeMessagingRulesAction(form: FormData) {
   const id = str(form, "conversationId");
   const user = await requireUser(`/messages/${id}`);
+  if (form.get("agree") !== "on") return backWith(`/messages/${id}`, "error", "Please confirm that you agree to Wedaj’s platonic messaging rules before sending a message.");
   try {
     await loadConversationFor(user, id);
     await acknowledgeMessagingRules(user);

@@ -14,10 +14,10 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to message." }, { status: 401 });
-  const { companionId } = await request.json().catch(() => ({})) as { companionId?: string };
+  const { companionId, acceptPlatonicRules } = await request.json().catch(() => ({})) as { companionId?: string; acceptPlatonicRules?: boolean };
   if (!companionId) return NextResponse.json({ error: "Choose a companion." }, { status: 400 });
   try {
-    const conversation = await startConversation(user, companionId);
+    const conversation = await startConversation(user, companionId, new Date(), acceptPlatonicRules === true);
     return NextResponse.json({ id: conversation.id });
   } catch (error) {
     if (error instanceof MessageError) return NextResponse.json({ error: error.message }, { status: 400 });
