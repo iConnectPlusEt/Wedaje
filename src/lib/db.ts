@@ -30,14 +30,14 @@ function createClient() {
   let url = process.env.DATABASE_URL ?? process.env.NETLIFY_DB_URL;
   if (isPostgres(url)) {
     if (isNeonHost(url)) return new PrismaClient({ adapter: new PrismaNeon({ connectionString: url }) });
-    // Vercel functions can scale out quickly, so use Supavisor's transaction
-    // pooler. A few client connections per function let concurrent admin
-    // dashboard queries finish without waiting behind one Prisma connection.
+    // Vercel functions can scale out quickly. Limit each instance to one
+    // Supavisor transaction-pooler connection so aggregate clients stay below
+    // Supabase's project connection cap during traffic bursts.
     if (new URL(url).hostname.endsWith(".pooler.supabase.com")) {
       const pooledUrl = new URL(url);
       pooledUrl.port = "6543";
       pooledUrl.searchParams.set("pgbouncer", "true");
-      pooledUrl.searchParams.set("connection_limit", "3");
+      pooledUrl.searchParams.set("connection_limit", "1");
       pooledUrl.searchParams.set("pool_timeout", "20");
       url = pooledUrl.toString();
     }
