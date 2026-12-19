@@ -2,7 +2,7 @@ import Link from "next/link";
 import { changePasswordAction, logout, requestDeletionAction } from "@/app/actions/auth";
 import { InstallAgain } from "@/components/InstallApp";
 import { NotificationSettings } from "@/components/NotificationSettings";
-import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction } from "@/app/actions/profile";
+import { addGalleryPhotoAction, removeGalleryPhotoAction, saveBasicProfileAction, uploadPhotoAction } from "@/app/actions/profile";
 import { Avatar } from "@/components/Avatar";
 import { CompanionForm } from "@/components/CompanionForm";
 import { PasswordInput } from "@/components/PasswordInput";
@@ -69,6 +69,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <NotificationSettings user={user} t={t} back="/profile" safety={isAdmin(user)} />
 
       {p && <h2 className={groupLabel}>Your Wedaj listing</h2>}
+
+      {p && <form action={uploadPhotoAction} className="card space-y-3" data-testid="main-photo-form">
+        <input type="hidden" name="returnTo" value="/profile" />
+        <h2 className="font-semibold">Main profile photo</h2>
+        <p className="text-sm muted">Choose a new photo and upload it here. It will replace your current photo after the safety team approves it.</p>
+        <PhotoInput name="photo" label={t("cf.changeMain")} hint={t("ph.faceHint")} capture="user" testId="companion-photo" texts={texts} />
+        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" required className="mt-1" /><span>This is a clear, recent photo of me, and only me.</span></label>
+        <button className="btn btn-primary w-full">Upload new main photo</button>
+      </form>}
 
       {strength && (
         <section className="card space-y-2" data-testid="profile-strength">

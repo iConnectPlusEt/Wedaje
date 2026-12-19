@@ -135,7 +135,6 @@ export function CompanionForm({ p, name, lang, needsPhoto, editing, t, birthDate
       <DraftSaver formId="companion-edit-form" />
       <input type="hidden" name="from" value="profile" />
       <Section title={t("cf.basics")}>
-        <PhotoInput name="photo" label={t("cf.changeMain")} hint={t("ph.faceHint")} capture="user" required={false} testId="companion-photo" texts={texts} />
         <div className="field">
           <label className="label" htmlFor="name">{t("su.name")}</label>
           <input id="name" name="name" type="text" required minLength={2} maxLength={40} defaultValue={name} />

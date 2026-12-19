@@ -150,22 +150,23 @@ export async function toggleAvailability() {
 }
 
 export async function uploadPhotoAction(form: FormData) {
-  const user = await requireUser("/photo");
+  const returnTo = str(form, "returnTo") === "/profile" ? "/profile" : "/photo";
+  const user = await requireUser(returnTo);
   const file = form.get("photo");
-  if (!(file instanceof File) || file.size === 0) return backWith("/photo", "error", "Choose a photo of your face.");
-  if (form.get("consent") !== "on") return backWith("/photo", "error", "Confirm the photo is a clear, recent photo of you.");
+  if (!(file instanceof File) || file.size === 0) return backWith(returnTo, "error", "Choose a photo of your face.");
+  if (form.get("consent") !== "on") return backWith(returnTo, "error", "Confirm the photo is a clear, recent photo of you.");
   let name: string;
   try {
     name = await storeProfilePhoto(file as File);
   } catch (e) {
-    return backWith("/photo", "error", (e as Error).message);
+    return backWith(returnTo, "error", (e as Error).message);
   }
   const old = user.pendingPhoto;
   // The safety team checks every new photo against the ID selfie (or the current photo) before anyone else can see it.
   // Until then the current approved photo, if any, stays on the profile.
   await db.user.update({ where: { id: user.id }, data: { pendingPhoto: name!, photoStatus: "PENDING" } });
   await deleteProfilePhoto(old).catch(() => {});
-  return backWith("/photo", "notice", "Photo uploaded. The safety team will check it against your ID selfie, then it shows on your profile.");
+  return backWith(returnTo, "notice", "Photo uploaded. The safety team will check it against your ID selfie, then it shows on your profile.");
 }
 
 export async function removePhotoAction() {
