@@ -332,7 +332,7 @@ export default async function BookingPage({
       {isCompanion && ended && b.payment && ["HELD", "FROZEN"].includes(b.payment.status) && (
         <section className="card space-y-2" data-testid="payout-request">
           <h2 className="font-bold">Your payout: {formatEtb(b.payment.payout)}</h2>
-          {b.payment.payoutPaidAt ? <p role="status">Payout sent{b.payment.payoutRef ? ` · CBE reference ${b.payment.payoutRef}` : ""}.</p> : b.payment.payoutRequestedAt ? <p role="status">Withdrawal requested. Wedaj will send your payout and update this booking.</p> : <form action={requestPayoutAction}>{hid}<button className="btn btn-primary w-full">Request withdrawal</button></form>}
+          {b.payment.payoutPaidAt ? <p role="status">Payout sent{b.payment.payoutRef ? ` · CBE reference ${b.payment.payoutRef}` : ""}.</p> : b.payment.payoutRequestedAt ? <p role="status">Withdrawal requested. Wedaj will send your payout and update this booking.</p> : <form action={requestPayoutAction} className="space-y-2">{hid}{b.payment.provider === "CBE" && <><label className="block text-sm">CBE account holder name<input name="accountName" required minLength={3} maxLength={100} className="mt-1 w-full" autoComplete="name" /></label><label className="block text-sm">CBE account number<input name="accountNumber" inputMode="numeric" pattern="[0-9 ]{8,30}" required className="mt-1 w-full" autoComplete="off" /></label><p className="text-xs muted">Your payout details are only visible to you and the Wedaj admin handling payouts.</p></>}<button className="btn btn-primary w-full">Request withdrawal</button></form>}
         </section>
       )}
 

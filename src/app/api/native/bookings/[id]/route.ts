@@ -8,7 +8,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to manage this booking." }, { status: 401 });
   const { id } = await params;
-  const body = await request.json().catch(() => ({})) as { action?: string; accepted?: boolean; reference?: string; reason?: string; code?: string; lat?: number; lng?: number; stars?: number; comment?: string; category?: string };
+  const body = await request.json().catch(() => ({})) as { action?: string; accepted?: boolean; reference?: string; reason?: string; code?: string; lat?: number; lng?: number; stars?: number; comment?: string; category?: string; accountName?: string; accountNumber?: string };
   try {
     switch (body.action) {
       case "accept": case "decline": await respondToBooking(user, id, body.action === "accept"); break;
@@ -17,7 +17,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       case "end": await endMeeting(user, id); break;
       case "report-no-show": await reportNotHappened(user, id, body.reason ?? "Meeting didn't happen"); break;
       case "cbe-reference": await submitCbeTransfer(user, id, body.reference ?? ""); break;
-      case "withdraw": await requestPayout(user, id); break;
+      case "withdraw": await requestPayout(user, id, body.accountName, body.accountNumber); break;
       case "sos": await raiseAlert(user, id, "SOS", Number.isFinite(body.lat) ? body.lat : undefined, Number.isFinite(body.lng) ? body.lng : undefined); break;
       case "leave": await raiseAlert(user, id, "LEAVE", Number.isFinite(body.lat) ? body.lat : undefined, Number.isFinite(body.lng) ? body.lng : undefined); break;
       case "review": await reviewBooking(user, id, Number(body.stars), body.comment); break;

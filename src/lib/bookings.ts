@@ -267,7 +267,7 @@ export async function submitCbeTransfer(user: CurrentUser, bookingId: string, re
   });
 }
 
-export async function requestPayout(user: CurrentUser, bookingId: string) {
+export async function requestPayout(user: CurrentUser, bookingId: string, accountName?: string, accountNumber?: string) {
   const b = await loadBookingFor(user, bookingId);
   if (b.companionId !== user.id) throw new BookingError("Only the companion can request this payout.");
   if (b.status !== "COMPLETED" && b.status !== "ENDED_EARLY") throw new BookingError("You can request payout after the meeting ends.");
@@ -276,7 +276,12 @@ export async function requestPayout(user: CurrentUser, bookingId: string) {
     const openReports = await db.report.count({ where: { bookingId: b.id, status: { not: "RESOLVED" } } });
     if (openReports) throw new BookingError("Wedaj needs to resolve the open report before payout can be requested.");
   }
-  await db.payment.update({ where: { id: b.payment.id }, data: { payoutRequestedAt: b.payment.payoutRequestedAt ?? new Date() } });
+  const beneficiaryName = accountName?.trim().slice(0, 100) ?? "";
+  const beneficiaryNumber = accountNumber?.replace(/\s+/g, "").slice(0, 30) ?? "";
+  if (b.payment.provider === "CBE" && (beneficiaryName.length < 3 || !/^\d{8,30}$/.test(beneficiaryNumber))) {
+    throw new BookingError("Enter the CBE account holder name and account number for your payout.");
+  }
+  await db.payment.update({ where: { id: b.payment.id }, data: { payoutRequestedAt: b.payment.payoutRequestedAt ?? new Date(), ...(b.payment.provider === "CBE" ? { payoutAccountName: beneficiaryName, payoutAccountNumber: beneficiaryNumber } : {}) } });
 }
 
 export async function confirmCbeTransfer(bookingId: string) {
@@ -458,6 +463,7 @@ export async function adminPaymentAction(paymentId: string, event: "ADMIN_RELEAS
   if (event === "ADMIN_RELEASE") {
     const booking = await db.booking.findUniqueOrThrow({ where: { id: p.bookingId } });
     if (!p.payoutRequestedAt || !["COMPLETED", "ENDED_EARLY"].includes(booking.status)) throw new BookingError("The companion must request payout after the meeting ends.");
+    if (p.provider === "CBE" && (!p.payoutAccountName || !p.payoutAccountNumber)) throw new BookingError("The companion must add their CBE payout details first.");
     if (p.status === "FROZEN" && await db.report.count({ where: { bookingId: p.bookingId, status: { not: "RESOLVED" } } })) throw new BookingError("Resolve the open report before sending a payout.");
     if (p.provider === "CBE" && !transferRef?.trim()) throw new BookingError("Enter the CBE transfer reference after you send the payout.");
     const status = await moveEscrow(p.id, p.status, event);

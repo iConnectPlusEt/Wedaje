@@ -30,6 +30,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.security.crypto.EncryptedSharedPreferences;
+import androidx.security.crypto.MasterKey;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -68,12 +70,20 @@ public class MainActivity extends AppCompatActivity {
     private Uri pickedIdPhoto, pickedSelfie;
     private int pendingPicker = 0;
     private Button pendingNearbyButton;
+    private String notificationDestination;
 
     private interface Done { void accept(JSONObject value, String error); }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        prefs = getSharedPreferences("wedaj_native", MODE_PRIVATE);
+        notificationDestination = getIntent().getStringExtra("wedaj_destination");
+        try {
+            MasterKey key = new MasterKey.Builder(this).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build();
+            prefs = EncryptedSharedPreferences.create(this, "wedaj_native_secure", key, EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV, EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM);
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setTitle("Secure storage unavailable").setMessage("Wedaj couldn't open Android's encrypted storage. Update Android System WebView and try again.").setPositiveButton("Close", (d, w) -> finish()).show();
+            return;
+        }
         ensureNotificationChannel();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(Color.WHITE);
@@ -83,10 +93,13 @@ public class MainActivity extends AppCompatActivity {
             else {
                 JSONObject user = value.optJSONObject("user");
                 if (user == null) showLogin();
-                else { userName = user.optString("name", ""); userRole = user.optString("role", "CUSTOMER"); loadConfig(); showHome(); }
+                else { userName = user.optString("name", ""); userRole = user.optString("role", "CUSTOMER"); loadConfig(); routeNotification(); }
             }
         });
     }
+
+    private void routeNotification(){String destination=notificationDestination;notificationDestination=null;if(destination!=null&&destination.contains("/messages/")){String[] parts=destination.split("/messages/",2);if(parts.length>1&&!parts[1].isEmpty()){tab="messages";openChat(parts[1].split("[?#]",2)[0]);return;}}if(destination!=null&&destination.contains("/bookings/")){tab="bookings";}showHome();}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);notificationDestination=intent.getStringExtra("wedaj_destination");if(!userName.isEmpty())routeNotification();}
 
     private void api(String method, String path, JSONObject body, Done done) {
         network.execute(() -> {
@@ -131,8 +144,8 @@ public class MainActivity extends AppCompatActivity {
         root.addView(contact); root.addView(password); gap(8);
         Button signIn = button("Sign in", true); root.addView(signIn);
         TextView error = text("", 14, Color.rgb(165, 45, 45)); root.addView(error);
-        signIn.setOnClickListener(v -> { hideKeyboard(); error.setText("Signing in…"); JSONObject data = json("contact", contact.getText().toString(), "password", password.getText().toString()); api("POST", "/api/native/auth", data, (value, message) -> { if (message != null) error.setText(message); else { JSONObject u = value.optJSONObject("user"); userName = u == null ? "" : u.optString("name", ""); userRole = u == null ? "CUSTOMER" : u.optString("role", "CUSTOMER"); loadConfig(); showHome(); } }); });
-        TextView forgot = text("Forgot password? Contact the Wedaj team from wedaj.vercel.app/forgot.", 13, MUTED); root.addView(forgot);
+        signIn.setOnClickListener(v -> { hideKeyboard(); error.setText("Signing in…"); JSONObject data = json("contact", contact.getText().toString(), "password", password.getText().toString()); api("POST", "/api/native/auth", data, (value, message) -> { if (message != null) error.setText(message); else { JSONObject u = value.optJSONObject("user"); userName = u == null ? "" : u.optString("name", ""); userRole = u == null ? "CUSTOMER" : u.optString("role", "CUSTOMER"); loadConfig(); routeNotification(); } }); });
+        TextView forgot = text("Forgot password? Reset it at wedaj.vercel.app/forgot.", 13, MUTED); root.addView(forgot);forgot.setOnClickListener(v->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(BASE+"/forgot")));}catch(Exception ignored){}});
         Button create = button("Create an account", false); root.addView(create); create.setOnClickListener(v -> showSignup(false));
     }
 
@@ -153,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
         create.setOnClickListener(v -> {
             hideKeyboard(); JSONObject data = json("action", "signup-start", "name", name.getText().toString(), "contact", contact.getText().toString(), "password", password.getText().toString(), "gender", "UNSPECIFIED");
             try { data.put("wantsCompanion", role.getSelectedItemPosition() == 1); } catch (Exception ignored) { }
-            error.setText("Creating your account…"); api("POST", "/api/native/auth", data, (value, message) -> { if (message != null) error.setText(message); else if (value.optBoolean("needsCode")) showSignup(true); else { JSONObject u = value.optJSONObject("user"); userName = u == null ? "" : u.optString("name", ""); userRole = u == null ? "CUSTOMER" : u.optString("role", "CUSTOMER"); loadConfig(); showHome(); } });
+            error.setText("Creating your account…"); api("POST", "/api/native/auth", data, (value, message) -> { if (message != null) error.setText(message); else if (value.optBoolean("needsCode")) showSignup(true); else { JSONObject u = value.optJSONObject("user"); userName = u == null ? "" : u.optString("name", ""); userRole = u == null ? "CUSTOMER" : u.optString("role", "CUSTOMER"); loadConfig(); routeNotification(); } });
         });
     }
 
@@ -249,7 +262,7 @@ public class MainActivity extends AppCompatActivity {
                 if("ACCEPTED".equals(status)||"PAID".equals(status)){Button cancel=button("Cancel booking",false);item.addView(cancel);cancel.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Cancel this booking?").setNegativeButton("Keep booking",null).setPositiveButton("Cancel",(d,w)->bookingAction(id,"cancel",null)).show());}
                 if("PAID".equals(status)||"IN_PROGRESS".equals(status)){Button check=button("Check in with venue code",false);item.addView(check);check.setOnClickListener(v->checkinDialog(id));}
                 if("IN_PROGRESS".equals(status)){Button sos=button("SOS · contact safety team",false);sos.setTextColor(Color.rgb(170,35,35));item.addView(sos);sos.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("Send an urgent safety alert with your location to the Wedaj safety team?").setNegativeButton("Cancel",null).setPositiveButton("Send SOS",(d,w)->safetyAlert(id,"sos")).show());Button leave=button("I need to leave",false);item.addView(leave);leave.setOnClickListener(v->safetyAlert(id,"leave"));Button end=button("End meeting",true);item.addView(end);end.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("End this meeting now?").setNegativeButton("Keep meeting",null).setPositiveButton("End meeting",(d,w)->bookingAction(id,"end",null)).show());}
-                if(("COMPLETED".equals(status)||"ENDED_EARLY".equals(status))&&"COMPANION".equals(userRole)){Button payout=button("Request withdrawal",true);item.addView(payout);payout.setOnClickListener(v->bookingAction(id,"withdraw",null));}
+                if(("COMPLETED".equals(status)||"ENDED_EARLY".equals(status))&&"COMPANION".equals(userRole)){Button payout=button("Request withdrawal",true);item.addView(payout);payout.setOnClickListener(v->payoutDialog(id));}
                 if(("COMPLETED".equals(status)||"ENDED_EARLY".equals(status))&&!b.optBoolean("hasReviewed")){Button review=button("Rate this meeting",false);item.addView(review);review.setOnClickListener(v->reviewDialog(id));}
                 if(!"CANCELLED".equals(status)&&!"DECLINED".equals(status)&&!"EXPIRED".equals(status)){Button report=button("Report a problem",false);item.addView(report);report.setOnClickListener(v->reportDialog(id));}
                 root.addView(item);gap(8);
@@ -258,6 +271,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void paymentReferenceDialog(String bookingId){EditText ref=input("CBE transaction reference",false);JSONObject account=nativeConfig.optJSONObject("cbe");String details=account==null?"CBE account details are loading. Please try again.":"Send the booking total to CBE account "+account.optString("accountNumber")+" under "+account.optString("accountName")+" before your meeting. Wedaj checks the transfer before confirming the booking.";new AlertDialog.Builder(this).setTitle("Pay Wedaj before the meeting").setMessage(details).setView(ref).setNegativeButton("Cancel",null).setPositiveButton("I sent it",(d,w)->bookingAction(bookingId,"cbe-reference",json("reference",ref.getText().toString()))).show();}
+    private void payoutDialog(String bookingId){EditText name=input("CBE account holder name",false);EditText number=input("CBE account number",false);number.setInputType(2);LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.addView(name);form.addView(number);new AlertDialog.Builder(this).setTitle("Request your payout").setMessage("Wedaj will send your payout to this CBE account after checking the meeting status.").setView(form).setNegativeButton("Cancel",null).setPositiveButton("Request",(d,w)->{JSONObject body=json("action","withdraw","accountName",name.getText().toString(),"accountNumber",number.getText().toString());bookingAction(bookingId,"withdraw",body);}).show();}
     private void reviewDialog(String bookingId){EditText stars=input("Stars (1 to 5)",false);stars.setInputType(2);stars.setText("5");EditText comment=input("Optional comment",false);comment.setSingleLine(false);comment.setMinLines(3);LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.addView(stars);form.addView(comment);new AlertDialog.Builder(this).setTitle("Rate your meeting").setView(form).setNegativeButton("Cancel",null).setPositiveButton("Send review",(d,w)->{JSONObject body=json("action","review","comment",comment.getText().toString());try{body.put("stars",Integer.parseInt(stars.getText().toString()));}catch(Exception ignored){}bookingAction(bookingId,"review",body);}).show();}
     private void reportDialog(String bookingId){EditText description=input("What happened?",false);description.setSingleLine(false);description.setMinLines(3);new AlertDialog.Builder(this).setTitle("Report a problem").setView(description).setNegativeButton("Cancel",null).setPositiveButton("Send to safety team",(d,w)->bookingAction(bookingId,"report",json("category","OTHER","reason",description.getText().toString()))).show();}
     private void checkinDialog(String bookingId){EditText code=input("Venue check-in code",false);new AlertDialog.Builder(this).setTitle("Check in").setMessage("Ask the venue staff for the Wedaj check-in code, or use your location at the meetup.").setView(code).setNegativeButton("Use my location",(d,w)->requestLocationCheckin(bookingId)).setNeutralButton("Cancel",null).setPositiveButton("Check in with code",(d,w)->bookingAction(bookingId,"checkin",json("code",code.getText().toString()))).show();}
@@ -316,9 +330,11 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 Button save=button("Save name",true);root.addView(save);save.setOnClickListener(v->api("PUT","/api/native/profile",json("name",name.getText().toString()),(saved,err)->{if(err!=null)toast(err);else{userName=name.getText().toString();toast("Profile saved.");}}));
             }
-            Button logout=button("Sign out",false);root.addView(logout);logout.setOnClickListener(v->api("POST","/api/native/auth",json("action","logout"),(x,e)->{prefs.edit().remove("cookie").apply();userName="";showLogin();}));
+            Button logout=button("Sign out",false);root.addView(logout);logout.setOnClickListener(v->logout());
         });
     }
+    private void logout(){FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token->api("DELETE","/api/native-push",json("token",token),(x,e)->finishLogout())).addOnFailureListener(error->finishLogout());}
+    private void finishLogout(){api("POST","/api/native/auth",json("action","logout"),(x,e)->{prefs.edit().remove("cookie").apply();userName="";showLogin();});}
     private String categoryHelp(){JSONArray rows=nativeConfig.optJSONArray("categories");if(rows==null)return "";StringBuilder s=new StringBuilder("Activity codes: ");for(int i=0;i<rows.length();i++){JSONObject c=rows.optJSONObject(i);if(c!=null){if(s.length()>15)s.append(" · ");s.append(c.optString("key"));}}return s.toString();}
     private JSONArray splitArray(String raw){JSONArray a=new JSONArray();for(String part:raw.split(",")){String v=part.trim();if(!v.isEmpty())a.put(v);}return a;}
 

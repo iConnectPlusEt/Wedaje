@@ -383,6 +383,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <p className="font-bold">{p.amount.toLocaleString("en-US")} ETB · {p.booking.customer.name} → {p.booking.companion.name}</p>
                   {p.provider === "CBE" && <p className="text-sm">Customer reference: {p.providerRef ?? "not provided"}</p>}
                   {p.payoutRequestedAt && <p className="text-sm">Withdrawal requested {formatAddis(p.payoutRequestedAt)} · payout {p.payout.toLocaleString("en-US")} ETB</p>}
+                  {p.provider === "CBE" && p.payoutRequestedAt && <p className="text-sm">Pay to: {p.payoutAccountName ?? "Name missing"} · CBE {p.payoutAccountNumber ?? "Account missing"}</p>}
                   <StatusBadge status={p.status} />
                 </div>
                 <div className="flex flex-wrap gap-2">

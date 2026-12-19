@@ -160,7 +160,7 @@ export async function cbeTransferAction(form: FormData) {
 export async function requestPayoutAction(form: FormData) {
   const id = str(form, "bookingId");
   const user = await requireUser(`/bookings/${id}`);
-  await run(`/bookings/${id}`, () => requestPayout(user, id), "Withdrawal requested. Wedaj will send your payout and update this booking.");
+  await run(`/bookings/${id}`, () => requestPayout(user, id, str(form, "accountName"), str(form, "accountNumber")), "Withdrawal requested. Wedaj will send your payout and update this booking.");
 }
 
 export async function checkInAction(form: FormData) {
