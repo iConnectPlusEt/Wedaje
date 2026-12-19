@@ -10,6 +10,8 @@ import { hasPrefs, rankForYou } from "@/lib/match";
 import { Icon } from "@/components/Icon";
 import { formatEtb } from "@/lib/pricing";
 import { NearbyAreaButton } from "@/components/NearbyAreaButton";
+import { HomeNotificationPrompt } from "@/components/HomeNotificationPrompt";
+import { pushPublicKey } from "@/lib/adapters/webpush";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,7 @@ const QUICK = ["COFFEE", "GUIDE", "CONVERSATION", "EVENT", "AIRPORT"] as const;
 export default async function Home({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
   const { t, lang } = await getT();
   const viewer = await getCurrentUser();
+  const notificationKey = viewer ? await pushPublicKey() : null;
   const { all: everyone } = await searchParams;
   let all = await listCompanions({ viewerId: viewer?.id });
   // "For you": signed-in people who told us what they like see the best matches first, with the reason.
@@ -61,6 +64,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           ))}
         </ul>
       </header>
+
+      {viewer && notificationKey && <HomeNotificationPrompt publicKey={notificationKey} labels={{
+        title: t("home.notificationsTitle"), text: t("home.notificationsText"), dismiss: t("home.notificationsDismiss"), settings: t("home.notificationsSettings"),
+        on: t("nt.pushOn"), turnOn: t("nt.push"), turnOff: t("nt.pushOff"), ios: t("nt.pushIos"), blocked: t("nt.pushBlocked"), unsupported: t("nt.pushNo"), hint: t("nt.pushHint"),
+      }} />}
 
       <div className="sticky top-[49px] z-20 -mx-4 bg-bg/85 px-4 pb-1 pt-0 backdrop-blur-xl sm:pb-3 sm:pt-1" data-testid="home-search">
         <form action="/companions" method="get" role="search" className="relative" data-analytics-form="search">

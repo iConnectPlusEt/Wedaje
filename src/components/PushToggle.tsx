@@ -18,9 +18,10 @@ function b64ToBytes(s: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-export function PushToggle({ publicKey, labels }: {
+export function PushToggle({ publicKey, labels, onEnabled }: {
   publicKey: string;
   labels: { on: string; turnOn: string; turnOff: string; ios: string; blocked: string; unsupported: string; hint?: string };
+  onEnabled?: () => void;
 }) {
   const [state, setState] = useState<State>("loading");
   const [native, setNative] = useState(false);
@@ -28,7 +29,7 @@ export function PushToggle({ publicKey, labels }: {
   useEffect(() => {
     if (isNativeApp()) {
       setNative(true);
-      nativePushState().then(setState).catch(() => setState("off"));
+      nativePushState().then((next) => { setState(next); if (next === "on") onEnabled?.(); }).catch(() => setState("off"));
       return;
     }
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -53,16 +54,17 @@ export function PushToggle({ publicKey, labels }: {
           body: JSON.stringify(sub.toJSON()),
         });
         setState(res.ok ? "on" : "off");
+        if (res.ok) onEnabled?.();
       })
       .catch(() => setState("off"));
-  }, []);
+  }, [onEnabled]);
 
   async function turnOn() {
     setState("busy");
     if (native) {
       const result = await enableNativePush();
       setState(result);
-      if (result === "on") trackProductEvent("push_on");
+      if (result === "on") { trackProductEvent("push_on"); onEnabled?.(); }
       return;
     }
     try {
@@ -73,7 +75,7 @@ export function PushToggle({ publicKey, labels }: {
       const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) }));
       const res = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
       setState(res.ok ? "on" : "off");
-      if (res.ok) trackProductEvent("push_on");
+      if (res.ok) { trackProductEvent("push_on"); onEnabled?.(); }
     } catch {
       setState("off");
     }
